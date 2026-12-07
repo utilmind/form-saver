@@ -7,13 +7,13 @@
  * a small per-form marker in sessionStorage and checks it during restoration.
  */
 
-import { getStorage } from './storage'
+import { getStorage } from './storage.js'
 import type {
     BrowserStorageName,
     FormSaverValue,
     FormSaverValuesConstraint,
     StoredFormSaverData
-} from './types'
+} from './types.js'
 
 const PAGE_UNLOAD_MARKERS_KEY = 'form-saver-react:page-unload-markers'
 

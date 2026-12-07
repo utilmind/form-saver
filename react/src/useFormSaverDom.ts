@@ -13,31 +13,31 @@ import {
     DEF_FORM_SAVER_AUTOSAVE_INTERVAL_SECONDS,
     DEF_FORM_SAVER_DEBOUNCE_MS,
     DEF_FORM_SAVER_SAVE_EVENT
-} from './defaults'
+} from './defaults.js'
 import {
     collectDomFormDefaultValues,
     collectDomFormValues,
     type DomControlOptions,
     resetDomFormValues,
     restoreDomFormValues
-} from './domControls'
-import { useFocusedControlAutosave } from './focusedControlAutosave'
-import { subscribeToPageUnload } from './pageUnload'
-import { useBrowserLayoutEffect } from './reactEffects'
+} from './domControls.js'
+import { useFocusedControlAutosave } from './focusedControlAutosave.js'
+import { subscribeToPageUnload } from './pageUnload.js'
+import { useBrowserLayoutEffect } from './reactEffects.js'
 import {
     mergeFormValues,
     prepareFormValuesForSave,
     readStoredForm,
     removeStoredForm,
     writeStoredForm
-} from './storage'
+} from './storage.js'
 import type {
     FormSaverMeta,
     FormSaverValues,
     StoredFormSaverData,
     UseFormSaverDomOptions,
     UseFormSaverDomResult
-} from './types'
+} from './types.js'
 import {
     clearFormValuesFromUrlHash,
     getRegisteredUrlHashDefaultValues,
@@ -45,8 +45,8 @@ import {
     restoreUrlHashFromStorage as restoreStoredUrlHash,
     subscribeToUrlHashDefaultValues,
     writeFormValuesToUrlHash
-} from './urlHash'
-import { areFormSaverValueMapsEqual, haveFormSaverValuesChanged } from './valueEquality'
+} from './urlHash.js'
+import { areFormSaverValueMapsEqual, haveFormSaverValuesChanged } from './valueEquality.js'
 
 type LatestRef<TValue> = {
     current: TValue

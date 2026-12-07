@@ -56,6 +56,10 @@ jobs:
               working-directory: react
               run: npm run build
 
+            - name: Test built React package with native Node.js
+              working-directory: react
+              run: npm run test:package
+
             - name: Install demo dependencies
               working-directory: react/demo
               run: npm ci

@@ -2,6 +2,8 @@
     "extends": "./tsconfig.json",
     "compilerOptions": {
         "noEmit": true,
+        "module": "ESNext",
+        "moduleResolution": "Bundler",
         "rootDir": ".",
         "paths": {
             "form-saver-react": ["./src/index.ts"]

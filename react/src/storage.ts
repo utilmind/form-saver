@@ -20,7 +20,7 @@ import type {
     ReadStoredFormOptions,
     StoredFormSaverData,
     WriteStoredFormOptions
-} from './types'
+} from './types.js'
 
 const DEF_STORAGE = 'localStorage' as const // alternative is 'sessionStorage', but localStorage is more commonly used for form saving
 

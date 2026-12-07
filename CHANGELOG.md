@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.1.2] - 2026-12-07: Native Node.js ESM compatibility
+
+- Fixed relative imports and re-exports in the React package source to use explicit `.js` extensions; enabled NodeNext module resolution for the library build.
+- Added a native Node.js test of the built public package entry point, including ESM loading and loading the ESM entry from CommonJS on supported Node versions. CI and the Windows packing script run the test after building.
+- The Windows packing script now derives the archive version from `react/package.json`.
+- Supersedes the compatibility-only 0.1.1 tarball without changing FormSaver behavior, stored values, public API, peer dependencies or the legacy jQuery implementation.
+
 ## [2026-09-04]: Compact URL hash arrays
 
 ### Added

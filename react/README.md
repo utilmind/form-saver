@@ -33,9 +33,18 @@ npm run lint
 npm run test:run
 npm run typecheck
 npm run build
+npm run test:package
 ```
 
 The package can be tested locally through `npm pack` or a `file:` dependency before it is published to an npm registry.
+
+### Native Node.js ESM compatibility
+
+The library build uses `module: NodeNext` and `moduleResolution: NodeNext`. Relative imports and re-exports in `src/` must use the emitted `.js` extension, even when the source file is `.ts` or `.tsx`. TypeScript resolves those specifiers to the source files and preserves them in the emitted JavaScript and declarations. Do not use extensionless relative imports in library source: bundlers may accept them, but native Node.js ESM does not.
+
+The Vite demo and source-based Vitest/ESLint configuration retain bundler resolution. Run `npm run test:package` **after** building to check the actual package export and its complete module graph in native Node.js, without Vite or an alias to `src/`. The CI workflow and Windows `_build-and-pack.bat` run this check before release. FormSaver remains an ESM package; on Node versions supporting `require(esm)`, an ESM consumer bridge can also be loaded from CommonJS. There is no separate CommonJS build.
+
+Version 0.1.2 is the source-built successor to the compatibility-only 0.1.1 tarball used by FingeringStudio and UsaMachineShops. Existing 0.1.1 installations do not need an immediate upgrade.
 
 The test scripts use a small Node wrapper. On Node versions that expose built-in Web Storage, the wrapper launches Vitest with that Node-only implementation disabled so jsdom can provide browser-compatible `localStorage` and `sessionStorage`. This keeps the same commands working on supported older Node versions and on Node 25+.
 
@@ -48,13 +57,14 @@ For a separate React or Next.js project, the closest workflow to a future npm in
 ```bash
 cd react
 npm run build
+npm run test:package
 npm pack
 ```
 
 Then install the generated tarball in the application:
 
 ```bash
-npm install ../path/to/form-saver-react-0.1.0.tgz
+npm install ../path/to/form-saver-react-0.1.2.tgz
 ```
 
 After that, import from the package name:

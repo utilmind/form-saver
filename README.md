@@ -89,6 +89,7 @@ npm run lint
 npm run test:run
 npm run typecheck
 npm run build
+npm run test:package
 ```
 
 The repository also includes a GitHub Actions workflow at `.github/workflows/react-ci.yml`.

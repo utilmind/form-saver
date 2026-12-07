@@ -1,6 +1,14 @@
 @echo off
+setlocal
 
-set "TGZ=..\_packs\form-saver-react-0.1.0.tgz"
+cd /d "%~dp0"
+set "PACKAGE_VERSION="
+for /f "delims=" %%V in ('node -p "require('./package.json').version"') do set "PACKAGE_VERSION=%%V"
+if not defined PACKAGE_VERSION (
+    echo Failed to read package version.
+    exit /b 1
+)
+set "TGZ=..\_packs\form-saver-react-%PACKAGE_VERSION%.tgz"
 
 call npm run test:run
 if errorlevel 1 (
@@ -13,6 +21,12 @@ if exist "dist" rmdir /s /q "dist"
 call npm run build
 if errorlevel 1 (
     echo Build failed.
+    exit /b 1
+)
+
+call npm run test:package
+if errorlevel 1 (
+    echo Native Node.js package test failed.
     exit /b 1
 )
 

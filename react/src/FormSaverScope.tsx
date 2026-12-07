@@ -18,8 +18,8 @@ import {
     type Ref
 } from 'react'
 
-import type { UseFormSaverDomOptions } from './types'
-import { useFormSaverDom } from './useFormSaverDom'
+import type { UseFormSaverDomOptions } from './types.js'
+import { useFormSaverDom } from './useFormSaverDom.js'
 
 type RefTarget = HTMLElement
 

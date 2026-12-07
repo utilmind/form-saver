@@ -12,9 +12,9 @@
  *   TypeScript generic types do not exist in the browser at runtime.
  */
 
-import { DEF_FORM_SAVER_HASH_ARRAY_SEPARATOR } from './defaults'
-import { shouldPreferStorageAfterPageUnload } from './pageUnload'
-import { readStoredForm } from './storage'
+import { DEF_FORM_SAVER_HASH_ARRAY_SEPARATOR } from './defaults.js'
+import { shouldPreferStorageAfterPageUnload } from './pageUnload.js'
+import { readStoredForm } from './storage.js'
 import type {
     BrowserStorageName,
     FormSaverPrimitive,
@@ -24,7 +24,7 @@ import type {
     FormSaverValuesConstraint,
     RestoreUrlHashFromStorageOptions,
     StoredFormSaverData
-} from './types'
+} from './types.js'
 
 type UrlHashDefaultValuesProvider = () => Partial<FormSaverValues>
 
