@@ -24,7 +24,11 @@ function withStorage(run) {
         value: { localStorage: storage, sessionStorage: storage }
     })
     try {
-        run(storage, () => ({ reads, writes }), () => JSON.parse(raw))
+        run(
+            storage,
+            () => ({ reads, writes }),
+            () => JSON.parse(raw)
+        )
     } finally {
         if (originalWindow) {
             Object.defineProperty(globalThis, 'window', originalWindow)
