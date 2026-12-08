@@ -10,8 +10,8 @@
 export {
     DEF_FORM_SAVER_AUTOSAVE_INTERVAL_SECONDS,
     DEF_FORM_SAVER_DEBOUNCE_MS,
-    DEF_FORM_SAVER_SAVE_EVENT,
-    DEF_FORM_SAVER_HASH_ARRAY_SEPARATOR
+    DEF_FORM_SAVER_HASH_ARRAY_SEPARATOR,
+    DEF_FORM_SAVER_SAVE_EVENT
 } from './defaults.js'
 export type { DomControlOptions } from './domControls.js'
 export type { FormSaverScopeProps } from './FormSaverScope.js'

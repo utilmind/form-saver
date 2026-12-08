@@ -34,7 +34,7 @@ function withStorage(run) {
     }
 }
 
-test('replacement saves skip the synchronous read and still transform and serialize exact values', () => {
+test('replacement saves skip old reads and still transform and serialize values', () => {
     withStorage((_storage, counts, savedData) => {
         let transforms = 0
         const saved = writeStoredForm(
@@ -73,7 +73,7 @@ test('default and explicit merge saves keep their one read and preserve unknown 
     })
 })
 
-test('replacement works without a readable previous value and failed writes still return null', () => {
+test('replacement skips unreadable data and failed writes still return null', () => {
     withStorage((storage, counts) => {
         let attemptedReads = 0
         storage.getItem = () => {
