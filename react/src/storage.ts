@@ -123,7 +123,9 @@ export const writeStoredForm = <TValues extends FormSaverValuesConstraint<TValue
     const storage = getWindowStorage(options.storage ?? DEF_STORAGE)
     if (storage && storageKey) {
         const now = options.now ?? Date.now
-        const existing = readStoredForm<TValues>(storageKey, options)
+        const mergeUnknownKeys = options.mergeUnknownKeys !== false
+        // Replacement saves do not need the old envelope or a synchronous storage read.
+        const existing = mergeUnknownKeys ? readStoredForm<TValues>(storageKey, options) : null
         const valuesToSave = prepareFormValuesForSave(values, options.mapBeforeSave)
         const meta: FormSaverMeta = {
             savedAt: now()
@@ -137,7 +139,7 @@ export const writeStoredForm = <TValues extends FormSaverValuesConstraint<TValue
             values: mergeFormValues<TValues>(
                 existing ? existing.values : {},
                 valuesToSave,
-                options.mergeUnknownKeys !== false
+                mergeUnknownKeys
             ),
             meta
         }

@@ -44,7 +44,7 @@ The library build uses `module: NodeNext` and `moduleResolution: NodeNext`. Rela
 
 The Vite demo and source-based Vitest/ESLint configuration retain bundler resolution. Run `npm run test:package` **after** building to check the actual package export and its complete module graph in native Node.js, without Vite or an alias to `src/`. The CI workflow and Windows `_build-and-pack.bat` run this check before release. FormSaver remains an ESM package; on Node versions supporting `require(esm)`, an ESM consumer bridge can also be loaded from CommonJS. There is no separate CommonJS build.
 
-Version 0.1.2 is the source-built successor to the compatibility-only 0.1.1 tarball used by FingeringStudio and UsaMachineShops. Existing 0.1.1 installations do not need an immediate upgrade.
+Version 0.1.2 is the source-built successor to the compatibility-only 0.1.1 tarball. Version 0.1.3 also avoids reading the old storage envelope on replacement saves (`mergeUnknownKeys: false`). The stored format, default merge behavior and React API are unchanged.
 
 The test scripts use a small Node wrapper. On Node versions that expose built-in Web Storage, the wrapper launches Vitest with that Node-only implementation disabled so jsdom can provide browser-compatible `localStorage` and `sessionStorage`. This keeps the same commands working on supported older Node versions and on Node 25+.
 
@@ -64,7 +64,7 @@ npm pack
 Then install the generated tarball in the application:
 
 ```bash
-npm install ../path/to/form-saver-react-0.1.2.tgz
+npm install ../path/to/form-saver-react-0.1.3.tgz
 ```
 
 After that, import from the package name:

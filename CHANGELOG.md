@@ -2,6 +2,11 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.1.3] - 2026-12-07: Avoid redundant replacement-save reads
+
+- When `mergeUnknownKeys: false`, `writeStoredForm` no longer reads and parses the previous storage envelope before replacing it. The persisted values, save transform, metadata, error handling and default merge mode are unchanged.
+- Added native tests of the built storage module to verify exact read/write counts, replacement and merge semantics, and unavailable storage operations. The existing package test command runs them before packaging.
+
 ## [0.1.2] - 2026-12-07: Native Node.js ESM compatibility
 
 - Fixed relative imports and re-exports in the React package source to use explicit `.js` extensions; enabled NodeNext module resolution for the library build.

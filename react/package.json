@@ -1,6 +1,6 @@
 {
     "name": "form-saver-react",
-    "version": "0.1.2",
+    "version": "0.1.3",
     "description": "React and TypeScript form state persistence helper for localStorage and sessionStorage.",
     "private": true,
     "type": "module",
@@ -30,7 +30,7 @@
         "demo:preview": "npm --prefix demo run preview",
         "test": "node ./scripts/run-vitest.mjs",
         "test:run": "node ./scripts/run-vitest.mjs run",
-        "test:package": "node --test scripts/package.test.mjs"
+        "test:package": "node --test scripts/package.test.mjs scripts/storage.test.mjs"
     },
     "peerDependencies": {
         "react": ">=18.0.0"
