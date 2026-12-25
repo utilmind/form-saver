@@ -13,21 +13,21 @@ import tseslint from 'typescript-eslint'
 const tsconfigRootDir = dirname(fileURLToPath(import.meta.url))
 
 const TS_FILES = [
-    'src/**/*.{ts,tsx}',
-    'test/**/*.{ts,tsx}',
-    'demo/src/**/*.{ts,tsx}',
-    'demo/vite.config.ts',
-    'vitest.config.ts'
+    'react/src/**/*.{ts,tsx}',
+    'react/test/**/*.{ts,tsx}',
+    'demo/react/src/**/*.{ts,tsx}',
+    'demo/react/vite.config.ts',
+    'react/vitest.config.ts'
 ]
 
 export default [
     {
         ignores: [
-            'dist/**',
-            'coverage/**',
+            'react/dist/**',
+            'react/coverage/**',
             'node_modules/**',
-            'demo/dist/**',
-            'demo/node_modules/**'
+            'demo/react/dist/**',
+            'demo/react/node_modules/**'
         ]
     },
 
@@ -44,7 +44,7 @@ export default [
         files: TS_FILES,
         languageOptions: {
             parserOptions: {
-                project: ['./tsconfig.eslint.json'],
+                project: ['./react/tsconfig.eslint.json'],
                 tsconfigRootDir
             }
         },

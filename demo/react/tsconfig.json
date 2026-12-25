@@ -16,8 +16,8 @@
         "noEmit": true,
         "jsx": "react-jsx",
         "paths": {
-            "form-saver-react": ["../src/index.ts"]
+            "form-saver-react": ["../../react/src/index.ts"]
         }
     },
-    "include": ["src", "vite.config.ts", "../src"]
+    "include": ["src", "vite.config.ts", "../../react/src"]
 }

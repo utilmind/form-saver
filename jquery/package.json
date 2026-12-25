@@ -1,0 +1,28 @@
+{
+    "name": "form-saver-jquery",
+    "version": "1.2.0",
+    "private": true,
+    "description": "jQuery plugin for saving and restoring form fields in browser storage and the URL hash.",
+    "license": "MIT",
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/utilmind/form-saver.git",
+        "directory": "jquery"
+    },
+    "main": "./src/form-saver.src.js",
+    "files": [
+        "src/form-saver.src.js",
+        "LICENSE.txt",
+        "README.md"
+    ],
+    "scripts": {
+        "test": "node --test test/plugin.test.cjs"
+    },
+    "peerDependencies": {
+        "jquery": ">=1.7 <4"
+    },
+    "devDependencies": {
+        "jquery": "^3.7.1",
+        "jsdom": "^29.1.1"
+    }
+}

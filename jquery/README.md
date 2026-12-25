@@ -50,9 +50,11 @@ build step.
 
 ## Installation
 
+Load the plugin from the jQuery package directory after jQuery itself.
+
 ``` html
 <script src="jquery.min.js"></script>
-<script src="form-saver.src.js"></script>
+<script src="src/form-saver.src.js"></script>
 ```
 
 ------------------------------------------------------------------------

@@ -8,7 +8,7 @@ The package currently provides two public hook APIs and one wrapper component:
 - `useFormSaverDom` for jQuery-like auto-binding of uncontrolled native controls inside a DOM scope.
 - `FormSaverScope` as a lightweight wrapper component over `useFormSaverDom`.
 
-This package does **not** wrap the legacy jQuery plugin. It provides React/TypeScript APIs built on top of the same core idea: save values into one readable JSON envelope and restore them after reload.
+The React implementation saves values in a single JSON object and restores them after reload. It has no jQuery dependency.
 
 ## Goals
 
@@ -23,11 +23,11 @@ This package does **not** wrap the legacy jQuery plugin. It provides React/TypeS
 
 ## Install / build
 
-This directory contains the React hook package. Build output is written to `dist/`, which is the package entry point used by consuming applications.
+Start in the repository root and install all workspaces together. Build output is written to `dist/`, which is the package entry point used by consuming applications.
 
 ```bash
+npm ci
 cd react
-npm install
 npm run format:check
 npm run lint
 npm run test:run
@@ -42,7 +42,7 @@ The package can be tested locally through `npm pack` or a `file:` dependency bef
 
 The library build uses `module: NodeNext` and `moduleResolution: NodeNext`. Relative imports and re-exports in `src/` must use the emitted `.js` extension, even when the source file is `.ts` or `.tsx`. TypeScript resolves those specifiers to the source files and preserves them in the emitted JavaScript and declarations. Do not use extensionless relative imports in library source: bundlers may accept them, but native Node.js ESM does not.
 
-The Vite demo and source-based Vitest/ESLint configuration retain bundler resolution. Run `npm run test:package` **after** building to check the actual package export and its complete module graph in native Node.js, without Vite or an alias to `src/`. The CI workflow and Windows `_build-and-pack.bat` run this check before release. FormSaver remains an ESM package; on Node versions supporting `require(esm)`, an ESM consumer bridge can also be loaded from CommonJS. There is no separate CommonJS build.
+The Vite demo and source-based Vitest/ESLint configuration retain bundler resolution. Run `npm run test:package` **after** building to check the actual package export and its complete module graph in native Node.js, without Vite or an alias to `src/`. The Windows script `_build-and-pack.bat` runs this check before release. FormSaver remains an ESM package; on Node versions supporting `require(esm)`, an ESM consumer bridge can also be loaded from CommonJS. There is no separate CommonJS build.
 
 Version 0.1.2 is the source-built successor to the compatibility-only 0.1.1 tarball. Version 0.1.3 also avoids reading the old storage envelope on replacement saves (`mergeUnknownKeys: false`). The stored format, default merge behavior and React API are unchanged.
 
@@ -263,12 +263,14 @@ const form = useFormSaver<SettingsForm>({
 
 - `restore` defaults to `true`. Set it to `false` to write values to the hash without restoring from it.
 - `historyMode` defaults to `'replace'`, which avoids adding a browser-history entry for every saved change. Use `'push'` only when each synchronized state should become a separate history entry.
-- `keepFirstHashPart` defaults to `false`. Set it to `true` when another component owns the first hash segment before the first `&`. FormSaver then reads and writes only the remaining hash parameters while leaving that first segment intact. This is the React equivalent of the legacy jQuery `keep1stHash` option and is useful with map viewport trackers.
+- `keepFirstHashPart` defaults to `false`. Set it to `true` when another component owns the first hash segment before the first `&`. FormSaver then reads and writes only the remaining hash parameters while leaving that first segment intact. This is the React equivalent of the jQuery `keep1stHash` option and is useful with map viewport trackers.
 - `arraySeparator` defaults to `,`, so arrays are serialized as one compact comma-separated parameter. Set another non-empty string to use a different literal separator, or set it to `false` / `''` to use repeated parameters. Individual items are encoded before joining, so an occurrence of the separator inside a value is preserved.
 - `clearUrlHashValues()` removes only the synchronized FormSaver hash values. When `keepFirstHashPart` is enabled, the preserved first segment remains unchanged.
 - `restoreUrlHashFromStorage()` explicitly rebuilds the compact hash from the complete stored value set. Normally this is unnecessary because `urlHash: true` performs the same synchronization automatically when FormSaver initializes. It is useful when a router keeps the form component mounted while hiding and showing its route.
 
-When `keepFirstHashPart` is enabled, the first hash segment is treated as opaque. For example, a mapping application can keep its viewport first and let FormSaver own everything after the first `&`:
+### Sharing the hash with map-track-pos
+
+With `urlHash: { keepFirstHashPart: true }`, FormSaver leaves the first segment untouched. [map-track-pos](https://github.com/utilmind/map-track-pos) can store the Leaflet or Mapbox GL JS viewport there and preserve the form fields after the first `&`:
 
 ```text
 #39.4196,-84.2093x39.3216,-84.4026&employeesRanges=6-10&showInactive=1
@@ -286,7 +288,9 @@ const filters = useFormSaver<FilterSettings>({
 })
 ```
 
-The same explicit operation is also exported as a standalone helper. Pass `defaultValues` when calling it outside an active FormSaver hook so default checkbox state can be omitted correctly:
+### Restoring the URL hash from storage
+
+Use the standalone `restoreUrlHashFromStorage` helper to rebuild the hash from saved values. Pass `defaultValues` when calling it outside an active FormSaver hook so default checkbox state can be omitted correctly:
 
 ```ts
 restoreUrlHashFromStorage<SettingsForm>('settings-form', {
@@ -587,24 +591,7 @@ npm run test
 
 ## Demo app
 
-A small Vite demo lives in `react/demo/`. It is intentionally simple and is meant for local manual testing of the hook package.
-
-On first use, install the demo dependencies:
-
-```bash
-cd react/demo
-npm install
-```
-
-Then run it from `react/demo/`:
-
-```bash
-npm run dev
-npm run build
-npm run preview
-```
-
-Or, after installing the demo dependencies, run the helper scripts from `react/`:
+The Vite demo lives in `demo/react/`. After running `npm ci` at the repository root, use these commands from the root or from `react/`:
 
 ```bash
 npm run demo:dev
@@ -838,7 +825,7 @@ The React version stores a JSON envelope:
 }
 ```
 
-This is intentionally cleaner than the legacy jQuery plugin storage format. Compatibility with the legacy format is not planned because the React module is used in different applications.
+The React and jQuery storage formats are independent. Use separate storage keys if both implementations run on the same origin.
 
 ## Multiple related forms
 
@@ -858,7 +845,3 @@ Saving Form B updates `common` and `onlyB`, but does not delete `onlyA` from sto
 The hook starts with `initialValues` during SSR and the first client render. If `initialValues` is omitted, it starts with an empty object and bind helpers expose safe control defaults such as empty strings, `false`, or empty arrays. Saved values are restored after client-side mount.
 
 This avoids reading `localStorage` or `sessionStorage` while rendering on the server.
-
-## Pending work
-
-See [`../TODO-migration-to-react.md`](../TODO-migration-to-react.md).

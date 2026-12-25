@@ -5,8 +5,12 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
-import { App } from '../demo/src/App'
-import { initialCustomAddon, initialNativeSettings, STORAGE_KEYS } from '../demo/src/demo-shared'
+import { App } from '../../demo/react/src/App'
+import {
+    initialCustomAddon,
+    initialNativeSettings,
+    STORAGE_KEYS
+} from '../../demo/react/src/demo-shared'
 import { readStoredForm, writeStoredForm } from '../src/storage'
 import { serializeFormValuesToUrlHash } from '../src/urlHash'
 

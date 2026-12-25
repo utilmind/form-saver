@@ -89,33 +89,41 @@ See [`react/README.md`](./react/README.md) for the React package API draft.
 
 Controlled text binders and DOM scopes save on blur/change by default, with a 30-second focused-control autosave fallback. Set `saveEvent: 'input'` to opt into save-while-typing behavior.
 
-React package checks:
+## Workspace development
+
+Run these commands from the repository root with Node.js 24 and npm:
 
 ```bash
-cd react
-npm install
+npm ci
 npm run format:check
 npm run lint
-npm run test:run
-npm run typecheck
+npm test
+```
+
+The root workspace manages one lockfile for both libraries and the demo. Each library has its own version and package metadata. All packages remain private during release preparation.
+
+| Directory | Package | Purpose |
+| --- | --- | --- |
+| [react/](./react/) | `form-saver-react` | React hooks and scope component |
+| [jquery/](./jquery/) | `form-saver-jquery` | Classic jQuery plugin |
+| [demo/react/](./demo/react/) | `form-saver-react-demo` | Local Vite demo |
+
+`npm test` runs the React tests, type-checks and builds the library, tests the built package in Node.js, builds the demo and tests the jQuery plugin in jsdom. To repeat only the React build and native package checks:
+
+```bash
 npm run build
+npm run test:package
 ```
 
 ## Demo app
 
-A small Vite demo is available under `react/demo/` for manual testing of the React hook package. It has three tabs covering controlled bind helpers, direct `useFormSaverDom`, and `FormSaverScope asChild`.
-
-```bash
-cd react/demo
-npm install
-npm run dev
-```
-
-Or, after installing the demo dependencies, from `react/`:
+Run the Vite demo from the repository root after `npm ci`:
 
 ```bash
 npm run demo:dev
 ```
+
+The three tabs demonstrate controlled bind helpers, direct `useFormSaverDom`, and `FormSaverScope asChild`. Run `npm run demo:build` and then `npm run demo:preview` to preview the production build.
 
 ## jQuery plugin
 

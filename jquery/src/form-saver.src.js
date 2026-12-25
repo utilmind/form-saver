@@ -109,6 +109,22 @@
         llStorage = window.lStorage || localStorage, // safe storage or regular localStorage
         ssStorage = window.sStorage || sessionStorage,
 
+        parseStoredData = function(value) {
+            if (typeof window.parseJSON === 'function') {
+                return window.parseJSON(value);
+            }
+
+            // Match utilmind commons: only objects and arrays are valid stored data.
+            try {
+                var parsed = JSON.parse(value);
+                if (parsed !== null && typeof parsed === 'object') {
+                    return parsed;
+                }
+            } catch (error) {
+                return undefined;
+            }
+        },
+
         noWait,
         saveTimer,
 
@@ -146,7 +162,7 @@
                             //     Because the same forms may have different sets of fields in different states.
                             store;
 
-                        if (!noUseStorage || !(store = parseJSON(theStorage.getItem(storageKey)))) {
+                        if (!noUseStorage || !(store = parseStoredData(theStorage.getItem(storageKey)))) {
                             store = {};
                         }
 
@@ -315,7 +331,7 @@
                 hashLine = noUseHash
                     ? '' // prevent using #hash
                     : location.hash.slice(1), // remove 1st character #
-                storedData = (!noUseStorage && parseJSON(theStorage.getItem(storageKey))) || {}, // parseJSON from the "utilmind commons". We always need object (empty if data broken), not string.
+                storedData = (!noUseStorage && parseStoredData(theStorage.getItem(storageKey))) || {},
 
                 // escape special characters to use the string as-is in regular expression. Idea: https://stackoverflow.com/questions/3446170/escape-string-for-use-in-javascript-regex
                 escapeRegExp = function(str) {
@@ -582,7 +598,7 @@
         // Read, Decode, Remove specific keys from the associative array, Save updated data.
         removeStoredJsonKeys = function(storageKey, keysToRemove, isSessionStorage) { // keysToRemove can be either single value or array of strings
             var theStorage = isSessionStorage ? ssStorage : llStorage,
-                value = parseJSON(theStorage.getItem(storageKey)),
+                value = parseStoredData(theStorage.getItem(storageKey)),
                 key;
 
             if (value) {

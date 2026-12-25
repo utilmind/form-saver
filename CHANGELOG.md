@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## Unreleased
+
+- Manage the React and jQuery packages and the React demo with npm workspaces and one root lockfile.
+- Moved the React demo to `demo/react/` and the jQuery script to `jquery/src/form-saver.src.js`. Update direct script paths accordingly.
+- The jQuery plugin now reads saved values without requiring a global `parseJSON` helper.
+
 ## [0.1.3] - 2026-12-07: Avoid redundant replacement-save reads
 
 - When `mergeUnknownKeys: false`, `writeStoredForm` no longer reads and parses the previous storage envelope before replacing it. The persisted values, save transform, metadata, error handling and default merge mode are unchanged.

@@ -2,7 +2,7 @@
  * Browser entry point for the Vite demo application.
  *
  * This file only mounts the demo React tree into the #root element from
- * demo/index.html. It should stay small so that App.tsx remains the place where
+ * demo/react/index.html. It should stay small so that App.tsx remains the place where
  * demo behavior and form-saver examples are maintained.
  */
 

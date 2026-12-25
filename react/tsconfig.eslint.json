@@ -4,7 +4,7 @@
         "noEmit": true,
         "module": "ESNext",
         "moduleResolution": "Bundler",
-        "rootDir": ".",
+        "rootDir": "..",
         "paths": {
             "form-saver-react": ["./src/index.ts"]
         }
@@ -14,10 +14,10 @@
         "src/**/*.tsx",
         "test/**/*.ts",
         "test/**/*.tsx",
-        "demo/src/**/*.ts",
-        "demo/src/**/*.tsx",
-        "demo/src/types/**/*.d.ts",
-        "demo/vite.config.ts",
+        "../demo/react/src/**/*.ts",
+        "../demo/react/src/**/*.tsx",
+        "../demo/react/src/types/**/*.d.ts",
+        "../demo/react/vite.config.ts",
         "vitest.config.ts"
     ]
 }
