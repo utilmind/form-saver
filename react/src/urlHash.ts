@@ -1,9 +1,10 @@
 /**
  * URL hash adapter for readable form-state synchronization.
  *
- * Values are serialized as URLSearchParams after the # character. Primitive
- * values use one name=value pair, while arrays use repeated parameters. Empty
- * values are omitted, and boolean checkbox state is encoded as compact 1/0.
+ * Values are serialized as URLSearchParams-style pairs after the # character. Primitive
+ * values use one name=value pair. Arrays use one comma-delimited parameter by default or
+ * repeated parameters when the separator is explicitly disabled. Empty values are omitted,
+ * and boolean checkbox state is encoded as compact 1/0.
  *
  * Developer notes:
  * - Keep this module free of React dependencies so it stays easy to test.
@@ -11,8 +12,9 @@
  *   TypeScript generic types do not exist in the browser at runtime.
  */
 
-import { shouldPreferStorageAfterPageUnload } from './pageUnload'
-import { readStoredForm } from './storage'
+import { DEF_FORM_SAVER_HASH_ARRAY_SEPARATOR } from './defaults.js'
+import { shouldPreferStorageAfterPageUnload } from './pageUnload.js'
+import { readStoredForm } from './storage.js'
 import type {
     BrowserStorageName,
     FormSaverPrimitive,
@@ -22,7 +24,7 @@ import type {
     FormSaverValuesConstraint,
     RestoreUrlHashFromStorageOptions,
     StoredFormSaverData
-} from './types'
+} from './types.js'
 
 type UrlHashDefaultValuesProvider = () => Partial<FormSaverValues>
 
@@ -101,6 +103,50 @@ const getFirstHashPart = (hash: string): string => {
 
 const getHashSearchParams = (hash: string, keepFirstHashPart = false): URLSearchParams =>
     new URLSearchParams(getFormOwnedHashBody(hash, keepFirstHashPart))
+
+/** Encode one URLSearchParams component without adding a parameter name. */
+const encodeHashParamComponent = (value: string): string => {
+    const params = new URLSearchParams()
+    params.set('value', value)
+    return params.toString().slice('value='.length)
+}
+
+/** Decode one raw URLSearchParams component without losing encoded array separators. */
+const decodeHashParamComponent = (value: string): string =>
+    new URLSearchParams(`value=${value}`).get('value') ?? ''
+
+/** Read raw encoded values for one hash parameter. */
+const getRawHashParamValues = (hash: string, name: string, keepFirstHashPart = false): string[] => {
+    const encodedName = encodeHashParamComponent(name)
+    const valuePrefix = `${encodedName}=`
+
+    return getFormOwnedHashBody(hash, keepFirstHashPart)
+        .split('&')
+        .flatMap((part) => {
+            if (part === encodedName) {
+                return ['']
+            }
+
+            return part.startsWith(valuePrefix) ? [part.slice(valuePrefix.length)] : []
+        })
+}
+
+/** Read one array parameter while preserving separators encoded inside individual values. */
+const getSeparatedArrayParamValues = (
+    hash: string,
+    name: string,
+    keepFirstHashPart: boolean,
+    arraySeparator: string
+): string[] =>
+    getRawHashParamValues(hash, name, keepFirstHashPart).flatMap((rawValue) =>
+        rawValue.split(arraySeparator).map(decodeHashParamComponent)
+    )
+
+const serializeHashParam = (name: string, value: string): string => {
+    const params = new URLSearchParams()
+    params.set(name, value)
+    return params.toString()
+}
 
 const serializePrimitive = (value: FormSaverPrimitive): string => {
     if (typeof value === 'boolean') {
@@ -192,7 +238,8 @@ export const readFormValuesFromUrlHash = <TValues extends FormSaverValuesConstra
     hash: string,
     templateValues: TValues,
     restoreUnknownKeys = false,
-    keepFirstHashPart = false
+    keepFirstHashPart = false,
+    arraySeparator: string | false = DEF_FORM_SAVER_HASH_ARRAY_SEPARATOR
 ): Partial<TValues> | null => {
     if (!hash || hash === '#') {
         return null
@@ -208,7 +255,12 @@ export const readFormValuesFromUrlHash = <TValues extends FormSaverValuesConstra
         }
 
         hasOwnedValue = true
-        const parsedValue = parseValueByTemplate(params.getAll(key), templateValues[key])
+        const templateValue = templateValues[key]
+        const hashValues =
+            arraySeparator && Array.isArray(templateValue)
+                ? getSeparatedArrayParamValues(hash, key, keepFirstHashPart, arraySeparator)
+                : params.getAll(key)
+        const parsedValue = parseValueByTemplate(hashValues, templateValue)
 
         if (parsedValue !== undefined) {
             values[key] = parsedValue as TValues[typeof key]
@@ -259,6 +311,7 @@ interface ResolveFormRestoreSourceOptions {
     storage?: BrowserStorageName
     restoreUnknownKeys?: boolean
     keepFirstHashPart?: boolean
+    arraySeparator?: string | false
 }
 
 export const resolveFormRestoreSource = <TValues extends FormSaverValuesConstraint<TValues>>(
@@ -272,7 +325,8 @@ export const resolveFormRestoreSource = <TValues extends FormSaverValuesConstrai
         hash,
         templateValues,
         options.restoreUnknownKeys,
-        options.keepFirstHashPart
+        options.keepFirstHashPart,
+        options.arraySeparator
     )
     const stored = readStoredForm<TValues>(storageKey, { storage: storageName })
 
@@ -310,9 +364,10 @@ export const resolveFormRestoreSource = <TValues extends FormSaverValuesConstrai
 
 export const serializeFormValuesToUrlHash = <TValues extends FormSaverValuesConstraint<TValues>>(
     values: Partial<TValues>,
-    defaultValues: Partial<TValues> = {}
+    defaultValues: Partial<TValues> = {},
+    arraySeparator: string | false = DEF_FORM_SAVER_HASH_ARRAY_SEPARATOR
 ): string => {
-    const params = new URLSearchParams()
+    const serializedParams: string[] = []
 
     for (const key in values) {
         const value = values[key]
@@ -322,11 +377,22 @@ export const serializeFormValuesToUrlHash = <TValues extends FormSaverValuesCons
         }
 
         if (Array.isArray(value)) {
-            for (let index = 0; index < value.length; ++index) {
-                const item = value[index]
+            const serializedItems = value
+                .filter((item) => !isEmptyHashPrimitive(item))
+                .map((item) => serializePrimitive(item))
 
-                if (!isEmptyHashPrimitive(item)) {
-                    params.append(key, serializePrimitive(item))
+            if (serializedItems.length === 0) {
+                continue
+            }
+
+            if (arraySeparator) {
+                const encodedItems = serializedItems.map(encodeHashParamComponent)
+                serializedParams.push(
+                    `${encodeHashParamComponent(key)}=${encodedItems.join(arraySeparator)}`
+                )
+            } else {
+                for (const item of serializedItems) {
+                    serializedParams.push(serializeHashParam(key, item))
                 }
             }
             continue
@@ -345,10 +411,10 @@ export const serializeFormValuesToUrlHash = <TValues extends FormSaverValuesCons
             continue
         }
 
-        params.set(key, serializePrimitive(value))
+        serializedParams.push(serializeHashParam(key, serializePrimitive(value)))
     }
 
-    const serialized = params.toString()
+    const serialized = serializedParams.join('&')
     return serialized ? `#${serialized}` : ''
 }
 
@@ -400,10 +466,11 @@ export const writeFormValuesToUrlHash = <TValues extends FormSaverValuesConstrai
     values: Partial<TValues>,
     historyMode: FormSaverUrlHashHistoryMode = 'replace',
     defaultValues: Partial<TValues> = {},
-    keepFirstHashPart = false
+    keepFirstHashPart = false,
+    arraySeparator: string | false = DEF_FORM_SAVER_HASH_ARRAY_SEPARATOR
 ): boolean =>
     updateBrowserHash(
-        serializeFormValuesToUrlHash(values, defaultValues),
+        serializeFormValuesToUrlHash(values, defaultValues, arraySeparator),
         historyMode,
         keepFirstHashPart
     )
@@ -430,7 +497,8 @@ export const restoreUrlHashFromStorage = <TValues extends FormSaverValuesConstra
         stored.values,
         options.historyMode,
         defaultValues,
-        options.keepFirstHashPart
+        options.keepFirstHashPart,
+        options.arraySeparator
     )
         ? stored
         : null

@@ -38,7 +38,7 @@ beforeEach(() => {
 })
 
 describe('URL hash form values', () => {
-    it('serializes non-empty values, compact booleans, and repeated array parameters', () => {
+    it('serializes non-empty values, compact booleans, and comma-separated arrays by default', () => {
         expect(
             serializeFormValuesToUrlHash<HashSettings>(
                 {
@@ -50,7 +50,51 @@ describe('URL hash form values', () => {
                 },
                 TEMPLATE
             )
-        ).toBe('#searchQuery=lathe+shop&enabled=1&resultsPerPage=50&tags=alpha&tags=beta')
+        ).toBe('#searchQuery=lathe+shop&enabled=1&resultsPerPage=50&tags=alpha,beta')
+    })
+
+    it('allows a custom array separator while preserving that separator inside values', () => {
+        const hash = serializeFormValuesToUrlHash<HashSettings>(
+            { tags: ['alpha', 'beta|gamma'] },
+            TEMPLATE,
+            '|'
+        )
+
+        const restoredValues = readFormValuesFromUrlHash<HashSettings>(
+            hash,
+            TEMPLATE,
+            false,
+            false,
+            '|'
+        )
+
+        expect(hash).toBe('#tags=alpha|beta%7Cgamma')
+        expect(restoredValues).toEqual({
+            searchQuery: '',
+            enabled: false,
+            resultsPerPage: 20,
+            tags: ['alpha', 'beta|gamma'],
+            notes: ''
+        })
+    })
+
+    it('can disable compact array serialization and use repeated parameters', () => {
+        const hash = serializeFormValuesToUrlHash<HashSettings>(
+            { tags: ['alpha', 'beta'] },
+            TEMPLATE,
+            false
+        )
+
+        const restoredValues = readFormValuesFromUrlHash<HashSettings>(
+            hash,
+            TEMPLATE,
+            false,
+            false,
+            false
+        )
+
+        expect(hash).toBe('#tags=alpha&tags=beta')
+        expect(restoredValues?.tags).toEqual(['alpha', 'beta'])
     })
 
     it('omits empty values and checkbox states that match their defaults', () => {
@@ -81,7 +125,7 @@ describe('URL hash form values', () => {
 
     it('restores runtime types from compact hash values', () => {
         const values = readFormValuesFromUrlHash<HashSettings>(
-            '#searchQuery=precision&enabled=1&resultsPerPage=75&tags=alpha&tags=beta',
+            '#searchQuery=precision&enabled=1&resultsPerPage=75&tags=alpha,beta',
             TEMPLATE
         )
 
@@ -125,7 +169,7 @@ describe('URL hash form values', () => {
         expect(restored?.values.searchQuery).toBe('stored query')
         expect(params.get('searchQuery')).toBe('stored query')
         expect(params.get('enabled')).toBe('1')
-        expect(params.getAll('tags')).toEqual(['alpha', 'beta'])
+        expect(params.get('tags')).toBe('alpha,beta')
         expect(params.has('notes')).toBe(false)
     })
 
@@ -164,6 +208,28 @@ describe('URL hash form values', () => {
 
         expect(clearFormValuesFromUrlHash('replace', true)).toBe(true)
         expect(window.location.hash).toBe('#39.41,-84.20x39.32,-84.40')
+    })
+
+    it('combines a preserved first hash part with default comma-separated arrays', () => {
+        window.history.replaceState(null, '', '/#39.41,-84.20x39.32,-84.40')
+
+        expect(
+            writeFormValuesToUrlHash<HashSettings>(
+                { tags: ['alpha', 'beta'] },
+                'replace',
+                TEMPLATE,
+                true
+            )
+        ).toBe(true)
+        const restoredValues = readFormValuesFromUrlHash<HashSettings>(
+            window.location.hash,
+            TEMPLATE,
+            false,
+            true
+        )
+
+        expect(window.location.hash).toBe('#39.41,-84.20x39.32,-84.40&tags=alpha,beta')
+        expect(restoredValues?.tags).toEqual(['alpha', 'beta'])
     })
 
     it('reserves an empty first hash slot until an external hash owner writes its prefix', () => {

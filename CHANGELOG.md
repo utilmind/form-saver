@@ -2,6 +2,31 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.1.3] - 2026-12-07: Avoid redundant replacement-save reads
+
+- When `mergeUnknownKeys: false`, `writeStoredForm` no longer reads and parses the previous storage envelope before replacing it. The persisted values, save transform, metadata, error handling and default merge mode are unchanged.
+- Added native tests of the built storage module to verify exact read/write counts, replacement and merge semantics, and unavailable storage operations. The existing package test command runs them before packaging.
+
+## [0.1.2] - 2026-12-07: Native Node.js ESM compatibility
+
+- Fixed relative imports and re-exports in the React package source to use explicit `.js` extensions; enabled NodeNext module resolution for the library build.
+- Added a native Node.js test of the built public package entry point, including ESM loading and loading the ESM entry from CommonJS on supported Node versions. CI and the Windows packing script run the test after building.
+- The Windows packing script now derives the archive version from `react/package.json`.
+- Supersedes the compatibility-only 0.1.1 tarball without changing FormSaver behavior, stored values, public API, peer dependencies or the legacy jQuery implementation.
+
+## [2026-09-04]: Compact URL hash arrays
+
+### Added
+
+- Added `urlHash.arraySeparator` to `useFormSaver`, `useFormSaverDom`, and `FormSaverScope` so arrays can be serialized into one readable hash parameter such as `statuses=ERROR,WARNING`.
+- Added `arraySeparator` to the standalone `restoreUrlHashFromStorage()` options.
+- Added URL hash and hook tests covering separator-delimited arrays, encoded separators inside individual values, and coexistence with `keepFirstHashPart`.
+
+### Changed
+
+- Separator-delimited array items are encoded individually before joining, preserving literal separator characters that belong to an item while keeping the configured separator readable in the address bar.
+- Comma-separated array parameters are now the default, including with `urlHash: true`. Set `arraySeparator` to another non-empty string to override the separator, or to `false` / `''` to use repeated parameters.
+
 ## [2026-09-04]: Shared first URL hash segment
 
 ### Added

@@ -10,34 +10,34 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import {
-    DEFAULT_FORM_SAVER_AUTOSAVE_INTERVAL_SECONDS,
-    DEFAULT_FORM_SAVER_DEBOUNCE_MS,
-    DEFAULT_FORM_SAVER_SAVE_EVENT
-} from './defaults'
+    DEF_FORM_SAVER_AUTOSAVE_INTERVAL_SECONDS,
+    DEF_FORM_SAVER_DEBOUNCE_MS,
+    DEF_FORM_SAVER_SAVE_EVENT
+} from './defaults.js'
 import {
     collectDomFormDefaultValues,
     collectDomFormValues,
     type DomControlOptions,
     resetDomFormValues,
     restoreDomFormValues
-} from './domControls'
-import { useFocusedControlAutosave } from './focusedControlAutosave'
-import { subscribeToPageUnload } from './pageUnload'
-import { useBrowserLayoutEffect } from './reactEffects'
+} from './domControls.js'
+import { useFocusedControlAutosave } from './focusedControlAutosave.js'
+import { subscribeToPageUnload } from './pageUnload.js'
+import { useBrowserLayoutEffect } from './reactEffects.js'
 import {
     mergeFormValues,
     prepareFormValuesForSave,
     readStoredForm,
     removeStoredForm,
     writeStoredForm
-} from './storage'
+} from './storage.js'
 import type {
     FormSaverMeta,
     FormSaverValues,
     StoredFormSaverData,
     UseFormSaverDomOptions,
     UseFormSaverDomResult
-} from './types'
+} from './types.js'
 import {
     clearFormValuesFromUrlHash,
     getRegisteredUrlHashDefaultValues,
@@ -45,8 +45,8 @@ import {
     restoreUrlHashFromStorage as restoreStoredUrlHash,
     subscribeToUrlHashDefaultValues,
     writeFormValuesToUrlHash
-} from './urlHash'
-import { areFormSaverValueMapsEqual, haveFormSaverValuesChanged } from './valueEquality'
+} from './urlHash.js'
+import { areFormSaverValueMapsEqual, haveFormSaverValuesChanged } from './valueEquality.js'
 
 type LatestRef<TValue> = {
     current: TValue
@@ -96,9 +96,9 @@ export const useFormSaverDom = <TRoot extends HTMLElement = HTMLElement>(
         storageKey,
         storage = 'localStorage', // 'localStorage' or 'sessionStorage'
         enabled = true,
-        debounceMs = DEFAULT_FORM_SAVER_DEBOUNCE_MS,
-        saveEvent = DEFAULT_FORM_SAVER_SAVE_EVENT,
-        autosaveIntervalSeconds = DEFAULT_FORM_SAVER_AUTOSAVE_INTERVAL_SECONDS,
+        debounceMs = DEF_FORM_SAVER_DEBOUNCE_MS,
+        saveEvent = DEF_FORM_SAVER_SAVE_EVENT,
+        autosaveIntervalSeconds = DEF_FORM_SAVER_AUTOSAVE_INTERVAL_SECONDS,
         restoreOnMount = true,
         urlHash = false,
         version,
@@ -119,6 +119,7 @@ export const useFormSaverDom = <TRoot extends HTMLElement = HTMLElement>(
     const urlHashHistoryMode =
         typeof urlHash === 'object' ? (urlHash.historyMode ?? 'replace') : 'replace'
     const keepFirstHashPart = typeof urlHash === 'object' && urlHash.keepFirstHashPart === true
+    const urlHashArraySeparator = typeof urlHash === 'object' ? urlHash.arraySeparator : undefined
 
     const [root, setRoot] = useState<TRoot | null>(null)
     const rootRef = useRef<TRoot | null>(null)
@@ -202,7 +203,8 @@ export const useFormSaverDom = <TRoot extends HTMLElement = HTMLElement>(
                 hashValues,
                 urlHashHistoryMode,
                 getRegisteredUrlHashDefaultValues<FormSaverValues>(storageKey, storage),
-                keepFirstHashPart
+                keepFirstHashPart,
+                urlHashArraySeparator
             )
         },
         [
@@ -212,7 +214,8 @@ export const useFormSaverDom = <TRoot extends HTMLElement = HTMLElement>(
             storageKey,
             urlHashEnabled,
             urlHashHistoryMode,
-            keepFirstHashPart
+            keepFirstHashPart,
+            urlHashArraySeparator
         ]
     )
 
@@ -292,7 +295,11 @@ export const useFormSaverDom = <TRoot extends HTMLElement = HTMLElement>(
                               storageKey,
                               window.location.hash,
                               initialValues,
-                              { storage, keepFirstHashPart }
+                              {
+                                  storage,
+                                  keepFirstHashPart,
+                                  arraySeparator: urlHashArraySeparator
+                              }
                           )
                         : (() => {
                               const stored = readStoredForm<FormSaverValues>(storageKey, {
@@ -377,6 +384,7 @@ export const useFormSaverDom = <TRoot extends HTMLElement = HTMLElement>(
             keepFirstHashPart,
             storage,
             storageKey,
+            urlHashArraySeparator,
             urlHashEnabled,
             version,
             writeValuesToHash
@@ -447,9 +455,10 @@ export const useFormSaverDom = <TRoot extends HTMLElement = HTMLElement>(
         return restoreStoredUrlHash<FormSaverValues>(storageKey, {
             storage,
             historyMode: urlHashHistoryMode,
-            keepFirstHashPart
+            keepFirstHashPart,
+            arraySeparator: urlHashArraySeparator
         })
-    }, [keepFirstHashPart, storage, storageKey, urlHashHistoryMode])
+    }, [keepFirstHashPart, storage, storageKey, urlHashArraySeparator, urlHashHistoryMode])
 
     const getValues = useCallback((): FormSaverValues => {
         return root ? collectDomFormValues(root, controlOptions) : {}

@@ -13,7 +13,7 @@
  * from useFormSaver.ts instead; see the README examples.
  */
 
-import type { FormSaverValue, FormSaverValues } from './types'
+import type { FormSaverValue, FormSaverValues } from './types.js'
 
 const DEF_DOM_CONTROL_SELECTOR = 'input[name], textarea[name], select[name]'
 const DEF_DOM_IGNORE_SELECTOR = '[data-form-saver-ignore], .no-save'

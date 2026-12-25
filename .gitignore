@@ -4,6 +4,7 @@ node_modules/
 .pnp.js
 
 # Build output
+/demo/index.html
 dist/
 build/
 out/
@@ -65,6 +66,9 @@ tmp/
 temp/
 *.tmp
 
+# Backups
+*.bak
+
 # Local archives / generated patches
 *.zip
 *.tar
@@ -73,3 +77,6 @@ temp/
 
 # Optional: local npm package artifacts
 *.tgz
+
+# Project specific stuff
+legacy-stuff

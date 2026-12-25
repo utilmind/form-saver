@@ -1,4 +1,4 @@
-import type { FormSaverValue, FormSaverValuesConstraint } from './types'
+import type { FormSaverValue, FormSaverValuesConstraint } from './types.js'
 
 export const areFormSaverValuesEqual = (
     first: FormSaverValue | undefined,
