@@ -2,19 +2,29 @@
 
 FormSaver is a small form/settings persistence toolkit.
 
-The repository contains two implementations:
+Choose the implementation that fits your application:
 
-- `react/` — a small React hook package for saving and restoring controlled form state in modern React applications, including Next.js. Its main public API is the custom `useFormSaver` hook; it is not a UI component and it does not render markup.
-- `jquery/` — the legacy jQuery / ES5 plugin kept for existing PHP + Bootstrap + jQuery projects.
+- [React](./react/README.md) provides hooks for controlled state and native form controls, plus a scope component for React and Next.js applications.
+- [jQuery](./jquery/README.md) saves and restores fields in existing HTML forms, including forms on WordPress and PHP sites.
 
-The React hook package is the current direction of the project. The jQuery plugin is preserved as-is for backward compatibility.
+Both implementations support browser storage and optional URL hash synchronization. They use different storage formats.
 
-## Current status
+## Sharing the hash with map-track-pos
 
-The React migration is in progress.
+Use [map-track-pos](https://github.com/utilmind/map-track-pos) with FormSaver to share a Leaflet or Mapbox GL JS view and its search filters in one link.
 
-See [`TODO-migration-to-react.md`](./TODO-migration-to-react.md) for the full migration checklist.
-See [`CHANGELOG.md`](./CHANGELOG.md) for release notes.
+```text
+Initial view     #50.4501,30.5234,12z&category=cafes
+Change filter    #50.4501,30.5234,12z&category=parks
+Zoom in          #50.4501,30.5234,13z&category=parks
+```
+
+The map updates the first segment and preserves everything from the first `&` onward. To make FormSaver preserve the map segment and update only the filters, enable the option for your implementation:
+
+- [React](./react/README.md#sharing-the-hash-with-map-track-pos) uses `urlHash: { keepFirstHashPart: true }`. If the form writes first, it reserves an empty map segment.
+- [jQuery](./jquery/README.md#sharing-the-hash-with-map-track-pos) uses `keep1stHash: true`. Have the map write its segment before the form first saves.
+
+See [how map-track-pos shares the hash](https://github.com/utilmind/map-track-pos#sharing-the-hash-with-formsaver) for the map side of the integration.
 
 ## React hook package
 
@@ -77,7 +87,7 @@ export function SettingsPage() {
 
 See [`react/README.md`](./react/README.md) for the React package API draft.
 
-The React storage format is intentionally independent from the legacy jQuery plugin storage format. Controlled text binders and DOM scopes save on blur/change by default, with a 30-second focused-control autosave fallback. Set `saveEvent: 'input'` to opt into save-while-typing behavior.
+Controlled text binders and DOM scopes save on blur/change by default, with a 30-second focused-control autosave fallback. Set `saveEvent: 'input'` to opt into save-while-typing behavior.
 
 React package checks:
 
@@ -89,11 +99,7 @@ npm run lint
 npm run test:run
 npm run typecheck
 npm run build
-npm run test:package
 ```
-
-The repository also includes a GitHub Actions workflow at `.github/workflows/react-ci.yml`.
-It runs the same React checks automatically on pushes and pull requests, and also builds the Vite demo app.
 
 ## Demo app
 
@@ -111,13 +117,9 @@ Or, after installing the demo dependencies, from `react/`:
 npm run demo:dev
 ```
 
-## Legacy jQuery plugin
+## jQuery plugin
 
-The old jQuery plugin remains under `jquery/`.
-
-It supports classic ES5-era projects and can save/restore form fields with `localStorage`, `sessionStorage`, and optional URL hash synchronization. The React package supports automatic URL hash synchronization through `urlHash: true` in `useFormSaver`, `useFormSaverDom`, and `FormSaverScope`.
-
-See [`jquery/README.md`](./jquery/README.md) for legacy usage.
+See the [jQuery installation and usage examples](./jquery/README.md) and the [release notes](./CHANGELOG.md).
 
 ## License
 

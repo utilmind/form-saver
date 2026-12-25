@@ -7,8 +7,7 @@ unsubmitted form content** in the browser using `localStorage`,
 It is designed for classic jQuery-based applications that need auto-save
 / auto-restore of long forms without introducing a modern framework.
 
-> ⚠️ This plugin targets legacy jQuery / ES5 codebases. It is
-> intentionally not written in modern ES6+ style.
+The plugin uses ES5 syntax and can be loaded directly after jQuery.
 
 ------------------------------------------------------------------------
 
@@ -53,7 +52,7 @@ build step.
 
 ``` html
 <script src="jquery.min.js"></script>
-<script src="form-saver.js"></script>
+<script src="form-saver.src.js"></script>
 ```
 
 ------------------------------------------------------------------------
@@ -101,8 +100,22 @@ Main entry point. All options are optional:
       reset: false
     }
 
-(Additional detailed documentation omitted here due to length; it's
-included in earlier output.)
+## Sharing the hash with map-track-pos
+
+Let [map-track-pos](https://github.com/utilmind/map-track-pos) write the Leaflet or Mapbox GL JS viewport before initializing FormSaver. Then enable `keep1stHash` on the filter form:
+
+```js
+$('#filters').initFormSaver({
+    storageKey: 'map-filters',
+    keep1stHash: true
+});
+```
+
+For example, changing the `category` field from `cafes` to `parks` changes
+`#50.4501,30.5234,12z&category=cafes` to `#50.4501,30.5234,12z&category=parks`.
+Moving the map preserves the filters.
+
+The plugin preserves an existing first segment. If the hash is empty on the first save, the first field takes that slot and a later map update can overwrite it.
 
 ------------------------------------------------------------------------
 
