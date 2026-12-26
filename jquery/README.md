@@ -125,7 +125,7 @@ Main entry point. All options are optional:
 
 ## Sharing the hash with map-track-pos
 
-Let [map-track-pos](https://github.com/utilmind/map-track-pos) write the Leaflet or Mapbox GL JS viewport before initializing FormSaver. Then enable `keep1stHash` on the filter form:
+To share the URL with [map-track-pos](https://github.com/utilmind/map-track-pos), enable `keep1stHash` on the filter form:
 
 ```js
 $('#filters').initFormSaver({
@@ -138,7 +138,11 @@ For example, changing the `category` field from `cafes` to `parks` changes
 `#50.4501,30.5234,12z&category=cafes` to `#50.4501,30.5234,12z&category=parks`.
 Moving the map preserves the filters.
 
-The plugin preserves an existing first segment. If the hash is empty on the first save, the first field takes that slot and a later map update can overwrite it.
+The map and the form can initialize in either order. If the form writes first, `#&category=cafes` reserves the empty segment for the map. Clearing the last filter keeps the map position, or removes the hash entirely if the map has no position yet.
+
+Use a unique `storageKey` for each independent form. If you already use `keep1stHash` without a key, the plugin keeps the previously used storage key. Keyless forms can share that key.
+
+By default, `keep1stHash` is off and FormSaver writes `#category=cafes` as before. When you enable it, any existing first segment belongs to the application, even if it looks like a field assignment.
 
 ------------------------------------------------------------------------
 

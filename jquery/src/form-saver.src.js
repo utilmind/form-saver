@@ -125,6 +125,21 @@
             }
         },
 
+        normalizeHashOptions = function(options) {
+            if (!options || options.storageKey || !options.keep1stHash) {
+                return options
+            }
+
+            // Web Storage previously coerced keyless options to a string. Keep that key
+            // and honor the hash flags without enabling unrelated options like storePasswords.
+            return {
+                storageKey: String(options),
+                keep1stHash: options.keep1stHash,
+                noUseHash: options.noUseHash,
+                noUseStorage: options.noUseStorage
+            }
+        },
+
         noWait,
         saveTimer,
 
@@ -136,6 +151,7 @@
                             noUseHash, // don't use #hasline in the browser address line
                             noUseStorage, // prepare and return #hashline only. Without overwriting the localStorage. -1 (or another negative value) = use sessionStorage instead of localStorage.
                             storePasswords) { // by default it does not store data from password fields. But this can be enabled.
+            storageKey = normalizeHashOptions(storageKey)
             if (storageKey) {
                 // if this is object -- split into components
                 if (storageKey.storageKey) { // AK: it was named as 'storageName' in early versions! Please update legacy code!
@@ -230,18 +246,15 @@
                             }
                         });
 
-                        // Leave hash prefix intact.
-                        if (keep1stHash && (hash = location.hash)) {
-                            var i = hash.indexOf('&'); // & is our prefix for values in address line (#hash). We must strip all content after first & (including it too).
-                            if (-1 !== i) {
-                                hash = hash.slice(0, i);
-                            }
-                            hash += param;
+                        // Keep the leading & in param even when the map has not written its prefix yet.
+                        if (keep1stHash) {
+                            hash = location.hash.slice(1).split('&', 1)[0] + param
+                        }else {
+                            hash = param.slice(1)
+                        }
 
-                        }else { // no hash present yet. Create new hash. (This hash can be coordinates or bounding box in the mapping apps. The prefix (coordinates) will be added later on first zoom/move.)
-                            if (hash = param.slice(1)) {
-                                hash = '#' + hash;
-                            }
+                        if (hash) {
+                            hash = '#' + hash
                         }
 
                         if (!noUseStorage) {
@@ -303,6 +316,7 @@
                                             // If it's not present in hash, but present in storage, we'll use storage and completely ignore #hash. (And vice versa, if it's present in #hash, we'll ignore storage.)
                                             // Also 'keyField' is ignored when user reloads the page (e.g. on F5 key press) when some auto-saved field is focused.
                                             // see more info below, in the description of the plugin options.
+            storageKey = normalizeHashOptions(storageKey)
             if (storageKey) {
                 // if this is object -- split into components
                 if (storageKey.storageKey) {

@@ -68,6 +68,95 @@ for (const file of [pkg.main, pkg.unpkg]) {
             assert.equal(window.location.hash, '#50.4501,30.5234,12z&category=parks')
         })
 
+        test('reserves an empty map slot until the map supplies its prefix', (t) => {
+            const window = loadPlugin(t, source)
+            window.history.replaceState(null, '', '/search?lang=en')
+            const form = window.jQuery('#filters')
+            form.initFormSaver({ storageKey: 'filters', keep1stHash: true, noUseStorage: 1 })
+            const input = form.find('input')
+            assert.equal(window.location.href, 'https://example.com/search?lang=en')
+
+            input.val('cafes').trigger('change')
+            assert.equal(window.location.hash, '#&category=cafes')
+            input.val('parks').trigger('change')
+            assert.equal(window.location.hash, '#&category=parks')
+
+            const tail = window.location.hash.slice(1)
+            window.history.replaceState(null, '', '#50,30,12z' + tail)
+            assert.equal(window.location.hash, '#50,30,12z&category=parks')
+            input.val('').trigger('change')
+            assert.equal(window.location.href, 'https://example.com/search?lang=en#50,30,12z')
+        })
+
+        test('restores the empty-prefix link and clears it without leaving a bare hash', (t) => {
+            const window = loadPlugin(t, source)
+            window.history.replaceState(null, '', '/#&category=tea%20%26%20coffee')
+            const form = window.jQuery('#filters')
+            form.initFormSaver({ storageKey: 'filters', keep1stHash: true, noUseStorage: 1 })
+            const input = form.find('input')
+            assert.equal(input.val(), 'tea & coffee')
+            input.val('').trigger('change')
+            assert.equal(window.location.href, 'https://example.com/')
+        })
+
+        test('reserves the prefix when restoring storage before the map loads', (t) => {
+            const window = loadPlugin(t, source)
+            window.history.replaceState(null, '', '/')
+            window.localStorage.setItem('filters', JSON.stringify({ category: 'shops' }))
+            const form = window.jQuery('#filters')
+            form.initFormSaver({ storageKey: 'filters', keep1stHash: true })
+            assert.equal(form.find('input').val(), 'shops')
+            assert.equal(window.location.hash, '#&category=shops')
+        })
+
+        test('keeps the default format and respects positional noUseHash calls', (t) => {
+            const window = loadPlugin(t, source)
+            window.history.replaceState(null, '', '/#category=cafes')
+            const form = window.jQuery('#filters')
+            form.initFormSaver({ storageKey: 'filters', noUseStorage: 1 })
+            assert.equal(form.find('input').val(), 'cafes')
+            window.history.replaceState(null, '', '/')
+            const hash = window.saveForm(form, 'filters', true, true, 1)
+            assert.equal(hash, '#&category=cafes')
+            assert.equal(window.location.hash, '')
+            form.find('input').val('shops').trigger('change')
+            assert.equal(window.location.hash, '#category=shops')
+        })
+
+        test('preserves an opaque application prefix even if it looks like a field', (t) => {
+            const window = loadPlugin(t, source)
+            window.history.replaceState(null, '', '/#mode=map')
+            const form = window.jQuery('#filters')
+            form.initFormSaver({ storageKey: 'filters', keep1stHash: 1, noUseStorage: 1 })
+            form.find('input').val('parks').trigger('change')
+            assert.equal(window.location.hash, '#mode=map&category=parks')
+        })
+
+        test('keeps existing storage accessible when keep1stHash has no explicit key', (t) => {
+            const window = loadPlugin(t, source)
+            window.history.replaceState(null, '', '/')
+            const form = window.jQuery('#filters')
+            const options = { keep1stHash: true }
+            const key = String(options)
+            window.localStorage.setItem(key, JSON.stringify({ category: 'shops' }))
+            form.initFormSaver(options)
+            assert.equal(window.location.hash, '#&category=shops')
+            form.find('input').val('parks')
+            window.dispatchEvent(new window.Event('beforeunload'))
+            assert.equal(JSON.parse(window.localStorage.getItem(key)).category, 'parks')
+            assert.equal(window.location.hash, '#&category=shops')
+        })
+
+        test('supports hash-only forms without an explicit storage key', (t) => {
+            const window = loadPlugin(t, source)
+            window.history.replaceState(null, '', '/')
+            const form = window.jQuery('#filters')
+            form.initFormSaver({ keep1stHash: true, noUseStorage: 1 })
+            form.find('input').val('parks').trigger('change')
+            assert.equal(window.location.hash, '#&category=parks')
+            assert.equal(window.localStorage.length, 0)
+        })
+
         test('the plugin restores saved fields without utilmind commons', (t) => {
             const window = loadPlugin(t, source)
             window.history.replaceState(null, '', '/')

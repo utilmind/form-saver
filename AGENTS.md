@@ -19,7 +19,7 @@
 - Maintain the React and jQuery implementations in parallel. Preserve each API and storage format. Share behavior tests where useful without adding a runtime dependency between packages.
 - Edit the jQuery plugin in `jquery/src/form-saver.src.js`. Preserve its ES5 classic script interface, global jQuery integration, public helpers and existing formatting. Keep changes local and avoid reformatting unrelated code. The plugin must work with or without utilmind commons.
 - Edit React code in `react/src/`. Preserve strict TypeScript, NodeNext-compatible relative imports with `.js` extensions and the typed public exports. Keep browser storage and DOM access safe during SSR and hydration.
-- Test URL and storage precedence, reloads and compatibility with existing saved data when modifying persistence. With `keep1stHash` or `urlHash.keepFirstHashPart` enabled, preserve an existing map prefix. Cover empty hashes separately since the current implementations differ.
+- Test URL and storage precedence, reloads and compatibility with existing saved data when modifying persistence. With `keep1stHash` or `urlHash.keepFirstHashPart` enabled, preserve an existing map prefix. When filters are saved before the map loads, reserve an empty first segment (`#&field=value`). Cover both initialization orders and clearing the last filter.
 - Keep the React demo in `demo/react/` on the public package API. Its Vite alias points to local source. Test the compiled entry separately.
 - Keep package READMEs, root examples and `CHANGELOG.md` in sync with user-visible changes. Document breaking changes and migration steps.
 

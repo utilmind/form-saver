@@ -21,8 +21,10 @@ Zoom in          #50.4501,30.5234,13z&category=parks
 
 The map updates the first segment and preserves everything from the first `&` onward. To make FormSaver preserve the map segment and update only the filters, enable the option for your implementation:
 
-- [React](./react/README.md#sharing-the-hash-with-map-track-pos) uses `urlHash: { keepFirstHashPart: true }`. If the form writes first, it reserves an empty map segment.
-- [jQuery](./jquery/README.md#sharing-the-hash-with-map-track-pos) uses `keep1stHash: true`. Have the map write its segment before the form first saves.
+- [React](./react/README.md#sharing-the-hash-with-map-track-pos) uses `urlHash: { keepFirstHashPart: true }`.
+- [jQuery](./jquery/README.md#sharing-the-hash-with-map-track-pos) uses `keep1stHash: true`.
+
+Either library can write first. If FormSaver starts with an empty hash, it writes `#&category=cafes`. The map can then fill the empty first segment without losing the filter.
 
 See [how map-track-pos shares the hash](https://github.com/utilmind/map-track-pos#sharing-the-hash-with-formsaver) for the map side of the integration.
 
