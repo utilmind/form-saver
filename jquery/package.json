@@ -10,19 +10,38 @@
         "directory": "jquery"
     },
     "main": "./src/form-saver.src.js",
-    "files": [
-        "src/form-saver.src.js",
-        "LICENSE.txt",
-        "README.md"
-    ],
     "scripts": {
-        "test": "node --test test/plugin.test.cjs"
+        "build": "node scripts/build.mjs",
+        "test": "npm run build && node --test test/*.test.mjs",
+        "size": "npm run build && node scripts/size.mjs",
+        "pack:release": "npm test && node scripts/pack.mjs"
     },
     "peerDependencies": {
         "jquery": ">=1.7 <4"
     },
     "devDependencies": {
+        "acorn": "8.19.2",
         "jquery": "^3.7.1",
-        "jsdom": "^29.1.1"
-    }
+        "jsdom": "^29.1.1",
+        "terser": "5.51.4"
+    },
+    "author": {
+        "name": "Oleksii Kuznietsov",
+        "url": "https://github.com/utilmind"
+    },
+    "homepage": "https://github.com/utilmind/form-saver/tree/master/jquery",
+    "bugs": {
+        "url": "https://github.com/utilmind/form-saver/issues"
+    },
+    "keywords": [
+        "jquery",
+        "jquery-plugin",
+        "forms",
+        "autosave",
+        "localstorage",
+        "sessionstorage",
+        "url-hash"
+    ],
+    "unpkg": "./dist/form-saver.js",
+    "jsdelivr": "./dist/form-saver.js"
 }

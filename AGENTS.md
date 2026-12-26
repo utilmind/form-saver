@@ -7,21 +7,26 @@
 - Always use braces for `if`, `else`, `for`, `for...of`, `while`, and `do`, including single-statement bodies.
 - Prefer explicit, readable control flow over dense one-line expressions and conditional object spreads.
 - Separate distinct logical phases with blank lines.
-- Write concise English comments for non-obvious decisions, especially coordinate order, URL and storage precedence, and event cleanup.
+- Write concise English comments for non-obvious decisions, especially form restoration, hash ownership, URL and storage precedence, and event cleanup.
 - Prefer direct optional properties over conditional object-spread plumbing unless property presence itself has semantic meaning.
 - When the same non-trivial condition or derived value is needed more than once, compute it once in a clearly named constant and reuse it instead of repeating the expression.
 - Reuse shared helpers and types when the same transformation appears more than once.
 - Before finishing a non-trivial code change, review the final diff for readability, scope creep, duplicated logic, stale diagnostics, and temporary implementation artifacts.
 
-## Build and compatibility
+## Project structure and compatibility
 
-- Edit `src/map-track-pos.ts`, `src/browser.ts` and `src/react.ts`. Keep strict type checking and target ES2020. Prefer erasable types, interfaces and type-only imports. Avoid enums, decorators and other constructs that add runtime code.
-- Share the viewport logic across Leaflet and Mapbox. Keep the core free of runtime dependencies, keep React optional and preserve both native ES module imports and classic script usage.
-- Run `npm run build` to generate the distributable package in `dist/`. Never edit, format or commit generated files. Keep the repository root private.
-- Use `npm run pack:release` to run the test suite and package `dist/`. Verify that the archive contains `package/map-track-pos.js` at the package root to preserve CDN URLs.
-- Keep the public APIs, README examples and changelog in sync.
+- Use Node.js 24 and npm workspaces. Run `npm ci` from the repository root. Keep one root lockfile and independent versions for the two libraries. Keep workspace manifests private.
+- Maintain the React and jQuery implementations in parallel. Preserve each API and storage format. Share behavior tests where useful without adding a runtime dependency between packages.
+- Edit the jQuery plugin in `jquery/src/form-saver.src.js`. Preserve its ES5 classic script interface, global jQuery integration, public helpers and existing formatting. Keep changes local and avoid reformatting unrelated code. The plugin must work with or without utilmind commons.
+- Edit React code in `react/src/`. Preserve strict TypeScript, NodeNext-compatible relative imports with `.js` extensions and the typed public exports. Keep browser storage and DOM access safe during SSR and hydration.
+- Test URL and storage precedence, reloads and compatibility with existing saved data when modifying persistence. With `keep1stHash` or `urlHash.keepFirstHashPart` enabled, preserve an existing map prefix. Cover empty hashes separately since the current implementations differ.
+- Keep the React demo in `demo/react/` on the public package API. Its Vite alias points to local source. Test the compiled entry separately.
+- Keep package READMEs, root examples and `CHANGELOG.md` in sync with user-visible changes. Document breaking changes and migration steps.
 
-## Local checks
+## Local checks and packaging
 
-- Run `npm test` after code changes. It type-checks, rebuilds and runs the classic script, ES module and React tests.
-- Run `npm run size` after changing the core or the build. Compare with the previous build and investigate unexpected growth. Aim for at most 8 KiB minified, 3.5 KiB gzip and 3 KiB Brotli. These are review targets, not hard limits. Preserve source readability and correctness.
+- Run `npm run check` from the root after code changes. It checks formatting, lints with zero warnings, runs tests for both implementations, checks React types and builds the libraries and React demo.
+- Run `npm run build` to rebuild both libraries. Never edit, format or commit generated files in `dist/`, dependency folders or release archives.
+- Run `npm run size` after changing the jQuery plugin or minification. Compare minified, gzip and Brotli sizes against the previous build and investigate unexpected growth.
+- Run `npm run pack:release` for the jQuery release archive in `_packs/`. Package only `jquery/dist/`. Preserve `package/form-saver.js` and `package/form-saver.src.js` at the archive root. Test both files as ES5 scripts after jQuery.
+- For React, run `npm run build:react` and `npm run test:package` before packing the React workspace. Keep React packaging independent of the jQuery release.

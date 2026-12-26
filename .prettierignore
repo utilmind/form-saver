@@ -1,5 +1,5 @@
 # The jQuery plugin must keep its original formatting
-jquery/**
+jquery/src/**
 
 # Dependencies and build output
 node_modules/

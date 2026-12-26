@@ -4,6 +4,7 @@ All notable changes to this project will be documented in this file.
 
 ## Unreleased
 
+- Added a standalone jQuery distribution with readable and minified ES5 browser scripts, CDN entry points, package checks and compressed size reports.
 - Manage the React and jQuery packages and the React demo with npm workspaces and one root lockfile.
 - Moved the React demo to `demo/react/` and the jQuery script to `jquery/src/form-saver.src.js`. Update direct script paths accordingly.
 - The jQuery plugin now reads saved values without requiring a global `parseJSON` helper.

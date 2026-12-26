@@ -95,9 +95,7 @@ Run these commands from the repository root with Node.js 24 and npm:
 
 ```bash
 npm ci
-npm run format:check
-npm run lint
-npm test
+npm run check
 ```
 
 The root workspace manages one lockfile for both libraries and the demo. Each library has its own version and package metadata. All packages remain private during release preparation.
@@ -108,12 +106,22 @@ The root workspace manages one lockfile for both libraries and the demo. Each li
 | [jquery/](./jquery/) | `form-saver-jquery` | Classic jQuery plugin |
 | [demo/react/](./demo/react/) | `form-saver-react-demo` | Local Vite demo |
 
-`npm test` runs the React tests, type-checks and builds the library, tests the built package in Node.js, builds the demo and tests the jQuery plugin in jsdom. To repeat only the React build and native package checks:
+`npm run check` checks formatting and lint before running `npm test`. The test suite runs the React tests, type-checks and builds the library, tests the built package in Node.js, builds the demo and tests the jQuery plugin in jsdom. To repeat only the React build and native package checks:
 
 ```bash
-npm run build
+npm run build:react
 npm run test:package
 ```
+
+Use `npm run build` to rebuild both libraries. For the jQuery browser files and local npm archive, run:
+
+```bash
+npm run build:jquery
+npm run size
+npm run pack:release
+```
+
+The release command tests both browser files, packs `jquery/dist/` into `_packs/` and checks the archive contents. It does not publish to npm.
 
 ## Demo app
 

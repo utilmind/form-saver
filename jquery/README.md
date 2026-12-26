@@ -50,19 +50,40 @@ build step.
 
 ## Installation
 
-Load the plugin from the jQuery package directory after jQuery itself.
+Load jQuery first, then load one FormSaver script. The plugin registers `$.fn.initFormSaver` on the global jQuery instance. It works with jQuery in no-conflict mode when you use `jQuery` instead of the global `$`.
 
-``` html
-<script src="jquery.min.js"></script>
-<script src="src/form-saver.src.js"></script>
+From a source checkout, use `jquery/src/form-saver.src.js` directly or run `npm ci` and `npm run build:jquery` at the repository root. Copy `jquery/dist/form-saver.js` to your site's script directory.
+
+```html
+<script src="/js/jquery.min.js"></script>
+<script src="/js/form-saver.js"></script>
 ```
 
-------------------------------------------------------------------------
+### Local npm package
+
+Run `npm run pack:release` at the repository root. In a separate application, install the generated archive using its local path.
+
+```bash
+npm install ../form-saver/_packs/form-saver-jquery-1.2.0.tgz
+```
+
+The installed package provides `form-saver.js` (minified) and `form-saver.src.js` (readable) at its root. Serve either file as a classic browser script. The package expects a browser DOM and global `jQuery` at load time.
+
+### CDN paths
+
+After publication, the versioned URLs for the minified script will be:
+
+- `https://cdn.jsdelivr.net/npm/form-saver-jquery@1.2.0/form-saver.js`
+- `https://unpkg.com/form-saver-jquery@1.2.0/form-saver.js`
+
+Replace `form-saver.js` with `form-saver.src.js` for the readable script.
 
 ## Basic usage
 
 ``` html
-<form id="contact-form"></form>
+<form id="contact-form">
+  <input name="subject">
+</form>
 
 <script>
   $('#contact-form')
@@ -121,12 +142,6 @@ The plugin preserves an existing first segment. If the hash is empty on the firs
 
 ------------------------------------------------------------------------
 
-## Examples
+## Development
 
-Example pages will be added later:
-
--   `examples/basic.html`
--   `examples/hash-only.html`
--   `examples/session-storage.html`
--   `examples/advanced.html`
-
+From the repository root, run `npm test --workspace form-saver-jquery` to build and test both scripts. Run `npm run size` to compare minified, gzip and Brotli sizes.
