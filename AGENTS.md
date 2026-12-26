@@ -1,5 +1,7 @@
 ## Code Style and Readability
 
+- Use four spaces and single quotes in TypeScript and JavaScript. Write one statement per line and omit trailing semicolons. Wrap long expressions for readability. Keep required separators in `for` headers and avoid ambiguous line breaks that could join statements.
+- Prefer prefix updates such as `++i`. Use commas in single-line type literals and no delimiters between members on separate lines.
 - Leave one blank line between adjacent functions and methods, and between a function and a neighboring type, interface or other top-level declaration. Keep documentation comments attached to the declaration they describe.
 - Match the style and readability of the surrounding code. Do not compress code to minimize line count.
 - Always use braces for `if`, `else`, `for`, `for...of`, `while`, and `do`, including single-statement bodies.
@@ -13,7 +15,6 @@
 
 ## Build and compatibility
 
-- Keep four-space indentation, single quotes and semicolons in TypeScript and JavaScript. Limit formatting changes to the code being edited.
 - Edit `src/map-track-pos.ts`, `src/browser.ts` and `src/react.ts`. Keep strict type checking and target ES2020. Prefer erasable types, interfaces and type-only imports. Avoid enums, decorators and other constructs that add runtime code.
 - Share the viewport logic across Leaflet and Mapbox. Keep the core free of runtime dependencies, keep React optional and preserve both native ES module imports and classic script usage.
 - Run `npm run build` to generate the distributable package in `dist/`. Never edit, format or commit generated files. Keep the repository root private.
