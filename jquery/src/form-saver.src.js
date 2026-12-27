@@ -61,6 +61,9 @@
         // @config
     var defStorageKey = 'form',
 
+        saveTimerDataKey = 'fsTimer', // unique for each form. This is not storage key. This is jQuery.data key.
+        debounceMs = 99, // default debounce time in milliseconds
+
         STR_STATUS_IS_LOADING = 'isLoadingStorage',
         classNoSave = '.no-save', // field with this class name will not be saved/restored. Used because we can't have unnamed "radio" groups.
                                  // And it's serve butter than "readonly" attribute. Sometimes we still want to save/restore even "readonly" fields.
@@ -108,6 +111,11 @@
         // @private
         llStorage = window.lStorage || localStorage, // safe storage or regular localStorage
         ssStorage = window.sStorage || sessionStorage,
+
+        noWait, // write to storage immediately without waiting for the usual debounce timer (e.g. in 'beforeunload' event)
+
+
+        // @private helpers
 
         parseStoredData = function(value) {
             if ('function' === typeof window.parseJSON) {
@@ -192,8 +200,8 @@
             return marker && marker.savedAt === storedData[fieldStoredDataTimestamp] ? marker.name : null;
         },
 
-        noWait, // write to storage immediately without waiting for the usual debounce timer (e.g. in 'beforeunload' event)
-        saveTimerKey = 'formSaverTimer',
+
+        // @public methods
 
         // each input and select fields with ID being saved into localStorage.
         // storageKey can be object with set of options with the same properties as regular argument names.
@@ -336,17 +344,17 @@
             }
 
             // A change in another form must not cancel this form's pending save.
-            clearTimeout($form.data(saveTimerKey));
+            clearTimeout($form.data(saveTimerDataKey));
             if (noWait) {
-                $form.removeData(saveTimerKey);
+                $form.removeData(saveTimerDataKey);
                 doSave(); // save immediately without waiting for the debounce timer, because 'beforeunload' event is triggered.
             }else {
-                $form.data(saveTimerKey, setTimeout(function() {
-                    $form.removeData(saveTimerKey);
+                $form.data(saveTimerDataKey, setTimeout(function() {
+                    $form.removeData(saveTimerDataKey);
                     try {
                         doSave();
                     }catch(err){};
-                }, 99));
+                }, debounceMs));
             }
         },
 
