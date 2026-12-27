@@ -9,6 +9,12 @@ Choose the implementation that fits your application:
 
 Both implementations support browser storage and optional URL hash synchronization. They use different storage formats.
 
+## Restoring a form
+
+With URL synchronization enabled, a shared link normally takes priority. [jQuery](./jquery/README.md#restore-order) can fill missing fields from storage. [React](./react/README.md) treats a recognized form hash as a snapshot and resets omitted fields according to their types and defaults.
+
+If the browser fires `beforeunload` while a field is still being edited, FormSaver can save the pending edit and recover it on reload without changing the address bar during unload. This requires writable storage. When navigation timing is unavailable, both implementations fall back to comparing the focused field and other form values.
+
 ## Sharing the hash with map-track-pos
 
 Use [map-track-pos](https://github.com/utilmind/map-track-pos) with FormSaver to share a Leaflet or Mapbox GL JS view and its search filters in one link.

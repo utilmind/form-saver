@@ -26,6 +26,14 @@ function loadPlugin(t, source) {
 
 test('the distribution exposes both browser files and keeps jQuery external', () => {
     const workspace = require('../package.json')
+    const readable = readFileSync(require.resolve('../dist'), 'utf8')
+    parse(readable, {
+        ecmaVersion: 5,
+        locations: true,
+        onInsertedSemicolon: (_, location) => {
+            assert.fail('Missing ES5 semicolon on line ' + location.line)
+        }
+    })
     assert.equal(pkg.name, workspace.name)
     assert.equal(pkg.version, workspace.version)
     assert.deepEqual(pkg.peerDependencies, workspace.peerDependencies)
@@ -35,10 +43,7 @@ test('the distribution exposes both browser files and keeps jQuery external', ()
     assert.equal(pkg.private, undefined)
     assert.equal(pkg.devDependencies, undefined)
     assert.equal(pkg.scripts, undefined)
-    assert.equal(
-        readFileSync(require.resolve('../dist'), 'utf8'),
-        readFileSync(require.resolve('..'), 'utf8')
-    )
+    assert.equal(readable, readFileSync(require.resolve('..'), 'utf8'))
 })
 
 for (const file of [pkg.main, pkg.unpkg]) {
@@ -228,6 +233,98 @@ for (const file of [pkg.main, pkg.unpkg]) {
             const form = window.jQuery('#filters')
             form.initFormSaver({ storageKey: 'filters' })
             assert.equal(form.find('input').val(), '100%')
+        })
+
+        test('uses the hash per field and falls back to storage unless keyField selects one source', (t) => {
+            for (const [keyField, category, notes] of [
+                [null, 'cafes', 'stored notes'],
+                ['category', 'cafes', ''],
+                ['notes', 'shops', 'stored notes']
+            ]) {
+                const window = loadPlugin(t, source)
+                const form = window.jQuery('#filters').append('<input name="notes">')
+                window.localStorage.setItem(
+                    'filters',
+                    JSON.stringify({ category: 'shops', notes: 'stored notes' })
+                )
+                form.initFormSaver({ storageKey: 'filters', keep1stHash: true, keyField })
+                assert.equal(form.find('[name=category]').val(), category)
+                assert.equal(form.find('[name=notes]').val(), notes)
+            }
+        })
+
+        for (const storage of ['localStorage', 'sessionStorage']) {
+            test('recovers a focused edit on reload with ' + storage + ' and keyField', (t) => {
+                const window = loadPlugin(t, source)
+                const options = {
+                    storageKey: 'filters',
+                    keep1stHash: true,
+                    keyField: 'category',
+                    noUseStorage: storage === 'sessionStorage' ? -1 : 0
+                }
+                const form = window.jQuery('#filters')
+                form.initFormSaver(options)
+                const field = form.find('input')[0]
+                field.focus()
+                field.value = 'parks'
+                window.dispatchEvent(new window.Event('beforeunload'))
+                assert.equal(window.location.hash, '#50.4501,30.5234,12z&category=cafes')
+                assert.equal(JSON.parse(window[storage].getItem('filters')).category, 'parks')
+
+                const reload = loadPlugin(t, source)
+                Object.assign(reload.performance, { getEntriesByType: () => [{ type: 'reload' }] })
+                Object.assign(reload.localStorage, window.localStorage)
+                Object.assign(reload.sessionStorage, window.sessionStorage)
+                reload.jQuery('#filters').initFormSaver(options)
+                assert.equal(reload.jQuery('input').val(), 'parks')
+                assert.equal(reload.location.hash, '#50.4501,30.5234,12z&category=parks')
+            })
+        }
+
+        test('restoring a shared hash in session mode never writes localStorage', async (t) => {
+            const window = loadPlugin(t, source)
+            window
+                .jQuery('#filters')
+                .initFormSaver({ storageKey: 'filters', noUseStorage: -1, keep1stHash: true })
+            await new Promise((resolve) => window.setTimeout(resolve, 130))
+            assert.equal(window.localStorage.getItem('filters'), null)
+            assert.equal(JSON.parse(window.sessionStorage.getItem('filters')).category, 'cafes')
+        })
+
+        test('does not apply a marker to another form or a newer storage record', (t) => {
+            const window = loadPlugin(t, source)
+            window.jQuery('#filters').initFormSaver({ storageKey: 'first', keep1stHash: true })
+            const field = window.jQuery('input')[0]
+            field.focus()
+            field.value = 'pending'
+            window.dispatchEvent(new window.Event('beforeunload'))
+
+            const reload = loadPlugin(t, source)
+            Object.assign(reload.sessionStorage, window.sessionStorage)
+            for (const key of ['second', 'first']) {
+                reload.localStorage.setItem(key, JSON.stringify({ category: 'other', _fs_ts: 1 }))
+                const form = reload.jQuery('<form><input name="category"></form>').appendTo('body')
+                form.initFormSaver({ storageKey: key, keep1stHash: true })
+                assert.equal(form.find('input').val(), 'cafes')
+            }
+        })
+
+        test('a shared link changing only the focused field wins on navigation', (t) => {
+            const window = loadPlugin(t, source)
+            const form = window.jQuery('#filters')
+            const options = { storageKey: 'filters', keep1stHash: true }
+            form.initFormSaver(options)
+            form.find('input')[0].focus()
+            form.find('input').val('unsaved')
+            window.dispatchEvent(new window.Event('beforeunload'))
+
+            const next = loadPlugin(t, source)
+            Object.assign(next.performance, { getEntriesByType: () => [{ type: 'navigate' }] })
+            Object.assign(next.localStorage, window.localStorage)
+            Object.assign(next.sessionStorage, window.sessionStorage)
+            next.history.replaceState(null, '', '/#50.4501,30.5234,12z&category=shared')
+            next.jQuery('#filters').initFormSaver(options)
+            assert.equal(next.jQuery('input').val(), 'shared')
         })
 
         test('the plugin restores saved fields without utilmind commons', (t) => {

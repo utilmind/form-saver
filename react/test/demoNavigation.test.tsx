@@ -154,6 +154,31 @@ describe('demo URL synchronization', () => {
         })
     })
 
+    it.each(['dom-hook', 'scope-component'])(
+        'recovers a focused edit after reloading a partial %s link',
+        async (tab) => {
+            window.history.replaceState(null, '', '/?demo=' + tab + '#projectName=Old')
+            const first = render(<App />)
+            const field = await screen.findByLabelText('Project name')
+            await waitFor(() => expect(field.value).toBe('Old'))
+            field.focus()
+            fireEvent.input(field, { target: { value: 'Fresh' } })
+            window.dispatchEvent(new Event('beforeunload'))
+            first.unmount()
+
+            Object.assign(window.performance, { getEntriesByType: () => [{ type: 'reload' }] })
+            try {
+                render(<App />)
+                await waitFor(() =>
+                    expect(screen.getByLabelText('Project name').value).toBe('Fresh')
+                )
+                expect(getHashParams().get('projectName')).toBe('Fresh')
+            } finally {
+                Reflect.deleteProperty(window.performance, 'getEntriesByType')
+            }
+        }
+    )
+
     it('hides the demo hash on About and restores it when returning to Demo', async () => {
         render(<App />)
         fireEvent.change(screen.getByLabelText('Search query'), {

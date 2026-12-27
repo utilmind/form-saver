@@ -4,6 +4,8 @@ All notable changes to this project will be documented in this file.
 
 ## Unreleased
 
+- Both implementations distinguish a reload from a new shared link when navigation timing is available. React recovers focused edits even when a partial hash omits DOM defaults.
+- jQuery scopes focused-field recovery to the storage key, area and save timestamp, rebuilds the URL after recovery with `keyField` and keeps session-only restores out of local storage.
 - React now restores array parameters with equivalent encodings of field names, including raw brackets and spaces written as `%20`. Existing repeated parameters and compact lists remain supported.
 - jQuery now escapes reserved characters in field names, reads older literal names, preserves dollar signs and tolerates malformed percent escapes. JSON multi-select values with quotes and backslashes restore correctly, and an explicit empty array clears the selection.
 - With `keep1stHash: true`, jQuery now reserves an empty first segment (`#&category=cafes`) when the form writes before the map, matching React. Clearing the last filter removes the empty fragment or preserves the existing map position. The default hash format is unchanged.

@@ -84,7 +84,7 @@
         saveDisabledStateClass = 'save-disabled-state',
         saveDisabledStatePrefix = 'd-',
 
-        fieldUnloadFocus = 'fs-unload-field', // used to save a timestamp into SESSION storage. Set to FALSE to disable feature.
+        fieldUnloadFocus = 'fs-unload-field', // Session marker for the last focused edit.
         fieldStoredDataTimestamp = '_fs_ts', // internal, for localStorage only. Not used in #address-line. Saves timestamp when the form content has been saved.
                                              // AK: I don't want to use *temporarily* session storage for this purpose. I can imagine situations when we really need to know when the form data was saved to the storage.
 
@@ -156,6 +156,44 @@
                 };
         },
 
+        unloadMarkerKey = function(storageKey, storage) {
+            return fieldUnloadFocus + ':' + (storage === ssStorage ? 'session:' : 'local:') + storageKey;
+        },
+
+        takeUnloadField = function(storageKey, storage, storedData) {
+            var key = unloadMarkerKey(storageKey, storage), raw, legacyField;
+            try {
+                raw = ssStorage.getItem(key);
+                legacyField = ssStorage.getItem(fieldUnloadFocus);
+                if (raw) {
+                    ssStorage.removeItem(key);
+                }
+                if (legacyField) {
+                    ssStorage.removeItem(fieldUnloadFocus);
+                }
+            } catch (error) {
+                // A blocked session store must not prevent restoring the URL or local storage.
+                return null;
+            }
+            if (!raw && !legacyField) {
+                return null;
+            }
+
+            // Following a shared link is not a reload, even if only one field differs.
+            var performance = window.performance,
+                navigation = performance && performance.getEntriesByType && performance.getEntriesByType('navigation')[0];
+            if (navigation && navigation.type !== 'reload') {
+                return null;
+            }
+
+            if (!raw) {
+                return legacyField;
+            }
+
+            var marker = parseJsonContainer(raw);
+            return marker && marker.savedAt === storedData[fieldStoredDataTimestamp] ? marker.name : null;
+        },
+
         noWait,
         saveTimer,
 
@@ -167,7 +205,7 @@
                             noUseHash, // don't use #hasline in the browser address line
                             noUseStorage, // prepare and return #hashline only. Without overwriting the localStorage. -1 (or another negative value) = use sessionStorage instead of localStorage.
                             storePasswords) { // by default it does not store data from password fields. But this can be enabled.
-            storageKey = normalizeHashOptions(storageKey)
+            storageKey = normalizeHashOptions(storageKey);
             if (storageKey) {
                 // if this is object -- split into components
                 if (storageKey.storageKey) { // AK: it was named as 'storageName' in early versions! Please update legacy code!
@@ -265,15 +303,28 @@
                         // Keep the leading & in param even when the map has not written its prefix yet.
                         hash = keep1stHash
                             ? location.hash.slice(1).split('&', 1)[0] + param // & is our prefix for values in #hash line. We must strip all content after first & (including it too).
-                            : param.slice(1)
+                            : param.slice(1);
 
                         if (hash) {
-                            hash = '#' + hash
+                            hash = '#' + hash;
                         }
 
                         if (!noUseStorage) {
                             store[fieldStoredDataTimestamp] = Date.now();
                             theStorage.setItem(storageKey, JSON.stringify(store));
+
+                            if (noWait) {
+                                var markerKey = unloadMarkerKey(storageKey, theStorage),
+                                    focused = document.activeElement;
+                                if (focused && focused.name && $form.find(serveControls).not(classNoSave).is(focused)) {
+                                    ssStorage.setItem(markerKey, JSON.stringify({
+                                        name: focused.name,
+                                        savedAt: store[fieldStoredDataTimestamp]
+                                    }));
+                                }else {
+                                    ssStorage.removeItem(markerKey);
+                                }
+                            }
                         }
 
                         if (!noUseHash) {
@@ -294,11 +345,10 @@
             }
 
             // if page is about to be closed or refreshed -- save it ASAP w/o any awaiting.
+            clearTimeout(saveTimer);
             if (noWait) {
                 doSave();
-                noWait = 0; // reset
             }else {
-                clearTimeout(saveTimer);
                 saveTimer = setTimeout(function() {
                     try {
                         doSave();
@@ -330,7 +380,7 @@
                                             // If it's not present in hash, but present in storage, we'll use storage and completely ignore #hash. (And vice versa, if it's present in #hash, we'll ignore storage.)
                                             // Also 'keyField' is ignored when user reloads the page (e.g. on F5 key press) when some auto-saved field is focused.
                                             // see more info below, in the description of the plugin options.
-            storageKey = normalizeHashOptions(storageKey)
+            storageKey = normalizeHashOptions(storageKey);
             if (storageKey) {
                 // if this is object -- split into components
                 if (storageKey.storageKey) {
@@ -425,29 +475,30 @@
 
 
             if (keep1stHash && hashLine.indexOf('&') === -1) {
-                hashLine = ''
+                hashLine = '';
             }
 
             // Split before decoding so escaped ampersands and equals signs stay in the value.
             if (hashLine) {
                 hashLine.split('&').forEach(function(part, index) {
-                    var separator = part.indexOf('=')
+                    var separator = part.indexOf('=');
                     if (separator <= 0 || separator === part.length - 1) {
-                        return
+                        return;
                     }
 
-                    var rawName = part.slice(0, separator)
+                    var rawName = part.slice(0, separator);
                     hashFields.push({
                         prefix: keep1stHash && index === 0,
                         rawName: rawName,
                         name: decodeHashComponent(rawName),
                         value: decodeHashComponent(part.slice(separator + 1))
-                    })
-                })
+                    });
+                });
             }
 
             // If we do use storage
             if (!noUseStorage) {
+                var lastFocusedField = takeUnloadField(storageKey, theStorage, storedData);
                 if (storedData && onLoadStorage) {
                     storedData = onLoadStorage(storedData) || {};
                 }
@@ -459,7 +510,6 @@
                         Because browser updating the storage, but not updating the address line (probably doesn't have a time to update the address line).
                         We don't want to roll back to value reflected in the address line before actual update of the input field and using only storage on page refresh.
                      */
-                    var lastFocusedField = ssStorage.getItem(fieldUnloadFocus);
                     if (lastFocusedField && (getHashComponent(lastFocusedField) !== loadStoredItem(lastFocusedField))) {
                         // LAST value in #hash is not equals to value in storage...
                         // But let's check other values...
@@ -467,18 +517,20 @@
 
                         var isDifferent = hashFields.some(function(field) {
                             if (field.prefix || field.name === lastFocusedField) {
-                                return false
+                                return false;
                             }
 
-                            var storedValue = loadStoredItem(field.name)
-                            return storedValue === null || field.value !== String(storedValue)
-                        })
+                            var storedValue = loadStoredItem(field.name);
+                            return storedValue === null || field.value !== String(storedValue);
+                        });
 
                         if (!isDifferent) {
-                            hashLine = ''; // use storage instead.
+                            hashLine = '';
+                            keyField = 0; // Restore storage and rebuild the stale hash, including the key field.
                         }
+                    }
 
-                    }else if (keyField && ('string' === typeof keyField)) { // if keyField used and name (string value) specified
+                    if (keyField && ('string' === typeof keyField)) { // if keyField used and name (string value) specified
                         checkKeyField(keyField);
                     }
                 }
@@ -594,7 +646,11 @@
             // Save settings immediately.
             //   * save to hash line only if restored from storage (restored from storage == !hashLine)
             //   * save to storage if it restored from #hash
-            saveForm($form, storageKey, keep1stHash, noUseHash || !!hashLine, noUseStorage || !hashLine);
+            var saveStorageMode = noUseStorage || !hashLine;
+            if (!saveStorageMode && theStorage === ssStorage) {
+                saveStorageMode = -1; // A restored link must stay in the selected storage area.
+            }
+            saveForm($form, storageKey, keep1stHash, noUseHash || !!hashLine, saveStorageMode);
 
             $form.data(STR_STATUS_IS_LOADING, 0); // not undefined!! When it 0/FALSE we know that it WAS LOADED.
                                            // (Also remember, that $form is not necessarily a <form>. It can be any DOM element.)
@@ -695,7 +751,7 @@
                     if (resetBlock) {
                         $blockToReset = '#' === resetBlock[0]
                                             ? $(resetBlock)
-                                            : $form.find(resetBlock)
+                                            : $form.find(resetBlock);
 
                     // ATTN! If we point entire form, all fields will be reset. We can't exclude them with .no-reset class.
                     }else if ('FORM' !== form.tagName) {
@@ -854,29 +910,15 @@
                         saveForm($form, options);
                     });
 
-                window.addEventListener('beforeunload', function(focusedEl) { // focusedEl is just declaration of variable
+                window.addEventListener('beforeunload', function() {
+                    // Keep the address bar stable during unload unless the URL is the only store.
                     noWait = 1;
-
-                    // Flush the latest value to storage, but do not rewrite the address bar while unloading.
-                    // Browsers may reload the URL snapshot captured before beforeunload, which otherwise produces
-                    // a visible new-hash -> stale-hash -> restored-hash flicker on F5.
-                    // Hash-only mode has no storage fallback, so it must keep its original behavior.
-                    saveForm($form,
-                        (0 < options.noUseStorage) || options.noUseHash
+                    try {
+                        saveForm($form, (0 < options.noUseStorage) || options.noUseHash
                             ? options
                             : $.extend({}, options, {noUseHash: 1}));
-
-                    // We saving last focused element name. The fresh value is already in storage, while the #hash
-                    // intentionally remains unchanged during page unload.
-                    // This value will be used to check difference between the #hash and values in storage, to determinate
-                    // whether it was just refresh (so value must be restored from storage), or navigation to new URL (so we should totally respect full #hash and ignore storage).
-                    //
-                    // ATTN: don't confuse it with current value in active field! It's SESSION storage and it has nothing to do with actual information on the form.
-                    focusedEl = document.activeElement;
-                    if (focusedEl && focusedEl.name) {
-                        ssStorage.setItem(fieldUnloadFocus, focusedEl.name);
-                    }else {
-                        ssStorage.removeItem(fieldUnloadFocus);
+                    } finally {
+                        noWait = 0;
                     }
                 });
 

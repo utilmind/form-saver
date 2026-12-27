@@ -8,12 +8,8 @@
  */
 
 import { getStorage } from './storage.js'
-import type {
-    BrowserStorageName,
-    FormSaverValue,
-    FormSaverValuesConstraint,
-    StoredFormSaverData
-} from './types.js'
+import type { BrowserStorageName, FormSaverValuesConstraint, StoredFormSaverData } from './types.js'
+import { areFormSaverValuesEqual } from './valueEquality.js'
 
 const PAGE_UNLOAD_MARKERS_KEY = 'form-saver-react:page-unload-markers'
 
@@ -142,27 +138,6 @@ const getNamedActiveControl = (): { element: Element; fieldName: string } | null
     }
 }
 
-const areValuesEqual = (
-    first: FormSaverValue | undefined,
-    second: FormSaverValue | undefined
-): boolean => {
-    if (!Array.isArray(first) || !Array.isArray(second)) {
-        return Object.is(first, second)
-    }
-
-    if (first.length !== second.length) {
-        return false
-    }
-
-    for (let index = 0; index < first.length; ++index) {
-        if (!Object.is(first[index], second[index])) {
-            return false
-        }
-    }
-
-    return true
-}
-
 type PageUnloadSubscription = SubscribeToPageUnloadOptions & {
     id: number
 }
@@ -284,7 +259,8 @@ export const shouldPreferStorageAfterPageUnload = <
     storageKey: string,
     storageName: BrowserStorageName,
     hashValues: Partial<TValues>,
-    stored: StoredFormSaverData<TValues>
+    stored: StoredFormSaverData<TValues>,
+    getHashParams: () => URLSearchParams
 ): boolean => {
     const marker = readMarker(storageKey, storageName)
     if (!marker) {
@@ -297,13 +273,28 @@ export const shouldPreferStorageAfterPageUnload = <
         return false
     }
 
-    const fieldName = marker.fieldName as keyof TValues
-    if (areValuesEqual(hashValues[fieldName], stored.values[fieldName])) {
+    // A shared link can differ in just the focused field.
+    const timing: Partial<Performance> = window.performance
+    const navigation = timing.getEntriesByType?.('navigation')[0] as
+        PerformanceNavigationTiming | undefined
+    if (navigation && navigation.type !== 'reload') {
         return false
     }
 
+    const fieldName = marker.fieldName as keyof TValues
+    if (areFormSaverValuesEqual(hashValues[fieldName], stored.values[fieldName])) {
+        return false
+    }
+
+    // DOM defaults omitted from the URL (such as an unselected radio group)
+    // can differ from the saved snapshot even when only one input was edited.
+    const explicitParams = navigation?.type === 'reload' ? getHashParams() : null
     for (const key in hashValues) {
-        if (key !== marker.fieldName && !areValuesEqual(hashValues[key], stored.values[key])) {
+        if (key === marker.fieldName || (explicitParams && !explicitParams.has(key))) {
+            continue
+        }
+
+        if (!areFormSaverValuesEqual(hashValues[key], stored.values[key])) {
             return false
         }
     }

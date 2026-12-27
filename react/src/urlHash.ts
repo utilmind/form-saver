@@ -337,7 +337,13 @@ export const resolveFormRestoreSource = <TValues extends FormSaverValuesConstrai
     if (hashValues) {
         if (
             stored &&
-            shouldPreferStorageAfterPageUnload<TValues>(storageKey, storageName, hashValues, stored)
+            shouldPreferStorageAfterPageUnload<TValues>(
+                storageKey,
+                storageName,
+                hashValues,
+                stored,
+                () => getHashSearchParams(hash, options.keepFirstHashPart)
+            )
         ) {
             return {
                 source: 'storage',

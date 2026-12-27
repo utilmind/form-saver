@@ -1,6 +1,7 @@
 ## Code Style and Readability
 
-- Use four spaces and single quotes in TypeScript and JavaScript. Write one statement per line and omit trailing semicolons. Wrap long expressions for readability. Keep required separators in `for` headers and avoid ambiguous line breaks that could join statements.
+- Use four spaces and single quotes in TypeScript and JavaScript. Write one statement per line. Wrap long expressions for readability. Keep required separators in `for` headers and avoid ambiguous line breaks that could join statements.
+- Use explicit semicolons after statements in ES5 and classic jQuery code, including `jquery/src/form-saver.src.js`. Keep ES5 syntax and the `.src.js` filename. Omit trailing semicolons in modern TypeScript, TSX and Node.js `.mjs` tools and tests.
 - Prefer prefix updates such as `++i`. Use commas in single-line type literals and no delimiters between members on separate lines.
 - Leave one blank line between adjacent functions and methods, and between a function and a neighboring type, interface or other top-level declaration. Keep documentation comments attached to the declaration they describe.
 - Match the style and readability of the surrounding code. Do not compress code to minimize line count.

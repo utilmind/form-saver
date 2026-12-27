@@ -541,6 +541,27 @@ describe('useFormSaver', () => {
         })
     })
 
+    it('lets a new link override just the previously focused field', async () => {
+        const hash = '#title=Old&mode=fast&notes=Notes'
+        window.history.replaceState(null, '', '/' + hash)
+        const first = render(<ControlledDemo debounceMs={5000} urlHash />)
+        const title = getInput(first.container, 'title')
+        await waitFor(() => expect(title.value).toBe('Old'))
+        title.focus()
+        fireEvent.change(title, { target: { value: 'Pending' } })
+        window.dispatchEvent(new Event('beforeunload'))
+        first.unmount()
+
+        window.history.replaceState(null, '', '/' + hash.replace('Old', 'Shared'))
+        Object.assign(window.performance, { getEntriesByType: () => [{ type: 'navigate' }] })
+        try {
+            const second = render(<ControlledDemo debounceMs={5000} urlHash />)
+            await waitFor(() => expect(getInput(second.container, 'title').value).toBe('Shared'))
+        } finally {
+            Reflect.deleteProperty(window.performance, 'getEntriesByType')
+        }
+    })
+
     it('keeps a genuinely different shared hash authoritative after page unload', async () => {
         writeStoredForm<SettingsFormValues>(STORAGE_KEY, {
             title: 'Old title',

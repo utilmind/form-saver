@@ -123,6 +123,14 @@ Main entry point. All options are optional:
       reset: false
     }
 
+## Restore order
+
+- By default, a value in the hash takes priority for that field. Missing fields can still come from storage.
+- Set `keyField` to a field name to choose one source for the form. If the link includes a nonempty value for that field, use the hash alone. Otherwise use storage.
+- `noUseHash: 1` disables URL synchronization. `noUseStorage: -1` uses session storage and `noUseStorage: 1` enables hash-only mode.
+
+When a focused control is saved during `beforeunload`, a session marker identifies its field, storage area, key and save timestamp. On reload, if the hash is stale only for that field, the plugin restores the matching saved data and rebuilds the hash. A new navigation takes the usual link priority. Browsers without navigation timing use the field comparison alone. Hash-only mode has no stored copy for reload recovery.
+
 ## URL encoding and older links
 
 The plugin encodes values with `encodeURIComponent`. Spaces become `%20` and literal plus signs become `%2B`. A raw `+` in an older jQuery link still means a plus. The plugin also reads literal dollar signs and tolerates stray percent signs.
