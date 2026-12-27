@@ -1,0 +1,57 @@
+# FormSaver feature comparison
+
+This table describes [React 0.2.0](./react/README.md) and [jQuery 1.2.1](./jquery/README.md) in this checkout. For proposed changes, see the [post-release plan](./TODO-sync-functionality.md).
+
+Choose `useFormSaver` for controlled React state. For a direct comparison with `jQuery(form).initFormSaver()`, use `useFormSaverDom` or its wrapper `FormSaverScope`. Both operate on named controls in a form or a smaller DOM subtree.
+
+## When a change is saved
+
+| Behavior | React | jQuery |
+| --- | --- | --- |
+| Default text input | `saveEvent: 'change'`. Controlled `bind.text` and `bind.textarea` update state while typing and save dirty values immediately on blur. DOM mode schedules a save on native `change`. | Native `change`, usually when leaving an edited text field. |
+| Save delay | `debounceMs: 150` for scheduled saves. Set to `0` to skip the delay. Controlled text blur calls `saveNow()` directly. | Internal `debounceMs` constant of 99 ms per form. URL-only saves are immediate. |
+| Save while typing | Opt in with `saveEvent: 'input'`. Calling `setValue` from your own `onChange` also schedules saves. | No built-in input mode. |
+| Long edits without blur | `autosaveIntervalSeconds: 30`. The first dirty edit starts a timer. More typing does not postpone it. Set `0` to disable. | No periodic save. |
+| Reload during editing | Flushes pending edits on `beforeunload` when the browser fires it. | Same, with immediate hash updates in URL-only mode. |
+| Manual operations | `saveNow()`, `resetValues()`, `clearStoredValues()` and DOM `restoreNow()`. | `saveForm()` and `loadForm()` as plugin methods or global helpers. Normal storage saves still use the timer. |
+| Lifecycle controls | `enabled` gates automatic restore and save. Controlled mode offers `saveOnMount`, DOM mode offers `restoreOnMount`. | `load: false` skips initial restore. No equivalent runtime switch. |
+
+A save captures the form as a whole. For example, changing a checkbox may save the current text too. Neither implementation guarantees recovery if the browser terminates without an unload event.
+
+## Storage and links
+
+| Behavior | React | jQuery |
+| --- | --- | --- |
+| Storage | Required `storageKey`. Defaults to `localStorage`. Choose `storage: 'sessionStorage'` for one tab. | Explicit key recommended. Defaults to local storage. `noUseStorage: -1` selects session storage. Keyless options retain the legacy `[object Object]` key. |
+| URL by default | Off. Enable `urlHash: true`. | On. Disable with `noUseHash: 1`. |
+| URL only, no storage | No built-in mode. | `noUseStorage: 1`. |
+| Shared link | A recognized hash supplies a snapshot. Missing text and arrays clear, booleans and numbers use their defaults or templates. | URL first per field. Omitted fields can come from storage. |
+| Incomplete link | No required-field check. `urlHash: { restore: false }` ignores incoming hash values while retaining URL writes. | `keyField: 'country'` requires a nonempty country to accept the link as a whole. Otherwise prefer storage. `true` checks the first eligible field. |
+| Reload versus new navigation | A matching pending edit can take priority over a stale hash on reload. | Same, including recovery with `keyField`. |
+| Map prefix | `urlHash: { keepFirstHashPart: true }` | `keep1stHash: true` |
+| Browser history | `replace` by default, optional `historyMode: 'push'` inside `urlHash`. | `replaceState` only. |
+| Arrays in a link | Comma-separated by default. Custom separator or repeated parameters with `arraySeparator: false`. | URL-encoded JSON for multi-selects. |
+| Literal plus and space | Raw `+` means space. Use `%2B` for plus. | Raw `+` remains plus. Spaces are written as `%20`. |
+| Stored data | `{ values, meta }` with `savedAt` and optional `version` metadata. | Flat object with `_fs_ts`. |
+| Fields missing from a newer form | `mergeUnknownKeys: true` preserves other stored keys on save. Controlled restore uses known fields by default (`restoreUnknownKeys: false`). | A normal save replaces the stored object with the current form's values. |
+| Cleanup | Remove stored forms, individual values, or keys by prefix. Separate helpers clear or rebuild the hash. | Remove individual JSON keys or clear storage keys by prefix. |
+
+**Example.** The saved draft has `country=Germany` and `city=Berlin`. Open `#country=France` with URL sync enabled and both fields defined as text. React restores France and an empty city. jQuery normally restores France and Berlin. With `keyField: 'country'`, jQuery accepts the link alone, so a fresh empty city field stays empty. Open `#city=Paris` instead and that same key check selects the saved Germany and Berlin.
+
+Both packages can [share a hash with map-track-pos](./README.md#sharing-the-hash-with-map-track-pos). A form that writes first reserves the map slot with `#&category=cafes`. Keep separate storage keys across implementations. Test old links before switching implementations, especially arrays and plus signs.
+
+## Controls and integration
+
+| Capability | React | jQuery |
+| --- | --- | --- |
+| Common fields | Text, textarea, checkbox, radio, select and multi-select. | Same native control types. |
+| Same-name checkboxes | DOM mode collects selected values into an array. | Checkbox state is keyed by name. Use distinct names to avoid collisions. |
+| Dynamic controls | DOM mode listens on the root and collects matching controls at save time. | Change listeners attach to controls present at initialization. A later full save can still discover new fields. |
+| Exclusions | DOM `controlSelector` and `ignoreSelector`, including `.no-save` and `[data-form-saver-ignore]` on ancestors. | `.no-save` on individual controls. |
+| Passwords | DOM mode excludes them unless `includePasswords` is set. Controlled mode persists the values supplied by the app. | Excluded by default. Explicit `storePasswords` option. |
+| Transformations and notifications | `mapBeforeSave`, `mapAfterLoad`, `onRestore`, `onSave`, `onError`. | `onLoadStorage`, per-field `.data('load', fn)` and the `restore` event. |
+| Disabled state | Derive it from React state. No automatic attribute persistence. | `.save-disabled-state` supports restoring disabled state on supported controls. |
+| Group actions | Use React state or a separate DOM scope. | `.reset-fields`, `.no-reset` for partial resets, and `.check-all`. |
+| Runtime | React 18+, ESM, TypeScript declarations, SSR-safe initial render and client-side restore. | ES5 browser scripts after global jQuery 1.7–3.x. Optional Typeahead and utilmind commons integration. |
+
+Keep sensitive data out of browser storage and links. The DOM password defaults cannot protect arbitrary values supplied by application code.

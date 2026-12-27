@@ -2,6 +2,8 @@
 
 FormSaver saves form drafts and settings in the browser. [Try a draft](https://form-saver.utilmind.com/), open the [React playground](https://form-saver.utilmind.com/react/) or explore the [jQuery plugin](https://form-saver.utilmind.com/jquery/).
 
+[Compare React and jQuery](./FEATURE-COMPARISON.md) for save timing, URL and storage precedence, and features specific to each package. See the [post-release plan](./TODO-sync-functionality.md) for proposed changes.
+
 ## Installation
 
 Choose one package for each form. To try the packages before publication, [build local archives](#local-npm-archives) and follow the installation instructions in the package README.
