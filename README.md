@@ -1,6 +1,6 @@
 # FormSaver
 
-FormSaver is a small form/settings persistence toolkit.
+FormSaver saves form drafts and settings in the browser. [Try a draft](https://form-saver.utilmind.com/), open the [React playground](https://form-saver.utilmind.com/react/) or explore the [jQuery plugin](https://form-saver.utilmind.com/jquery/).
 
 Choose the implementation that fits your application:
 
@@ -133,7 +133,20 @@ npm run pack:release
 
 The release command tests both browser files, packs `jquery/dist/` into `_packs/` and checks the archive contents. It does not publish to npm.
 
-## Demo app
+## Public demo
+
+[form-saver.utilmind.com](https://form-saver.utilmind.com/) serves three static pages. The home page saves a note locally. The jQuery playground compares local storage, session storage and URL-only mode. The React playground demonstrates all three React APIs. Use sample data in the playgrounds because field values are visible in the URL.
+
+After `npm ci`, run these commands from the repository root to build, test and preview the whole site:
+
+```bash
+npm run site:build
+npm run site:preview
+```
+
+Deploy the contents of `demo/dist/` at the web root. The build includes local scripts, styles and a separate `react/about/index.html` for direct navigation. No application server or SPA fallback is required.
+
+## React demo development
 
 Run the Vite demo from the repository root after `npm ci`:
 

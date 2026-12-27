@@ -1,7 +1,7 @@
 import { type ComponentPropsWithoutRef, type MouseEvent } from 'react'
 
 interface AppLinkProps extends Omit<ComponentPropsWithoutRef<'a'>, 'href' | 'onClick'> {
-    href: '/' | '/about/'
+    href: string
     onNavigate: () => void
 }
 

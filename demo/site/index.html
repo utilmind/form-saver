@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>FormSaver · Form persistence for React and jQuery</title>
+    <meta name="description" content="Try FormSaver in your browser. Save drafts and filter settings in localStorage, sessionStorage or the URL with React and jQuery.">
+    <script defer src="/assets/jquery.min.js"></script>
+    <script defer src="/assets/form-saver.js"></script>
+    <script defer src="/assets/draft.js"></script>
+</head>
+<body class="home">
+    <main class="wrap">
+        <section class="intro">
+            <div>
+                <p class="eyebrow">Open source · MIT license</p>
+                <h1>Pick up where<br><span>you left off.</span></h1>
+                <p class="lede">FormSaver remembers drafts and settings in the browser. Keep them on this device, in one tab, or in a link you can share.</p>
+            </div>
+            <div class="stage">
+                <form id="draft" autocomplete="off">
+                    <div class="draft-head"><label for="note">Try a draft</label><output id="saved" aria-live="polite">Local only</output></div>
+                    <textarea rows="3" maxlength="500" id="note" name="note" placeholder="Write a note, then reload…"></textarea>
+                    <div class="actions"><button type="submit"><span aria-hidden="true">↻</span> Reload page</button><button class="plain" id="erase" type="button">Clear</button></div>
+                </form>
+            </div>
+        </section>
+        <section class="choices" aria-labelledby="choose">
+            <h2 id="choose">Explore the demos</h2>
+            <div class="tiles">
+                <a href="/react/" class="tile">
+                    <svg viewBox="0 0 64 64" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.6">
+                        <circle cx="32" cy="32" r="5" fill="currentColor" stroke="none"/>
+                        <ellipse cx="32" cy="32" rx="29" ry="11"/>
+                        <ellipse cx="32" cy="32" rx="29" ry="11" transform="rotate(60 32 32)"/>
+                        <ellipse cx="32" cy="32" rx="29" ry="11" transform="rotate(-60 32 32)"/>
+                    </svg>
+                    <div><h3>React</h3><p>Compare controlled inputs, DOM binding and a scope component.</p></div>
+                    <span aria-hidden="true">→</span>
+                </a>
+                <a href="/jquery/" class="tile">
+                    <svg viewBox="0 0 64 64" aria-hidden="true" fill="currentColor">
+                        <path d="M10 16C3 42 37 61 57 43C38 72-9 44 10 16Z"/>
+                        <path d="M23 9C16 29 41 46 57 34C42 54 8 31 23 9Z"/>
+                        <path d="M36 6C32 18 47 30 59 24C47 38 24 19 36 6Z"/>
+                    </svg>
+                    <div><h3>jQuery</h3><p>Try a classic HTML form with local, session and URL-only storage.</p></div>
+                    <span aria-hidden="true">→</span>
+                </a>
+            </div>
+        </section>
+    </main>
+    <footer class="wrap bottom"><span>© 2008–2026 <a href="https://github.com/utilmind">utilmind</a></span><a href="https://github.com/utilmind/form-saver#sharing-the-hash-with-map-track-pos">Sharing map filters with map-track-pos ↗</a></footer>
+</body>
+</html>

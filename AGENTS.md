@@ -28,6 +28,7 @@
 
 - Run `npm run check` from the root after code changes. It checks formatting, lints with zero warnings, runs tests for both implementations, checks React types and builds the libraries and React demo.
 - Run `npm run build` to rebuild both libraries. Never edit, format or commit generated files in `dist/`, dependency folders or release archives.
+- Run `npm run site:build` after public demo changes. Verify `/`, `/jquery/`, `/react/` and `/react/about/` in `npm run site:preview`. Only `demo/dist/` contains deployable site files.
 - Run `npm run size` after changing the jQuery plugin or minification. Compare minified, gzip and Brotli sizes against the previous build and investigate unexpected growth.
 - Run `npm run pack:release` for the jQuery release archive in `_packs/`. Package only `jquery/dist/`. Preserve `package/form-saver.js` and `package/form-saver.src.js` at the archive root. Test both files as ES5 scripts after jQuery.
 - For React, run `npm run build:react` and `npm run test:package` before packing the React workspace. Keep React packaging independent of the jQuery release.

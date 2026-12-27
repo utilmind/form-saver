@@ -15,7 +15,9 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 
 import { AppLink } from './app-link'
 import {
+    ABOUT_PATHNAME,
     DEFAULT_DEMO_TAB,
+    DEMO_PATHNAME,
     type DemoPage,
     readDemoPageFromLocation,
     readDemoTabFromLocation,
@@ -58,10 +60,10 @@ const DemoContent = ({ activeTab, onSelectTab, registerActiveTabSave }: DemoCont
         <main className="app-shell">
             <section className="hero-card">
                 <p className="eyebrow">FormSaver React Demo</p>
-                <h1>Persist form settings in localStorage</h1>
+                <h1>React playground</h1>
                 <p className="hero-text">
-                    This Vite demo shows the three public React usage styles: controlled bind
-                    helpers, DOM auto-binding through a hook, and the lightweight scope component.
+                    Edit a field and reload the page to restore it. Try each React API with its own
+                    saved values. Use sample data only. Values appear in the URL.
                 </p>
             </section>
 
@@ -117,7 +119,7 @@ const AboutContent = ({ onViewDemo }: AboutContentProps) => (
             </p>
 
             <p>
-                <AppLink href="/" onNavigate={onViewDemo}>
+                <AppLink href={DEMO_PATHNAME} onNavigate={onViewDemo}>
                     View demo
                 </AppLink>
             </p>
@@ -199,7 +201,7 @@ export const App = () => {
 
             <footer className="site-navigation" aria-label="Demo pages">
                 <AppLink
-                    href="/"
+                    href={DEMO_PATHNAME}
                     aria-current={page === 'demo' ? 'page' : undefined}
                     onNavigate={handleViewDemo}
                 >
@@ -207,7 +209,7 @@ export const App = () => {
                 </AppLink>
                 <span aria-hidden="true">|</span>
                 <AppLink
-                    href="/about/"
+                    href={ABOUT_PATHNAME}
                     aria-current={page === 'about' ? 'page' : undefined}
                     onNavigate={handleViewAbout}
                 >

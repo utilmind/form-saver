@@ -1,8 +1,8 @@
 import { type DemoTab } from './demo-shared'
 
 const DEMO_QUERY_PARAM = 'demo'
-const ABOUT_PATHNAME = '/about/'
-const DEMO_PATHNAME = '/'
+export const DEMO_PATHNAME = import.meta.env.BASE_URL
+export const ABOUT_PATHNAME = DEMO_PATHNAME + 'about/'
 
 export type DemoPage = 'demo' | 'about'
 export const DEFAULT_DEMO_TAB: DemoTab = 'controlled-bind'

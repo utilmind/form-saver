@@ -4,6 +4,7 @@ All notable changes to this project will be documented in this file.
 
 ## Unreleased
 
+- Published the [FormSaver demo](https://form-saver.utilmind.com/) with a local draft, a three-mode jQuery playground and the React demo under `/react/`.
 - Both implementations distinguish a reload from a new shared link when navigation timing is available. React recovers focused edits even when a partial hash omits DOM defaults.
 - jQuery scopes focused-field recovery to the storage key, area and save timestamp, rebuilds the URL after recovery with `keyField` and keeps session-only restores out of local storage.
 - React now restores array parameters with equivalent encodings of field names, including raw brackets and spaces written as `%20`. Existing repeated parameters and compact lists remain supported.

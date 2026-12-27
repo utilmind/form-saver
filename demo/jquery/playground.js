@@ -1,0 +1,127 @@
+(function ($) {
+    'use strict';
+
+    var mode = new URLSearchParams(location.search).get('mode'),
+        form = $('#settings'),
+        status = $('#status'),
+        timer,
+        cleared = false;
+
+    if (mode !== 'session' && mode !== 'url') {
+        mode = 'local';
+    }
+
+    var storage = mode === 'session' ? sessionStorage : localStorage,
+        key = 'form-saver-demo-jquery-' + mode,
+        options = {storageKey: key, noUseStorage: 0};
+
+    if (mode === 'session') {
+        options.noUseStorage = -1;
+    } else if (mode === 'url') {
+        options.noUseStorage = 1;
+    }
+
+    $('[data-mode="' + mode + '"]').addClass('is-active').attr('aria-current', 'page');
+    $('#key').text(mode === 'url' ? 'None' : key);
+    $('#storage-label').text(mode === 'session' ? 'Saved sessionStorage JSON' : 'Saved localStorage JSON');
+    if (mode === 'url') {
+        $('#storage-label, #json').hide();
+    }
+    $('#example').text("$('#settings').initFormSaver(" + JSON.stringify(options, null, 4) + ");");
+
+    function inspect() {
+        var data = mode === 'url' ? null : JSON.parse(storage.getItem(key));
+        $('#timestamp').text(data && data._fs_ts ? new Date(data._fs_ts).toLocaleTimeString() : '—');
+        $('#hash').text(location.hash || 'No hash');
+        $('#json').text(data ? JSON.stringify(data, null, 2) : 'Nothing stored');
+    }
+
+    function afterSave(message) {
+        clearTimeout(timer);
+        // The jQuery plugin debounces storage writes for 99 ms.
+        timer = setTimeout(function () {
+            inspect();
+            status.text(message);
+        }, 150);
+    }
+
+    var startup = 'Ready. Change a field to try autosave.';
+    form.on('restore', function () {
+        startup = 'Restored saved settings.';
+    }).initFormSaver(options);
+    inspect();
+    status.text(startup);
+    afterSave(startup);
+
+    form.on('input change', function (event) {
+        cleared = false;
+        if (event.type === 'input') {
+            clearTimeout(timer);
+            status.text('Editing. Leave the field to save.');
+        } else {
+            afterSave('Saved changes.');
+        }
+    });
+
+    function save() {
+        cleared = false;
+        form.saveForm();
+        afterSave('Settings saved.');
+    }
+
+    form.on('submit', function (event) {
+        event.preventDefault();
+        save();
+    });
+
+    $('#reset-values').on('click', function () {
+        form[0].reset();
+        save();
+    });
+
+    function clearSaved() {
+        if (mode !== 'url') {
+            storage.removeItem(key);
+        }
+        history.replaceState(history.state, '', location.pathname + location.search);
+    }
+
+    $('#clear').on('click', function () {
+        cleared = true;
+        clearTimeout(timer);
+        clearSaved();
+        inspect();
+        status.text('Saved data cleared. Edit a field to start saving again.');
+        // A change from the preceding blur may still be queued.
+        timer = setTimeout(function () {
+            if (cleared) {
+                clearSaved();
+                inspect();
+            }
+        }, 150);
+    });
+
+    window.addEventListener('beforeunload', function () {
+        if (cleared) {
+            clearSaved();
+        }
+    });
+
+    $('#copy').on('click', function () {
+        var hash = window.saveForm(form, key, false, true, 1);
+        var link = location.origin + location.pathname + location.search + hash;
+        save();
+        clearTimeout(timer);
+        if (!navigator.clipboard) {
+            window.prompt('Copy this link', link);
+            afterSave('Settings saved.');
+            return;
+        }
+        navigator.clipboard.writeText(link).then(function () {
+            afterSave('Link copied.');
+        }, function () {
+            window.prompt('Copy this link', link);
+            afterSave('Settings saved.');
+        });
+    });
+})(jQuery);

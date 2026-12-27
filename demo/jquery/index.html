@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>jQuery playground · FormSaver</title>
+    <meta name="description" content="Try the FormSaver jQuery plugin with localStorage, sessionStorage and URL hashes. Inspect the saved result and reload a draft.">
+    <script defer src="/assets/jquery.min.js"></script>
+    <script defer src="/assets/form-saver.js"></script>
+    <script defer src="/assets/playground.js"></script>
+</head>
+<body class="jq">
+<main class="app-shell">
+    <section class="hero-card">
+        <p class="eyebrow">FormSaver jQuery Demo</p>
+        <h1>jQuery playground</h1>
+        <p class="hero-text">Change a setting, then reload or copy the link. Watch the plugin update a regular HTML form. Use sample data only. Values appear in the URL.</p>
+    </section>
+    <nav class="tab-list" aria-label="Storage modes">
+        <a class="tab-button" data-mode="local" href="/jquery/"><span>1. Local storage</span><small>Keep settings across browser sessions.</small></a>
+        <a class="tab-button" data-mode="session" href="?mode=session"><span>2. Session storage</span><small>Keep settings in this tab.</small></a>
+        <a class="tab-button" data-mode="url" href="?mode=url"><span>3. URL only</span><small>Store values in the link alone.</small></a>
+    </nav>
+    <p class="status-row" id="status" role="status">Loading the plugin…</p>
+    <section class="layout-grid">
+        <form id="settings" class="settings-card" autocomplete="off">
+            <div class="form-row">
+                <label for="query">Search query</label>
+                <input type="text" id="query" name="searchQuery" placeholder="Try C++ &amp; JavaScript">
+            </div>
+            <div class="form-row checkbox-row">
+                <label><input type="checkbox" name="emailNotifications"> Email notifications</label>
+            </div>
+            <fieldset class="form-row radio-group">
+                <legend>Mode</legend>
+                <label><input type="radio" name="mode" value="basic" checked> Basic</label>
+                <label><input type="radio" name="mode" value="advanced"> Advanced</label>
+                <label><input type="radio" name="mode" value="expert"> Expert</label>
+            </fieldset>
+            <div class="form-row">
+                <label for="density">Density</label>
+                <select id="density" name="density">
+                    <option value="comfortable">Comfortable</option>
+                    <option value="compact">Compact</option>
+                    <option value="dense">Dense</option>
+                </select>
+            </div>
+            <div class="form-row">
+                <label for="tags">Tags</label>
+                <select id="tags" name="tags" multiple size="4">
+                    <option>React</option><option>jQuery</option><option>C++</option><option>Maps &amp; GIS</option>
+                </select>
+                <small>Hold Ctrl or ⌘ to select several tags.</small>
+            </div>
+            <div class="form-row">
+                <label for="notes">Notes</label>
+                <textarea rows="4" id="notes" name="notes" placeholder="Write a note…"></textarea>
+            </div>
+            <div class="button-row">
+                <button type="submit">Save now</button>
+                <button type="button" id="reset-values" class="secondary">Reset values</button>
+                <button type="button" class="danger-button" id="clear">Clear saved data</button>
+            </div>
+        </form>
+        <aside class="debug-card">
+            <h2>Saved data</h2>
+            <dl>
+                <div><dt>Storage key</dt><dd><code id="key"></code></dd></div>
+                <div><dt>Last saved</dt><dd id="timestamp"></dd></div>
+            </dl>
+            <div class="hash-head"><h3>URL hash</h3><button type="button" class="secondary" id="copy">Copy link</button></div>
+            <pre id="hash"></pre>
+            <h3 id="storage-label">Saved JSON</h3>
+            <pre id="json"></pre>
+            <h3>Plugin options</h3>
+            <pre id="example"></pre>
+            <p><a href="https://github.com/utilmind/form-saver/tree/master/jquery">jQuery documentation ↗</a></p>
+        </aside>
+    </section>
+</main>
+</body>
+</html>

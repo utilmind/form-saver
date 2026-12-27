@@ -1,5 +1,7 @@
 # FormSaver
 
+[Try the jQuery playground](https://form-saver.utilmind.com/jquery/) · [All demos](https://form-saver.utilmind.com/)
+
 FormSaver is a small jQuery plugin (ES5-era) for **saving and restoring
 unsubmitted form content** in the browser using `localStorage`,
 `sessionStorage`, and/or the URL hash.

@@ -1,5 +1,7 @@
 # FormSaver React
 
+[Try the React playground](https://form-saver.utilmind.com/react/) · [All demos](https://form-saver.utilmind.com/)
+
 `form-saver-react` is a small React hook package for saving and restoring form/settings state from browser storage, with optional readable URL hash synchronization.
 
 The package currently provides two public hook APIs and one wrapper component:
@@ -609,7 +611,7 @@ The demo is organized into three tabs: controlled bind helpers, direct `useFormS
 
 Switching tabs first flushes pending changes from the current form and navigates to a clean URL for the selected tab. The newly mounted FormSaver instance then restores that tab from storage and rebuilds its hash through `urlHash: true`; the demo application does not serialize or restore form hashes itself.
 
-The footer also demonstrates page navigation between `/` and `/about/`. The About destination naturally removes the demo query and hash because they are absent from its URL. Returning to `/` mounts the selected form again, and FormSaver automatically restores both its values and hash. All three tabs enable the same library-level URL synchronization: controlled bind helpers, direct `useFormSaverDom`, and `FormSaverScope asChild`.
+The footer demonstrates navigation between the demo and About. The public site uses `/react/` and `/react/about/`. The standalone Vite app uses `/` and `/about/`. The About destination naturally removes the demo query and hash because they are absent from its URL. Returning to `/` mounts the selected form again, and FormSaver automatically restores both its values and hash. All three tabs enable the same library-level URL synchronization: controlled bind helpers, direct `useFormSaverDom`, and `FormSaverScope asChild`.
 
 ## API draft
 
