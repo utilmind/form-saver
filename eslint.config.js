@@ -56,8 +56,9 @@ export default [
             // TypeScript already checks undefined variables better than ESLint for TS files.
             'no-undef': 'off',
 
-            // React hooks correctness.
-            ...reactHooks.configs.recommended.rules,
+            // Keep the existing hook checks independent of React Compiler presets.
+            'react-hooks/rules-of-hooks': 'error',
+            'react-hooks/exhaustive-deps': 'warn',
 
             // Practical TypeScript hygiene.
             '@typescript-eslint/consistent-type-imports': [

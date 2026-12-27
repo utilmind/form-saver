@@ -108,7 +108,9 @@ npm ci
 npm run check
 ```
 
-The root workspace manages one lockfile for both libraries and the demo. Each library has its own version and package metadata. All packages remain private during release preparation.
+Use npm throughout this checkout. The workspaces share one `package-lock.json`. If you ran `pnpm install` here by mistake, run `npm ci` from the root to restore the workspace dependencies.
+
+Each library has its own version and package metadata. All packages remain private during release preparation.
 
 | Directory | Package | Purpose |
 | --- | --- | --- |
@@ -137,7 +139,7 @@ The release command tests both browser files, packs `jquery/dist/` into `_packs/
 
 [form-saver.utilmind.com](https://form-saver.utilmind.com/) serves three static pages. The home page saves a note locally. The jQuery playground compares local storage, session storage and URL-only mode. The React playground demonstrates all three React APIs. Use sample data in the playgrounds because field values are visible in the URL.
 
-After `npm ci`, run these commands from the repository root to build, test and preview the whole site:
+For changes to the home page, shared header, jQuery playground or React demo, run these commands from the repository root after `npm ci`:
 
 ```bash
 npm run site:build
@@ -154,7 +156,7 @@ Run the Vite demo from the repository root after `npm ci`:
 npm run demo:dev
 ```
 
-The three tabs demonstrate controlled bind helpers, direct `useFormSaverDom`, and `FormSaverScope asChild`. Run `npm run demo:build` and then `npm run demo:preview` to preview the production build.
+The three tabs demonstrate controlled bind helpers, direct `useFormSaverDom`, and `FormSaverScope asChild`. Run `npm run demo:build` and then `npm run demo:preview` for the standalone React build in `demo/react/dist/`.
 
 ## jQuery plugin
 

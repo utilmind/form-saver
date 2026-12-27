@@ -26,6 +26,7 @@
 
 ## Local checks and packaging
 
+- On Windows, run installs and builds in the shared checkout as the project owner. If running under a separate sandbox account, use a temporary checkout so generated files remain replaceable from the user's terminal.
 - Run `npm run check` from the root after code changes. It checks formatting, lints with zero warnings, runs tests for both implementations, checks React types and builds the libraries and React demo.
 - Run `npm run build` to rebuild both libraries. Never edit, format or commit generated files in `dist/`, dependency folders or release archives.
 - Run `npm run site:build` after public demo changes. Verify `/`, `/jquery/`, `/react/` and `/react/about/` in `npm run site:preview`. Only `demo/dist/` contains deployable site files.
