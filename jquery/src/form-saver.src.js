@@ -194,7 +194,7 @@
             return marker && marker.savedAt === storedData[fieldStoredDataTimestamp] ? marker.name : null;
         },
 
-        noWait,
+        noWait, // write to storage immediately without waiting for the usual debounce timer (e.g. in 'beforeunload' event)
         saveTimer,
 
         // each input and select fields with ID being saved into localStorage.
@@ -313,7 +313,7 @@
                             store[fieldStoredDataTimestamp] = Date.now();
                             theStorage.setItem(storageKey, JSON.stringify(store));
 
-                            if (noWait) {
+                            if (noWait) { // 'beforeunload' event is triggered, save the focused element name immediately.
                                 var markerKey = unloadMarkerKey(storageKey, theStorage),
                                     focused = document.activeElement;
                                 if (focused && focused.name && $form.find(serveControls).not(classNoSave).is(focused)) {
@@ -347,7 +347,7 @@
             // if page is about to be closed or refreshed -- save it ASAP w/o any awaiting.
             clearTimeout(saveTimer);
             if (noWait) {
-                doSave();
+                doSave(); // save immediately without waiting for the debounce timer, because 'beforeunload' event is triggered.
             }else {
                 saveTimer = setTimeout(function() {
                     try {
@@ -912,7 +912,7 @@
 
                 window.addEventListener('beforeunload', function() {
                     // Keep the address bar stable during unload unless the URL is the only store.
-                    noWait = 1;
+                    noWait = 1; // we should save the focused element name inside of the saveForm(), when noWait is set to 1.
                     try {
                         // Flush the latest value to storage, but do not rewrite the address bar while unloading.
                         // Browsers may reload the URL snapshot captured before the `beforeunload`, which otherwise produces
