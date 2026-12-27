@@ -115,7 +115,7 @@
             }
 
             // Match utilmind commons: only objects and arrays are valid stored data.
-            return parseJsonContainer(value)
+            return parseJsonContainer(value);
         },
 
         parseJsonContainer = function(value) {
@@ -131,15 +131,15 @@
 
         encodeHashName = function(name) {
             // Keep existing names like tags[] readable unless the URL would alter or split them.
-            return /[&=%#"<>\x60]|[^\x21-\x7e]/.test(name) ? encodeURIComponent(name) : name
+            return /[&=%#"<>\x60]|[^\x21-\x7e]/.test(name) ? encodeURIComponent(name) : name;
         },
 
         decodeHashComponent = function(value) {
             // Old jQuery links use literal + and sometimes contain an unescaped percent sign.
             try {
-                return decodeURIComponent(value.replace(/%(?![\da-f]{2})/gi, '%25'))
+                return decodeURIComponent(value.replace(/%(?![\da-f]{2})/gi, '%25'));
             } catch (error) {
-                return value
+                return value;
             }
         },
 
@@ -153,7 +153,7 @@
                     keep1stHash: options.keep1stHash,
                     noUseHash: options.noUseHash,
                     noUseStorage: options.noUseStorage
-                }
+                };
         },
 
         noWait,
@@ -365,34 +365,34 @@
 
                 getHashComponent = function(componentName) {
                     if (!hashLine) {
-                        return null
+                        return null;
                     }
 
                     // Older links stored names literally, even when they contained & or =.
                     if (/[&=]/.test(componentName)) {
                         var marker = '&' + componentName + '=',
                             line = '&' + hashLine,
-                            start = line.indexOf(marker)
+                            start = line.indexOf(marker);
                         if (start !== -1) {
-                            var rawValue = line.slice(start + marker.length).split('&', 1)[0]
+                            var rawValue = line.slice(start + marker.length).split('&', 1)[0];
                             if (rawValue) {
-                                return decodeHashComponent(rawValue)
+                                return decodeHashComponent(rawValue);
                             }
                         }
                     }
 
                     // Preserve the first literal match before trying an encoded alias.
-                    var decodedMatch = null
+                    var decodedMatch = null;
                     for (var i = 0; i < hashFields.length; ++i) {
-                        var field = hashFields[i]
+                        var field = hashFields[i];
                         if (field.rawName === componentName) {
-                            return field.value
+                            return field.value;
                         }
                         if (!field.prefix && decodedMatch === null && field.name === componentName) {
-                            decodedMatch = field.value
+                            decodedMatch = field.value;
                         }
                     }
-                    return decodedMatch
+                    return decodedMatch;
                 },
 
                 loadStoredItem = function(name) {
@@ -525,8 +525,8 @@
                                 prevVal = el.checked;
                                 el.checked = isChecked; // check or uncheck. Empty string mean unchecked. (We don't remove item from storage if it's unchecked. We may have "checked" as default state.)
 
-                                if ((isChecked && !prevVal) || // if not checked by default, not a default value selected
-                                    (!isChecked && prevVal)) {
+                                if ((isChecked && !prevVal) // if not checked by default, not a default value selected
+                                        || (!isChecked && prevVal)) {
 
                                     $el.trigger('change');
                                     isSomethingLoaded = 1;
@@ -548,13 +548,13 @@
                                 }
 
                             }else {
-                                if (el.multiple && typeof storedVal === 'string' && '[' === storedVal[0]) {
+                                if (el.multiple && typeof storedVal === 'string' && '[' === storedVal[0]) {  // only if string representation of JSON array. TODO: support arrays! Not strings!
                                     // Assign values directly: quotes and backslashes are data, not selector syntax.
-                                    var selectedValues = parseJsonContainer(storedVal)
+                                    var selectedValues = parseJsonContainer(storedVal);
                                     if (Array.isArray(selectedValues)) {
                                         if (selectedValues.length || $el.find('option:selected').length) {
-                                            $el.val(selectedValues)
-                                            isSomethingLoaded = 1
+                                            $el.val(selectedValues);
+                                            isSomethingLoaded = 1;
                                         }
                                     }
                                 }else {
