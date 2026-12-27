@@ -126,18 +126,16 @@
         },
 
         normalizeHashOptions = function(options) {
-            if (!options || options.storageKey || !options.keep1stHash) {
-                return options
-            }
-
-            // Web Storage previously coerced keyless options to a string. Keep that key
-            // and honor the hash flags without enabling unrelated options like storePasswords.
-            return {
-                storageKey: String(options),
-                keep1stHash: options.keep1stHash,
-                noUseHash: options.noUseHash,
-                noUseStorage: options.noUseStorage
-            }
+            return !options || options.storageKey || !options.keep1stHash
+                ? options
+                : {
+                    // Web Storage previously coerced keyless options to a string. Keep that key
+                    // and honor the hash flags without enabling unrelated options like storePasswords.
+                    storageKey: String(options),
+                    keep1stHash: options.keep1stHash,
+                    noUseHash: options.noUseHash,
+                    noUseStorage: options.noUseStorage
+                }
         },
 
         noWait,
@@ -247,11 +245,9 @@
                         });
 
                         // Keep the leading & in param even when the map has not written its prefix yet.
-                        if (keep1stHash) {
-                            hash = location.hash.slice(1).split('&', 1)[0] + param
-                        }else {
-                            hash = param.slice(1)
-                        }
+                        hash = keep1stHash
+                            ? location.hash.slice(1).split('&', 1)[0] + param // & is our prefix for values in #hash line. We must strip all content after first & (including it too).
+                            : param.slice(1)
 
                         if (hash) {
                             hash = '#' + hash
