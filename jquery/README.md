@@ -1,17 +1,8 @@
-# FormSaver
+# FormSaver for jQuery
 
 [Try the jQuery playground](https://form-saver.utilmind.com/jquery/) · [All demos](https://form-saver.utilmind.com/)
 
-FormSaver is a small jQuery plugin (ES5-era) for **saving and restoring
-unsubmitted form content** in the browser using `localStorage`,
-`sessionStorage`, and/or the URL hash.
-
-It is designed for classic jQuery-based applications that need auto-save
-/ auto-restore of long forms without introducing a modern framework.
-
-The plugin uses ES5 syntax and can be loaded directly after jQuery.
-
-------------------------------------------------------------------------
+`form-saver-jquery` saves form drafts in `localStorage`, `sessionStorage` or the URL hash and restores them when the page opens. It works with existing HTML forms, including WordPress sites. [Install the plugin](#installation) and call `initFormSaver` after jQuery loads.
 
 ## Features
 
@@ -36,76 +27,72 @@ The plugin uses ES5 syntax and can be loaded directly after jQuery.
 
 ------------------------------------------------------------------------
 
-## Requirements
-
--   [**jQuery**](https://github.com/jquery/jquery) (any reasonably modern 1.x/2.x/3.x with `.on`, `.data`,
-    etc.)
--   Optional:
-    -   [Twitter Typeahead](https://github.com/twitter/typeahead.js/) — only if you use its `.tt-input` fields.
-    -   Your own "commons" utilities (e.g. `$.fn.resetForm`), if
-        present.
-
-The plugin is written in plain ES5 and does not require any bundler or
-build step.
-
-------------------------------------------------------------------------
-
 ## Installation
 
-Load jQuery first, then load one FormSaver script. The plugin registers `$.fn.initFormSaver` on the global jQuery instance. It works with jQuery in no-conflict mode when you use `jQuery` instead of the global `$`.
+Use jQuery 1.7 through 3.x. FormSaver is a classic ES5 browser script. It registers `jQuery.fn.initFormSaver` on the global jQuery instance, including in WordPress no-conflict mode. Load jQuery once, followed by one FormSaver script.
 
-From a source checkout, use `jquery/src/form-saver.src.js` directly or run `npm ci` and `npm run build:jquery` at the repository root. Copy `jquery/dist/form-saver.js` to your site's script directory.
+### npm
+
+```bash
+npm install form-saver-jquery@1.2.1
+```
+
+This command requires the npm release. Before publication, [install the local archive](#local-npm-package).
+
+Copy `node_modules/form-saver-jquery/form-saver.js` to your site's script directory. The readable version is `form-saver.src.js`. If the site already loads jQuery, omit the first script tag.
 
 ```html
 <script src="/js/jquery.min.js"></script>
 <script src="/js/form-saver.js"></script>
 ```
 
-### Local npm package
-
-Run `npm run pack:jquery` at the repository root. The original `npm run pack:release` command also works. In a separate application, install the generated archive using its local path.
-
-```bash
-npm install ../form-saver/_packs/form-saver-jquery-1.2.0.tgz
-```
-
-The installed package provides `form-saver.js` (minified) and `form-saver.src.js` (readable) at its root. Serve either file as a classic browser script. The package expects a browser DOM and global `jQuery` at load time.
-
 ### CDN paths
 
-After publication, the versioned URLs for the minified script will be:
+After publication, choose one of these pinned URLs after jQuery.
 
-- `https://cdn.jsdelivr.net/npm/form-saver-jquery@1.2.0/form-saver.js`
-- `https://unpkg.com/form-saver-jquery@1.2.0/form-saver.js`
+**jsDelivr**
+
+```html
+<script src="https://cdn.jsdelivr.net/npm/form-saver-jquery@1.2.1/form-saver.js"></script>
+```
+
+**unpkg**
+
+```html
+<script src="https://unpkg.com/form-saver-jquery@1.2.1/form-saver.js"></script>
+```
 
 Replace `form-saver.js` with `form-saver.src.js` for the readable script.
 
 ## Basic usage
 
-``` html
+```html
 <form id="contact-form">
-  <input name="subject">
+    <label>Subject <input name="subject"></label>
 </form>
-
 <script>
-  $('#contact-form')
-    .on('restore', function (e, storedTimestamp) {
-      if ((Date.now() - storedTimestamp) / 1000 > 5 && window.alertify) {
-        alertify.success(
-          'Form content has been restored. Click "Reset form" if you want to start from scratch.',
-          10
-        );
-      }
-    })
-    .on('reset', function () {})
-    .initFormSaver({ storageKey: 'contact-form' });
+    jQuery('#contact-form').initFormSaver({
+        storageKey: 'contact-form',
+        noUseHash: 1
+    });
 </script>
 ```
 
-* Only fields with a `name` attribute are saved.
-* This example uses [AlertifyJS](https://github.com/MohammadYounes/AlertifyJS)
+Only fields with a `name` are saved. Edit the subject and reload the page to restore it. This example disables URL synchronization. For shareable filters, omit `noUseHash` and use sample values that can safely appear in a link.
 
-------------------------------------------------------------------------
+To handle the initial restore, register the listener before calling `initFormSaver`.
+
+```js
+jQuery('#filters')
+    .on('restore', function (event, storedTimestamp) {
+        if (storedTimestamp && window.alertify) {
+            window.alertify.success('Saved filters restored.');
+        }
+    })
+    .initFormSaver({ storageKey: 'filters' });
+```
+
+The notification uses [AlertifyJS](https://alertifyjs.com/) when available. FormSaver also works without utilmind commons.
 
 ## jQuery API
 
@@ -168,6 +155,20 @@ By default, `keep1stHash` is off and FormSaver writes `#category=cafes` as befor
 
 ------------------------------------------------------------------------
 
+## Local npm package
+
+From the FormSaver repository root, run `npm ci` and `npm run pack:jquery` with Node.js 24. The original `npm run pack:release` command also works. In a separate application, install the archive using its local path.
+
+```bash
+npm install ../form-saver/_packs/form-saver-jquery-1.2.1.tgz
+```
+
 ## Development
 
+From a source checkout, use `jquery/src/form-saver.src.js` directly or run `npm run build:jquery` for the minified `jquery/dist/form-saver.js`.
+
 From the repository root, run `npm test --workspace form-saver-jquery` to build and test both scripts. Run `npm run size` to compare minified, gzip and Brotli sizes.
+
+## License
+
+MIT. See [LICENSE.txt](https://github.com/utilmind/form-saver/blob/master/LICENSE.txt).

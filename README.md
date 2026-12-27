@@ -2,12 +2,58 @@
 
 FormSaver saves form drafts and settings in the browser. [Try a draft](https://form-saver.utilmind.com/), open the [React playground](https://form-saver.utilmind.com/react/) or explore the [jQuery plugin](https://form-saver.utilmind.com/jquery/).
 
-Choose the implementation that fits your application:
+## Installation
 
-- [React](./react/README.md) provides hooks for controlled state and native form controls, plus a scope component for React and Next.js applications.
-- [jQuery](./jquery/README.md) saves and restores fields in existing HTML forms, including forms on WordPress and PHP sites.
+Choose one package for each form. To try the packages before publication, [build local archives](#local-npm-archives) and follow the installation instructions in the package README.
 
-Both implementations support browser storage and optional URL hash synchronization. They use different storage formats.
+| Package | Install from npm after publication | Use it for |
+| --- | --- | --- |
+| [form-saver-react](./react/README.md) | `npm install form-saver-react@0.2.0` | React 18+ and Next.js, with controlled state or native form controls |
+| [form-saver-jquery](./jquery/README.md) | `npm install form-saver-jquery@1.2.1` | HTML forms on sites using jQuery 1.7 through 3.x, including WordPress and PHP sites |
+
+Both packages support browser storage and URL hash synchronization. They use different storage formats. Give each independent form a unique `storageKey`. Keep sensitive values out of saved forms and shared URLs.
+
+## React example
+
+Type a search term and reload the page. The hook restores the saved value after the component mounts.
+
+```tsx
+'use client'
+
+import { useFormSaver } from 'form-saver-react'
+
+export function SearchForm() {
+    const form = useFormSaver({
+        storageKey: 'react-search',
+        initialValues: { query: '' },
+        saveEvent: 'input'
+    })
+
+    return <input aria-label="Search" {...form.bind.text('query')} />
+}
+```
+
+See the [React API](./react/README.md#api) for typed binders, `useFormSaverDom` and `FormSaverScope`.
+
+## jQuery plugin
+
+Serve `form-saver.js` from the installed package as a classic script after jQuery. This example keeps the draft in browser storage and leaves the URL unchanged.
+
+```html
+<form id="search">
+    <input name="query" aria-label="Search">
+</form>
+<script src="/js/jquery.min.js"></script>
+<script src="/js/form-saver.js"></script>
+<script>
+    jQuery('#search').initFormSaver({
+        storageKey: 'jquery-search',
+        noUseHash: 1
+    });
+</script>
+```
+
+See the [jQuery installation guide](./jquery/README.md#installation) for script paths and CDN examples.
 
 ## Restoring a form
 
@@ -38,66 +84,9 @@ See [how map-track-pos shares the hash](https://github.com/utilmind/map-track-po
 
 ## React hook package
 
-The code in `react/` is a reusable React hook package. It is designed around controlled form state:
+React stores values in a JSON envelope per storage key. Related forms can preserve each other's fields with `mergeUnknownKeys`. Controlled text binders and DOM scopes save on blur/change by default, with a 30-second focused-control autosave fallback. Set `saveEvent: 'input'` to save while typing.
 
-- restore saved values from `localStorage` or `sessionStorage` after client-side mount;
-- save values automatically when settings change;
-- work safely in Next.js without touching browser storage during server-side rendering;
-- preserve unknown stored fields when several related forms share the same `storageKey`;
-- store all React values as one readable JSON envelope per `storageKey`;
-- provide typed helpers for common controls: text inputs, textarea, checkbox, radio, select, and multi-select;
-- synchronously flush a pending focused-field edit during page reload and recover it even if the browser reloads with the previous hash;
-- generate compact URL hashes that omit empty values and default checkbox state, using `1` / `0` for checkbox deviations.
-- preserve an external first hash segment (for example map viewport state) while FormSaver owns the `&...` tail through React `urlHash.keepFirstHashPart`.
-
-Basic example:
-
-```tsx
-import { useFormSaver } from "./react/src";
-
-type SettingsForm = {
-  search: string;
-  enabled: boolean;
-  mode: "simple" | "advanced";
-  category: string;
-  tags: string[];
-  notes: string;
-};
-
-const initialValues: SettingsForm = {
-  search: "",
-  enabled: false,
-  mode: "simple",
-  category: "",
-  tags: [],
-  notes: "",
-};
-
-export function SettingsPage() {
-  const form = useFormSaver<SettingsForm>({
-    storageKey: "settings-form",
-    initialValues,
-    saveEvent: 'change',
-    autosaveIntervalSeconds: 30,
-    urlHash: true,
-  });
-
-  return (
-    <form>
-      <input {...form.bind.text("search")} />
-      <label>
-        <input type="checkbox" {...form.bind.checkbox("enabled")} />
-        Enabled
-      </label>
-      <textarea {...form.bind.textarea("notes")} />
-    </form>
-  );
-}
-```
-
-See [`react/README.md`](./react/README.md) for the React package API draft.
-
-Controlled text binders and DOM scopes save on blur/change by default, with a 30-second focused-control autosave fallback. Set `saveEvent: 'input'` to opt into save-while-typing behavior.
+Enable `urlHash: true` to share filters in a link. Empty values and default checkbox states are omitted. A checkbox that differs from its default is encoded as `1` or `0`.
 
 ## Workspace development
 
@@ -167,9 +156,9 @@ npm run demo:dev
 
 The three tabs demonstrate controlled bind helpers, direct `useFormSaverDom`, and `FormSaverScope asChild`. Run `npm run demo:build` and then `npm run demo:preview` for the standalone React build in `demo/react/dist/`.
 
-## jQuery plugin
+## Release notes
 
-See the [jQuery installation and usage examples](./jquery/README.md) and the [release notes](./CHANGELOG.md).
+See the [changelog](./CHANGELOG.md) for the changes in each package.
 
 ## License
 

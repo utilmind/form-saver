@@ -1,21 +1,27 @@
 # Changelog
 
-All notable changes to this project will be documented in this file.
+React and jQuery have independent version numbers. Each package lists its own release status.
 
-## Unreleased
+## form-saver-react 0.2.0 (unreleased)
 
-- Added local `pack:react`, `pack:jquery` and `pack:all` commands with archive and entry point checks. React archives include TypeScript sources for JavaScript and declaration maps. Both packages link to their respective demos.
+- Added an ESM package with TypeScript declarations, source maps and matching sources. React 18 or later is a peer dependency. Import `useFormSaver`, `useFormSaverDom` and `FormSaverScope` from `form-saver-react`.
+- Restored focused edits on reload even when a partial URL hash omits default DOM values. When navigation timing is available, a new shared link keeps priority over a stale edit.
+- Accepted equivalent encodings of array field names, including raw brackets and spaces written as `%20`. Compact lists and repeated parameters remain supported.
+- Kept the stored JSON format and public API compatible with the 0.1.3 local archive.
+
+## form-saver-jquery 1.2.1 (unreleased)
+
+- Packaged the readable `form-saver.src.js` and minified `form-saver.js` at the archive root. Both are ES5 browser scripts. Load either after jQuery 1.7 through 3.x. The plugin now works without a global `parseJSON` helper.
+- Reserved an empty first segment such as `#&category=cafes` when `keep1stHash` is enabled and the form writes before the map. Clearing the last filter preserves an existing map position or removes the empty hash. The default hash format is unchanged.
+- Honored hash and storage options even when `storageKey` is omitted. Existing implicit storage keys still work.
+- Escaped reserved characters in field names while retaining support for older literal names. Dollar signs, malformed percent escapes, and JSON multi-select values with quotes or backslashes now restore correctly. An explicit empty array clears the selection.
+- Scoped focused-field recovery to the storage key, area and save timestamp. When navigation timing is available, a reload can recover the latest edit while a new shared link retains priority. Recovery rebuilds the hash with `keyField` and keeps session-only restores out of local storage.
+
+## Workspace and demo changes (unreleased)
+
+- Moved the React demo to `demo/react/` and the jQuery source to `jquery/src/form-saver.src.js`. Update paths if you load files directly from a checkout.
+- Added npm workspaces with a single root lockfile. Run `npm ci` from the repository root, then `npm run pack:react`, `npm run pack:jquery` or `npm run pack:all` to build and verify local archives. Use `npm run size` for compressed jQuery sizes.
 - Published the [FormSaver demo](https://form-saver.utilmind.com/) with a local draft, a three-mode jQuery playground and the React demo under `/react/`.
-- Both implementations distinguish a reload from a new shared link when navigation timing is available. React recovers focused edits even when a partial hash omits DOM defaults.
-- jQuery scopes focused-field recovery to the storage key, area and save timestamp, rebuilds the URL after recovery with `keyField` and keeps session-only restores out of local storage.
-- React now restores array parameters with equivalent encodings of field names, including raw brackets and spaces written as `%20`. Existing repeated parameters and compact lists remain supported.
-- jQuery now escapes reserved characters in field names, reads older literal names, preserves dollar signs and tolerates malformed percent escapes. JSON multi-select values with quotes and backslashes restore correctly, and an explicit empty array clears the selection.
-- With `keep1stHash: true`, jQuery now reserves an empty first segment (`#&category=cafes`) when the form writes before the map, matching React. Clearing the last filter removes the empty fragment or preserves the existing map position. The default hash format is unchanged.
-- jQuery now honors `keep1stHash` and its hash and storage flags even when `storageKey` is omitted, retaining the previous implicit storage key.
-- Added a standalone jQuery distribution with readable and minified ES5 browser scripts, CDN entry points, package checks and compressed size reports.
-- Manage the React and jQuery packages and the React demo with npm workspaces and one root lockfile.
-- Moved the React demo to `demo/react/` and the jQuery script to `jquery/src/form-saver.src.js`. Update direct script paths accordingly.
-- The jQuery plugin now reads saved values without requiring a global `parseJSON` helper.
 
 ## [0.1.3] - 2026-12-07: Avoid redundant replacement-save reads
 

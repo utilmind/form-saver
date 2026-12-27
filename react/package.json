@@ -1,6 +1,6 @@
 {
     "name": "form-saver-react",
-    "version": "0.1.3",
+    "version": "0.2.0",
     "description": "React hooks and TypeScript helpers for saving and restoring forms in localStorage, sessionStorage and the URL hash.",
     "private": true,
     "type": "module",

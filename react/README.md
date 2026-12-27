@@ -4,7 +4,7 @@
 
 `form-saver-react` is a small React hook package for saving and restoring form/settings state from browser storage, with optional readable URL hash synchronization.
 
-The package currently provides two public hook APIs and one wrapper component:
+Choose an API for your form.
 
 - `useFormSaver` for typed controlled React state.
 - `useFormSaverDom` for jQuery-like auto-binding of uncontrolled native controls inside a DOM scope.
@@ -12,105 +12,23 @@ The package currently provides two public hook APIs and one wrapper component:
 
 The React implementation saves values in a single JSON object and restores them after reload. It has no jQuery dependency.
 
-## Goals
+## Installation
 
-- Save form/settings state to browser storage.
-- Restore state after page reload.
-- Work in Next.js by avoiding browser storage access during SSR.
-- Support `localStorage` and `sessionStorage`.
-- Optionally mirror controlled form values into a readable URL hash.
-- Preserve unknown stored keys when multiple related forms share one `storageKey`.
-- Keep the public API small and typed.
-- Support a DOM auto-binding mode for ordinary native controls when fully controlled state is too verbose.
-
-## Install / build
-
-Start in the repository root and install all workspaces together. Build output is written to `dist/`, which is the package entry point used by consuming applications.
+Use React 18 or later. The package provides ES modules and TypeScript declarations. In a Next.js App Router project, put the hook in a Client Component.
 
 ```bash
-npm ci
-cd react
-npm run format:check
-npm run lint
-npm run test:run
-npm run typecheck
-npm run build
-npm run test:package
+npm install form-saver-react@0.2.0
 ```
 
-The package can be tested locally through `npm run pack:react` from the repository root or a `file:` dependency.
+This command requires the npm release. Before publication, [install the local archive](#using-it-from-another-local-project).
 
-### Native Node.js ESM compatibility
-
-The library build uses `module: NodeNext` and `moduleResolution: NodeNext`. Relative imports and re-exports in `src/` must use the emitted `.js` extension, even when the source file is `.ts` or `.tsx`. TypeScript resolves those specifiers to the source files and preserves them in the emitted JavaScript and declarations. Do not use extensionless relative imports in library source: bundlers may accept them, but native Node.js ESM does not.
-
-The Vite demo and source-based Vitest/ESLint configuration retain bundler resolution. Run `npm run test:package` **after** building to check the actual package export and its complete module graph in native Node.js, without Vite or an alias to `src/`. The Windows script `_build-and-pack.bat` runs this check before release. FormSaver remains an ESM package; on Node versions supporting `require(esm)`, an ESM consumer bridge can also be loaded from CommonJS. There is no separate CommonJS build.
-
-Version 0.1.2 is the source-built successor to the compatibility-only 0.1.1 tarball. Version 0.1.3 also avoids reading the old storage envelope on replacement saves (`mergeUnknownKeys: false`). The stored format, default merge behavior and React API are unchanged.
-
-The test scripts use a small Node wrapper. On Node versions that expose built-in Web Storage, the wrapper launches Vitest with that Node-only implementation disabled so jsdom can provide browser-compatible `localStorage` and `sessionStorage`. This keeps the same commands working on supported older Node versions and on Node 25+.
-
-## Using it from another local project
-
-The demo app intentionally imports the hook package from `src/` through a Vite alias so that local changes are visible immediately during package development. A real application should usually consume the package entry point instead, because that is the same path npm users will eventually use.
-
-For a separate React or Next.js project, the closest workflow to a future npm install is:
-
-```bash
-npm run pack:react
-```
-
-This root command tests the library and prepares a separate release manifest. The archive includes TypeScript sources alongside the compiled output for debugging with source maps. Install it in the application using its local path:
-
-```bash
-npm install ../form-saver/_packs/form-saver-react-0.1.3.tgz
-```
-
-After that, import from the package name:
-
-```tsx
-import { FormSaverScope, useFormSaver, useFormSaverDom } from 'form-saver-react'
-```
-
-For active local development, a path dependency is also possible:
-
-```json
-{
-    "dependencies": {
-        "form-saver-react": "file:../form-saver/react"
-    }
-}
-```
-
-With this mode, rebuild the package before testing package-output changes in the consuming app, because the package entry point points at `dist/`. Do not copy the demo alias into a real application unless you intentionally want the app bundler to compile this package from TypeScript source.
-
-In a Next.js App Router project, any component that calls `useFormSaver` or `useFormSaverDom` must be a Client Component:
-
-```tsx
-'use client'
-
-import { useFormSaver } from 'form-saver-react'
-```
-
-The storage helpers are SSR-safe, but the hook is still a React client hook because it uses client-side state/effects and browser storage.
-
-## Bundle size and tree-shaking
-
-The package is marked as side-effect-free in `package.json`:
-
-```json
-{
-    "sideEffects": false
-}
-```
-
-This helps production bundlers such as Next.js/Webpack, Vite/Rollup, and similar tools remove unused exports. For example, if an application imports only `useFormSaverDom`, the `FormSaverScope` wrapper should not add meaningful production bundle weight.
-
-Development builds may still include more code for HMR and debugging. Check production builds when comparing bundle size.
+The example below saves settings in `localStorage` and mirrors them in the URL. Omit `urlHash` to keep the values out of shared links. Use a distinct `storageKey` for each independent form.
 
 ## Basic usage
 
 ```tsx
+'use client'
+
 import { useFormSaver } from 'form-saver-react'
 
 type SettingsForm = {
@@ -551,66 +469,7 @@ If a UI component has a custom callback shape instead of a native `onChange` eve
 />
 ```
 
-## Code quality
-
-The React hook package uses:
-
-- Prettier for formatting;
-- ESLint for TypeScript/React correctness checks;
-- Vitest for unit tests.
-
-Run all local checks from the `react/` directory:
-
-```bash
-npm run format:check
-npm run lint
-npm run test:run
-npm run typecheck
-npm run build
-```
-
-Use `npm run lint:fix` for auto-fixable lint issues and `npm run format` for formatting.
-
-## Tests
-
-The React hook package uses [Vitest](https://vitest.dev/).
-The test suite covers the storage helper, JSON envelope validation, `localStorage` / `sessionStorage`, merge behavior, SSR-safe behavior when browser storage is unavailable, value-key removal, prefix-based cleanup, native DOM control collection/restoration helpers, `useFormSaver`, `useFormSaverDom`, bind helpers, reset/clear helpers, and server-side string rendering safety.
-
-Pure storage tests use a small in-memory `Storage` implementation instead of `jsdom`, so they stay fast and focused. React hook tests use `jsdom` only where a real DOM is useful.
-
-Run tests from the `react/` directory:
-
-```bash
-npm run test:run
-```
-
-For watch mode while developing:
-
-```bash
-npm run test
-```
-
-## Demo app
-
-The Vite demo lives in `demo/react/`. After running `npm ci` at the repository root, use these commands from the root or from `react/`:
-
-```bash
-npm run demo:dev
-npm run demo:build
-npm run demo:preview
-```
-
-The demo is organized into three tabs: controlled bind helpers, direct `useFormSaverDom`, and `FormSaverScope asChild`. The active tab is reflected in the `demo` URL query parameter, while the hash always mirrors the values for the selected tab:
-
-- `http://localhost:5173/?demo=controlled-bind`
-- `http://localhost:5173/?demo=dom-hook`
-- `http://localhost:5173/?demo=scope-component`
-
-Switching tabs first flushes pending changes from the current form and navigates to a clean URL for the selected tab. The newly mounted FormSaver instance then restores that tab from storage and rebuilds its hash through `urlHash: true`; the demo application does not serialize or restore form hashes itself.
-
-The footer demonstrates navigation between the demo and About. The public site uses `/react/` and `/react/about/`. The standalone Vite app uses `/` and `/about/`. The About destination naturally removes the demo query and hash because they are absent from its URL. Returning to `/` mounts the selected form again, and FormSaver automatically restores both its values and hash. All three tabs enable the same library-level URL synchronization: controlled bind helpers, direct `useFormSaverDom`, and `FormSaverScope asChild`.
-
-## API draft
+## API
 
 ### `useFormSaver(options)`
 
@@ -846,3 +705,132 @@ Saving Form B updates `common` and `onlyB`, but does not delete `onlyA` from sto
 The hook starts with `initialValues` during SSR and the first client render. If `initialValues` is omitted, it starts with an empty object and bind helpers expose safe control defaults such as empty strings, `false`, or empty arrays. Saved values are restored after client-side mount.
 
 This avoids reading `localStorage` or `sessionStorage` while rendering on the server.
+
+## Bundle size and tree-shaking
+
+The package is marked as side-effect-free in `package.json`:
+
+```json
+{
+    "sideEffects": false
+}
+```
+
+This helps production bundlers such as Next.js/Webpack, Vite/Rollup, and similar tools remove unused exports. For example, if an application imports only `useFormSaverDom`, the `FormSaverScope` wrapper should not add meaningful production bundle weight.
+
+Development builds may still include more code for HMR and debugging. Check production builds when comparing bundle size.
+
+## Building from source
+
+Use Node.js 24 and npm. Start in the repository root and install all workspaces together. Build output is written to `dist/`, which is the package entry point used by consuming applications.
+
+```bash
+npm ci
+cd react
+npm run format:check
+npm run lint
+npm run test:run
+npm run typecheck
+npm run build
+npm run test:package
+```
+
+### Native Node.js ESM compatibility
+
+The library build uses `module: NodeNext` and `moduleResolution: NodeNext`. Relative imports and re-exports in `src/` must use the emitted `.js` extension, even when the source file is `.ts` or `.tsx`. TypeScript resolves those specifiers to the source files and preserves them in the emitted JavaScript and declarations. Do not use extensionless relative imports in library source: bundlers may accept them, but native Node.js ESM does not.
+
+The Vite demo and source-based Vitest/ESLint configuration retain bundler resolution. Run `npm run test:package` **after** building to check the actual package export and its complete module graph in native Node.js, without Vite or an alias to `src/`. The Windows script `_build-and-pack.bat` runs this check before release. FormSaver remains an ESM package; on Node versions supporting `require(esm)`, an ESM consumer bridge can also be loaded from CommonJS. There is no separate CommonJS build.
+
+The test scripts use a small Node wrapper. On Node versions that expose built-in Web Storage, the wrapper launches Vitest with that Node-only implementation disabled so jsdom can provide browser-compatible `localStorage` and `sessionStorage`. This keeps the same commands working on supported older Node versions and on Node 25+.
+
+## Using it from another local project
+
+The demo imports from `src/` through a Vite alias. To test the package as an application sees it, run these commands from the FormSaver repository root.
+
+```bash
+npm ci
+npm run pack:react
+```
+
+Install the archive in a separate React or Next.js project. Adjust the path to match your checkout.
+
+```bash
+npm install ../form-saver/_packs/form-saver-react-0.2.0.tgz
+```
+
+The archive contains compiled ESM, declarations and TypeScript sources for both JavaScript and declaration maps.
+
+For active local development, a path dependency is also possible:
+
+```json
+{
+    "dependencies": {
+        "form-saver-react": "file:../form-saver/react"
+    }
+}
+```
+
+With this mode, rebuild the package before testing package-output changes in the consuming app, because the package entry point points at `dist/`. Do not copy the demo alias into a real application unless you intentionally want the app bundler to compile this package from TypeScript source.
+
+## Code quality
+
+The React hook package uses:
+
+- Prettier for formatting;
+- ESLint for TypeScript/React correctness checks;
+- Vitest for unit tests.
+
+Run all local checks from the `react/` directory:
+
+```bash
+npm run format:check
+npm run lint
+npm run test:run
+npm run typecheck
+npm run build
+```
+
+Use `npm run lint:fix` for auto-fixable lint issues and `npm run format` for formatting.
+
+## Tests
+
+The React hook package uses [Vitest](https://vitest.dev/).
+The test suite covers the storage helper, JSON envelope validation, `localStorage` / `sessionStorage`, merge behavior, SSR-safe behavior when browser storage is unavailable, value-key removal, prefix-based cleanup, native DOM control collection/restoration helpers, `useFormSaver`, `useFormSaverDom`, bind helpers, reset/clear helpers, and server-side string rendering safety.
+
+Pure storage tests use a small in-memory `Storage` implementation instead of `jsdom`, so they stay fast and focused. React hook tests use `jsdom` only where a real DOM is useful.
+
+Run tests from the `react/` directory:
+
+```bash
+npm run test:run
+```
+
+For watch mode while developing:
+
+```bash
+npm run test
+```
+
+## Demo app
+
+The Vite demo lives in `demo/react/`. After running `npm ci` at the repository root, use these commands from the root or from `react/`:
+
+```bash
+npm run demo:dev
+npm run demo:build
+npm run demo:preview
+```
+
+The demo is organized into three tabs: controlled bind helpers, direct `useFormSaverDom`, and `FormSaverScope asChild`. The active tab is reflected in the `demo` URL query parameter, while the hash always mirrors the values for the selected tab:
+
+- `http://localhost:5173/?demo=controlled-bind`
+- `http://localhost:5173/?demo=dom-hook`
+- `http://localhost:5173/?demo=scope-component`
+
+Switching tabs first flushes pending changes from the current form and navigates to a clean URL for the selected tab. The newly mounted FormSaver instance then restores that tab from storage and rebuilds its hash through `urlHash: true`; the demo application does not serialize or restore form hashes itself.
+
+The footer demonstrates navigation between the demo and About. The public site uses `/react/` and `/react/about/`. The standalone Vite app uses `/` and `/about/`. The About destination naturally removes the demo query and hash because they are absent from its URL. Returning to `/` mounts the selected form again, and FormSaver automatically restores both its values and hash. All three tabs enable the same library-level URL synchronization: controlled bind helpers, direct `useFormSaverDom`, and `FormSaverScope asChild`.
+
+## License
+
+MIT. See [LICENSE.txt](https://github.com/utilmind/form-saver/blob/master/LICENSE.txt).
