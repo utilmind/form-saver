@@ -6,12 +6,12 @@ FormSaver saves form drafts and settings in the browser. [Try a draft](https://f
 
 ## Installation
 
-Choose one package for each form. To try the packages before publication, [build local archives](#local-npm-archives) and follow the installation instructions in the package README.
+Choose one package for each form. To test a local checkout, [build local archives](#local-npm-archives) and follow the installation instructions in the package README.
 
-| Package | Install from npm after publication | Use it for |
+| Package | Install from npm | Use it for |
 | --- | --- | --- |
-| [form-saver-react](./react/README.md) | `npm install form-saver-react@0.2.0` | React 18+ and Next.js, with controlled state or native form controls |
-| [form-saver-jquery](./jquery/README.md) | `npm install form-saver-jquery@1.2.1` | HTML forms on sites using jQuery 1.7 through 3.x, including WordPress and PHP sites |
+| [form-saver-react](./react/README.md) · [npm](https://www.npmjs.com/package/form-saver-react) | `npm install form-saver-react@0.2.0` | React 18+ and Next.js, with controlled state or native form controls |
+| [form-saver-jquery](./jquery/README.md) · [npm](https://www.npmjs.com/package/form-saver-jquery) | `npm install form-saver-jquery@1.2.1` | HTML forms on sites using jQuery 1.7 through 3.x, including WordPress and PHP sites |
 
 Both packages support browser storage and URL hash synchronization. They use different storage formats. Give each independent form a unique `storageKey`. Keep sensitive values out of saved forms and shared URLs.
 

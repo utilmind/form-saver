@@ -20,7 +20,7 @@ Use React 18 or later. The package provides ES modules and TypeScript declaratio
 npm install form-saver-react@0.2.0
 ```
 
-This command requires the npm release. Before publication, [install the local archive](#using-it-from-another-local-project).
+To test a local checkout, [install the local archive](#using-it-from-another-local-project).
 
 The example below saves settings in `localStorage` and mirrors them in the URL. Omit `urlHash` to keep the values out of shared links. Use a distinct `storageKey` for each independent form.
 

@@ -2,14 +2,14 @@
 
 React and jQuery have independent version numbers. Each package lists its own release status.
 
-## form-saver-react 0.2.0 (unreleased)
+## form-saver-react 0.2.0 — 2026-12-27
 
 - Added an ESM package with TypeScript declarations, source maps and matching sources. React 18 or later is a peer dependency. Import `useFormSaver`, `useFormSaverDom` and `FormSaverScope` from `form-saver-react`.
 - Restored focused edits on reload even when a partial URL hash omits default DOM values. When navigation timing is available, a new shared link keeps priority over a stale edit.
 - Accepted equivalent encodings of array field names, including raw brackets and spaces written as `%20`. Compact lists and repeated parameters remain supported.
 - Kept the stored JSON format and public API compatible with the 0.1.3 local archive.
 
-## form-saver-jquery 1.2.1 (unreleased)
+## form-saver-jquery 1.2.1 — 2026-12-27
 
 - Packaged the readable `form-saver.src.js` and minified `form-saver.js` at the archive root. Both are ES5 browser scripts. Load either after jQuery 1.7 through 3.x. The plugin now works without a global `parseJSON` helper.
 - Reserved an empty first segment such as `#&category=cafes` when `keep1stHash` is enabled and the form writes before the map. Clearing the last filter preserves an existing map position or removes the empty hash. The default hash format is unchanged.
@@ -18,7 +18,7 @@ React and jQuery have independent version numbers. Each package lists its own re
 - Escaped reserved characters in field names while retaining support for older literal names. Dollar signs, malformed percent escapes, and JSON multi-select values with quotes or backslashes now restore correctly. An explicit empty array clears the selection.
 - Scoped focused-field recovery to the storage key, area and save timestamp. When navigation timing is available, a reload can recover the latest edit while a new shared link retains priority. Recovery rebuilds the hash with `keyField` and keeps session-only restores out of local storage.
 
-## Workspace and demo changes (unreleased)
+## Workspace and demo changes — 2026-12-27
 
 - Moved the React demo to `demo/react/` and the jQuery source to `jquery/src/form-saver.src.js`. Update paths if you load files directly from a checkout.
 - Added npm workspaces with a single root lockfile. Run `npm ci` from the repository root, then `npm run pack:react`, `npm run pack:jquery` or `npm run pack:all` to build and verify local archives. Use `npm run size` for compressed jQuery sizes.

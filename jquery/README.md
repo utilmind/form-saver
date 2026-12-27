@@ -36,7 +36,7 @@ Use jQuery 1.7 through 3.x. FormSaver is a classic ES5 browser script. It regist
 npm install form-saver-jquery@1.2.1
 ```
 
-This command requires the npm release. Before publication, [install the local archive](#local-npm-package).
+To test a local checkout, [install the local archive](#local-npm-package).
 
 Copy `node_modules/form-saver-jquery/form-saver.js` to your site's script directory. The readable version is `form-saver.src.js`. If the site already loads jQuery, omit the first script tag.
 
@@ -47,7 +47,7 @@ Copy `node_modules/form-saver-jquery/form-saver.js` to your site's script direct
 
 ### CDN paths
 
-After publication, choose one of these pinned URLs after jQuery.
+Load one of the following versioned scripts after jQuery.
 
 **jsDelivr**
 
