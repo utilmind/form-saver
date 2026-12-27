@@ -1,6 +1,6 @@
 # FormSaver feature comparison
 
-This table describes [React 0.2.0](./react/README.md) and [jQuery 1.2.1](./jquery/README.md) in this checkout. For proposed changes, see the [post-release plan](./TODO-sync-functionality.md).
+This table describes [React development version after 0.2.0](./react/README.md) and [jQuery 1.2.1](./jquery/README.md) in this checkout. For proposed changes, see the [post-release plan](./TODO-sync-functionality.md).
 
 Choose `useFormSaver` for controlled React state. For a direct comparison with `jQuery(form).initFormSaver()`, use `useFormSaverDom` or its wrapper `FormSaverScope`. Both operate on named controls in a form or a smaller DOM subtree.
 
@@ -22,12 +22,12 @@ A save captures the form as a whole. For example, changing a checkbox may save t
 
 | Behavior | React | jQuery |
 | --- | --- | --- |
-| Storage | Required `storageKey`. Defaults to `localStorage`. Choose `storage: 'sessionStorage'` for one tab. | Explicit key recommended. Defaults to local storage. `noUseStorage: -1` selects session storage. Keyless options retain the legacy `[object Object]` key. |
+| Storage | Requires `storageKey` unless `storage: false`. Defaults to `localStorage`. Choose `storage: 'sessionStorage'` for one tab. | Explicit key recommended. Defaults to local storage. `noUseStorage: -1` selects session storage. Keyless options retain the legacy `[object Object]` key. |
 | URL by default | Off. Enable `urlHash: true`. | On. Disable with `noUseHash: 1`. |
-| URL only, no storage | No built-in mode. | `noUseStorage: 1`. |
+| URL only, no storage | `storage: false, urlHash: true`. No key or reload marker. With both destinations off, values stay in memory. | `noUseStorage: 1`. |
 | Shared link | A recognized hash supplies a snapshot. Missing text and arrays clear, booleans and numbers use their defaults or templates. | URL first per field. Omitted fields can come from storage. |
 | Incomplete link | No required-field check. `urlHash: { restore: false }` ignores incoming hash values while retaining URL writes. | `keyField: 'country'` requires a nonempty country to accept the link as a whole. Otherwise prefer storage. `true` checks the first eligible field. |
-| Reload versus new navigation | A matching pending edit can take priority over a stale hash on reload. | Same, including recovery with `keyField`. |
+| Reload versus new navigation | With storage, a matching pending edit can override a stale hash on reload. URL-only mode can only recover the hash the browser reloads. | Same, including recovery with `keyField`. |
 | Map prefix | `urlHash: { keepFirstHashPart: true }` | `keep1stHash: true` |
 | Browser history | `replace` by default, optional `historyMode: 'push'` inside `urlHash`. | `replaceState` only. |
 | Arrays in a link | Comma-separated by default. Custom separator or repeated parameters with `arraySeparator: false`. | URL-encoded JSON for multi-selects. |

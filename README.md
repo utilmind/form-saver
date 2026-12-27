@@ -13,7 +13,7 @@ Choose one package for each form. To test a local checkout, [build local archive
 | [form-saver-react](./react/README.md) · [npm](https://www.npmjs.com/package/form-saver-react) | `npm install form-saver-react@0.2.0` | React 18+ and Next.js, with controlled state or native form controls |
 | [form-saver-jquery](./jquery/README.md) · [npm](https://www.npmjs.com/package/form-saver-jquery) | `npm install form-saver-jquery@1.2.1` | HTML forms on sites using jQuery 1.7 through 3.x, including WordPress and PHP sites |
 
-Both packages support browser storage and URL hash synchronization. They use different storage formats. Give each independent form a unique `storageKey`. Keep sensitive values out of saved forms and shared URLs.
+Both packages support browser storage and URL hash synchronization. They use different storage formats. Give each storage-backed form a unique `storageKey`. For links without browser storage, use jQuery `noUseStorage: 1` or [React URL-only mode](./react/README.md#url-only-mode) (`storage: false, urlHash: true`, unreleased). Keep sensitive values out of saved forms and shared URLs.
 
 ## React example
 

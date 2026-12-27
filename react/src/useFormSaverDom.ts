@@ -41,6 +41,7 @@ import type {
 import {
     clearFormValuesFromUrlHash,
     getRegisteredUrlHashDefaultValues,
+    getUrlSaveResult,
     resolveFormRestoreSource,
     restoreUrlHashFromStorage as restoreStoredUrlHash,
     subscribeToUrlHashDefaultValues,
@@ -93,9 +94,9 @@ export const useFormSaverDom = <TRoot extends HTMLElement = HTMLElement>(
     options: UseFormSaverDomOptions
 ): UseFormSaverDomResult<TRoot> => {
     const {
-        storageKey,
-        storage = 'localStorage', // 'localStorage' or 'sessionStorage'
-        enabled = true,
+        storageKey = '',
+        storage = 'localStorage',
+        enabled: requestedEnabled = true,
         debounceMs = DEF_FORM_SAVER_DEBOUNCE_MS,
         saveEvent = DEF_FORM_SAVER_SAVE_EVENT,
         autosaveIntervalSeconds = DEF_FORM_SAVER_AUTOSAVE_INTERVAL_SECONDS,
@@ -114,6 +115,7 @@ export const useFormSaverDom = <TRoot extends HTMLElement = HTMLElement>(
     } = options
 
     const urlHashEnabled = urlHash === true || typeof urlHash === 'object'
+    const enabled = requestedEnabled && (storage !== false || urlHashEnabled)
     const restoreFromUrlHash =
         urlHash === true || (typeof urlHash === 'object' && urlHash.restore !== false)
     const urlHashHistoryMode =
@@ -159,7 +161,7 @@ export const useFormSaverDom = <TRoot extends HTMLElement = HTMLElement>(
     }, [])
 
     useBrowserLayoutEffect(() => {
-        if (!storageKey) {
+        if (storage === false || !storageKey) {
             return
         }
 
@@ -176,7 +178,7 @@ export const useFormSaverDom = <TRoot extends HTMLElement = HTMLElement>(
             saved: StoredFormSaverData<FormSaverValues> | null = null,
             preparedValues?: Partial<FormSaverValues>
         ): void => {
-            if (!urlHashEnabled) {
+            if (!urlHashEnabled || !root) {
                 return
             }
 
@@ -188,9 +190,10 @@ export const useFormSaverDom = <TRoot extends HTMLElement = HTMLElement>(
                 const valuesToSave =
                     preparedValues ??
                     prepareFormValuesForSave<FormSaverValues>(values, mapBeforeSaveRef.current)
-                const storedValues = mergeUnknownKeys
-                    ? (readStoredForm<FormSaverValues>(storageKey, { storage })?.values ?? {})
-                    : {}
+                const storedValues =
+                    storage !== false && mergeUnknownKeys
+                        ? (readStoredForm<FormSaverValues>(storageKey, { storage })?.values ?? {})
+                        : {}
 
                 hashValues = mergeFormValues<FormSaverValues>(
                     storedValues,
@@ -202,12 +205,16 @@ export const useFormSaverDom = <TRoot extends HTMLElement = HTMLElement>(
             writeFormValuesToUrlHash<FormSaverValues>(
                 hashValues,
                 urlHashHistoryMode,
-                getRegisteredUrlHashDefaultValues<FormSaverValues>(storageKey, storage),
+                storage === false
+                    ? collectDomFormDefaultValues(root, controlOptions)
+                    : getRegisteredUrlHashDefaultValues<FormSaverValues>(storageKey, storage),
                 keepFirstHashPart,
                 urlHashArraySeparator
             )
         },
         [
+            root,
+            controlOptions,
             mapBeforeSaveRef,
             mergeUnknownKeys,
             storage,
@@ -221,7 +228,7 @@ export const useFormSaverDom = <TRoot extends HTMLElement = HTMLElement>(
 
     const saveCurrentRoot = useCallback(
         (currentRoot: TRoot, saveToUrlHash = true): StoredFormSaverData<FormSaverValues> | null => {
-            if (!enabled || !storageKey) {
+            if (!enabled || (storage !== false && !storageKey)) {
                 return null
             }
 
@@ -231,36 +238,44 @@ export const useFormSaverDom = <TRoot extends HTMLElement = HTMLElement>(
                     values,
                     mapBeforeSaveRef.current
                 )
-                const storedBeforeSave = readStoredForm<FormSaverValues>(storageKey, { storage })
+                const storedBeforeSave =
+                    storage === false
+                        ? null
+                        : readStoredForm<FormSaverValues>(storageKey, { storage })
                 const shouldWriteStorage =
                     !storedBeforeSave ||
                     (mergeUnknownKeys
                         ? haveFormSaverValuesChanged(valuesToSave, storedBeforeSave.values)
                         : !areFormSaverValueMapsEqual(valuesToSave, storedBeforeSave.values))
-                const newlySaved = shouldWriteStorage
-                    ? writeStoredForm<FormSaverValues>(storageKey, valuesToSave, {
-                          storage,
-                          version,
-                          mergeUnknownKeys
-                      })
-                    : null
+                const newlySaved =
+                    storage !== false && shouldWriteStorage
+                        ? writeStoredForm<FormSaverValues>(storageKey, valuesToSave, {
+                              storage,
+                              version,
+                              mergeUnknownKeys
+                          })
+                        : null
                 const currentStored = newlySaved ?? storedBeforeSave
+                const previousHash = storage === false ? window.location.hash : undefined
 
                 if (saveToUrlHash) {
                     writeValuesToHash(values, newlySaved, valuesToSave)
                 }
 
-                if (currentStored) {
+                if (storage === false || currentStored) {
                     isDirtyRef.current = false
                     cancelFocusedAutosave()
                 }
 
-                if (newlySaved) {
-                    setLastSavedAt(newlySaved.meta.savedAt)
-                    onSaveRef.current?.(newlySaved.values, newlySaved.meta)
+                const saved =
+                    newlySaved ??
+                    getUrlSaveResult<FormSaverValues>(previousHash, valuesToSave, version)
+                if (saved) {
+                    setLastSavedAt(saved.meta.savedAt)
+                    onSaveRef.current?.(saved.values, saved.meta)
                 }
 
-                return currentStored
+                return saved ?? currentStored
             } catch (error) {
                 onErrorRef.current?.(error)
                 return null
@@ -283,35 +298,18 @@ export const useFormSaverDom = <TRoot extends HTMLElement = HTMLElement>(
 
     const restoreCurrentRoot = useCallback(
         (currentRoot: TRoot): StoredFormSaverData<FormSaverValues> | null => {
-            if (!enabled || !storageKey) {
+            if (!enabled || (storage !== false && !storageKey)) {
                 return null
             }
 
             try {
                 const initialValues = collectDomFormDefaultValues(currentRoot, controlOptions)
-                const restoreSource =
-                    urlHashEnabled && restoreFromUrlHash && typeof window !== 'undefined'
-                        ? resolveFormRestoreSource<FormSaverValues>(
-                              storageKey,
-                              window.location.hash,
-                              initialValues,
-                              {
-                                  storage,
-                                  keepFirstHashPart,
-                                  arraySeparator: urlHashArraySeparator
-                              }
-                          )
-                        : (() => {
-                              const stored = readStoredForm<FormSaverValues>(storageKey, {
-                                  storage
-                              })
-
-                              return {
-                                  source: stored ? ('storage' as const) : null,
-                                  values: stored?.values ?? null,
-                                  stored
-                              }
-                          })()
+                const restoreSource = resolveFormRestoreSource<FormSaverValues>(
+                    storageKey,
+                    restoreFromUrlHash && typeof window !== 'undefined' ? window.location.hash : '',
+                    initialValues,
+                    { storage, keepFirstHashPart, arraySeparator: urlHashArraySeparator }
+                )
                 const sourceValues = restoreSource.values
 
                 if (!sourceValues) {
@@ -345,7 +343,7 @@ export const useFormSaverDom = <TRoot extends HTMLElement = HTMLElement>(
                     meta
                 }
 
-                if (restoreSource.source === 'hash') {
+                if (restoreSource.source === 'hash' && storage !== false) {
                     const saved = writeStoredForm<FormSaverValues>(storageKey, completeValues, {
                         storage,
                         version,
@@ -360,7 +358,7 @@ export const useFormSaverDom = <TRoot extends HTMLElement = HTMLElement>(
                         setLastSavedAt(saved.meta.savedAt)
                         onSaveRef.current?.(saved.values, saved.meta)
                     }
-                } else {
+                } else if (storage !== false) {
                     writeValuesToHash(completeValues)
                 }
 
@@ -385,7 +383,6 @@ export const useFormSaverDom = <TRoot extends HTMLElement = HTMLElement>(
             storage,
             storageKey,
             urlHashArraySeparator,
-            urlHashEnabled,
             version,
             writeValuesToHash
         ]
@@ -413,6 +410,7 @@ export const useFormSaverDom = <TRoot extends HTMLElement = HTMLElement>(
             }
 
             timerRef.current = setTimeout(() => {
+                timerRef.current = null
                 saveCurrentRoot(currentRoot)
             }, debounceMs)
         },
@@ -437,6 +435,10 @@ export const useFormSaverDom = <TRoot extends HTMLElement = HTMLElement>(
     }, [controlOptions, root, saveCurrentRoot])
 
     const clearStoredValues = useCallback((): void => {
+        if (storage === false) {
+            return
+        }
+
         try {
             clearTimer(timerRef)
             cancelFocusedAutosave()
@@ -448,10 +450,21 @@ export const useFormSaverDom = <TRoot extends HTMLElement = HTMLElement>(
     }, [cancelFocusedAutosave, onErrorRef, storage, storageKey])
 
     const clearUrlHashValues = useCallback((): void => {
+        if (storage === false) {
+            if (!urlHashEnabled) {
+                return
+            }
+            clearTimer(timerRef)
+            cancelFocusedAutosave()
+            isDirtyRef.current = false
+        }
         clearFormValuesFromUrlHash(urlHashHistoryMode, keepFirstHashPart)
-    }, [keepFirstHashPart, urlHashHistoryMode])
+    }, [cancelFocusedAutosave, keepFirstHashPart, storage, urlHashEnabled, urlHashHistoryMode])
 
     const restoreUrlHashFromStorage = useCallback(() => {
+        if (storage === false) {
+            return null
+        }
         return restoreStoredUrlHash<FormSaverValues>(storageKey, {
             storage,
             historyMode: urlHashHistoryMode,
@@ -521,6 +534,7 @@ export const useFormSaverDom = <TRoot extends HTMLElement = HTMLElement>(
             root.removeEventListener('change', handleDomChange)
             clearTimer(timerRef)
             cancelFocusedAutosave()
+            isDirtyRef.current = false
         }
     }, [cancelFocusedAutosave, enabled, root, saveEvent, scheduleFocusedAutosave, scheduleSave])
 
@@ -540,10 +554,8 @@ export const useFormSaverDom = <TRoot extends HTMLElement = HTMLElement>(
 
                 clearTimer(timerRef)
                 cancelFocusedAutosave()
-                // Keep the current address bar unchanged while unloading. The browser may
-                // reload an earlier URL snapshot even after replaceState, producing a visible
-                // hash rollback before FormSaver restores the latest stored value.
-                return saveCurrentRoot(root, false)
+                // Only URL-only forms lack a stored fallback for the pending edit.
+                return saveCurrentRoot(root, storage === false)
             },
             ownsField: (_fieldName, activeElement) => root.contains(activeElement)
         })

@@ -72,32 +72,34 @@ export interface RestoreUrlHashFromStorageOptions<
     arraySeparator?: string | false
 }
 
-export interface UseFormSaverOptions<TValues extends FormSaverValuesConstraint<TValues>> {
-    storageKey: string
-    initialValues?: TValues
-    storage?: BrowserStorageName
-    enabled?: boolean
-    debounceMs?: number
-    saveEvent?: FormSaverSaveEvent
-    autosaveIntervalSeconds?: number
-    saveOnMount?: boolean
-    version?: string | number
-    mergeUnknownKeys?: boolean
-    restoreUnknownKeys?: boolean
-    urlHash?: boolean | FormSaverUrlHashOptions
-    mapBeforeSave?: (values: Partial<TValues>) => Partial<TValues>
-    mapAfterLoad?: (
-        values: Partial<TValues>,
-        meta: FormSaverMeta
-    ) => Partial<TValues> | null | undefined
-    onRestore?: (values: Partial<TValues>, meta: FormSaverMeta) => void
-    onSave?: (values: Partial<TValues>, meta: FormSaverMeta) => void
-    onError?: (error: unknown) => void
-}
+// Only storage-backed forms need a key. URL writes still require explicit opt-in.
+type FormSaverDestination =
+    | { storageKey: string; storage?: BrowserStorageName | false }
+    | { storageKey?: undefined; storage: false }
 
-export interface UseFormSaverDomOptions {
-    storageKey: string
-    storage?: BrowserStorageName
+export type UseFormSaverOptions<TValues extends FormSaverValuesConstraint<TValues>> =
+    FormSaverDestination & {
+        initialValues?: TValues
+        enabled?: boolean
+        debounceMs?: number
+        saveEvent?: FormSaverSaveEvent
+        autosaveIntervalSeconds?: number
+        saveOnMount?: boolean
+        version?: string | number
+        mergeUnknownKeys?: boolean
+        restoreUnknownKeys?: boolean
+        urlHash?: boolean | FormSaverUrlHashOptions
+        mapBeforeSave?: (values: Partial<TValues>) => Partial<TValues>
+        mapAfterLoad?: (
+            values: Partial<TValues>,
+            meta: FormSaverMeta
+        ) => Partial<TValues> | null | undefined
+        onRestore?: (values: Partial<TValues>, meta: FormSaverMeta) => void
+        onSave?: (values: Partial<TValues>, meta: FormSaverMeta) => void
+        onError?: (error: unknown) => void
+    }
+
+export type UseFormSaverDomOptions = FormSaverDestination & {
     enabled?: boolean
     debounceMs?: number
     saveEvent?: FormSaverSaveEvent

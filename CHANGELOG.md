@@ -2,6 +2,11 @@
 
 React and jQuery have independent version numbers. Each package lists its own release status.
 
+## form-saver-react — Unreleased
+
+- Added URL-only mode to `useFormSaver`, `useFormSaverDom` and `FormSaverScope`. Set `storage: false` and `urlHash: true` to skip browser storage, including reload markers. The storage key is optional in this mode.
+- TypeScript: `UseFormSaverOptions` and `UseFormSaverDomOptions` now use union types to require a key only for storage-backed forms. Consumers extending these interfaces should use a type intersection instead.
+
 ## form-saver-react 0.2.0 — 2026-12-27
 
 - Added an ESM package with TypeScript declarations, source maps and matching sources. React 18 or later is a peer dependency. Import `useFormSaver`, `useFormSaverDom` and `FormSaverScope` from `form-saver-react`.

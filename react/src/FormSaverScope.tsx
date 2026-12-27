@@ -104,7 +104,7 @@ export const FormSaverScope = <TElement extends ElementType = 'div'>(
         as: Component = 'div',
         asChild = false,
         children,
-        storageKey,
+        storageKey = '',
         storage,
         enabled,
         debounceMs,

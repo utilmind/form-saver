@@ -312,7 +312,7 @@ export type FormRestoreSource<TValues extends FormSaverValuesConstraint<TValues>
 }
 
 interface ResolveFormRestoreSourceOptions {
-    storage?: BrowserStorageName
+    storage?: BrowserStorageName | false
     restoreUnknownKeys?: boolean
     keepFirstHashPart?: boolean
     arraySeparator?: string | false
@@ -332,6 +332,11 @@ export const resolveFormRestoreSource = <TValues extends FormSaverValuesConstrai
         options.keepFirstHashPart,
         options.arraySeparator
     )
+    // A link-only form has no fallback, including session markers on reload.
+    if (storageName === false) {
+        return { source: hashValues ? 'hash' : null, values: hashValues, stored: null }
+    }
+
     const stored = readStoredForm<TValues>(storageKey, { storage: storageName })
 
     if (hashValues) {
@@ -470,6 +475,19 @@ const updateBrowserHash = (
     }
 
     return true
+}
+
+// Report a URL-only save only when the address actually changed.
+export const getUrlSaveResult = <TValues extends FormSaverValuesConstraint<TValues>>(
+    previousHash: string | undefined,
+    values: Partial<TValues>,
+    version?: string | number
+): StoredFormSaverData<TValues> | null => {
+    if (previousHash === undefined || previousHash === window.location.hash) {
+        return null
+    }
+
+    return { values, meta: { savedAt: Date.now(), version } }
 }
 
 export const writeFormValuesToUrlHash = <TValues extends FormSaverValuesConstraint<TValues>>(

@@ -44,6 +44,7 @@ import type {
 import {
     clearFormValuesFromUrlHash,
     getRegisteredUrlHashDefaultValues,
+    getUrlSaveResult,
     resolveFormRestoreSource,
     restoreUrlHashFromStorage as restoreStoredUrlHash,
     subscribeToUrlHashDefaultValues,
@@ -175,10 +176,10 @@ export const useFormSaver = <TValues extends FormSaverValuesConstraint<TValues>>
     options: UseFormSaverOptions<TValues>
 ): UseFormSaverResult<TValues> => {
     const {
-        storageKey,
+        storageKey = '',
         initialValues,
         storage = 'localStorage',
-        enabled = true,
+        enabled: requestedEnabled = true,
         debounceMs = DEF_FORM_SAVER_DEBOUNCE_MS,
         saveEvent = DEF_FORM_SAVER_SAVE_EVENT,
         autosaveIntervalSeconds = DEF_FORM_SAVER_AUTOSAVE_INTERVAL_SECONDS,
@@ -195,6 +196,7 @@ export const useFormSaver = <TValues extends FormSaverValuesConstraint<TValues>>
     } = options
 
     const urlHashEnabled = urlHash === true || typeof urlHash === 'object'
+    const enabled = requestedEnabled && (storage !== false || urlHashEnabled)
     const restoreFromUrlHash =
         urlHash === true || (typeof urlHash === 'object' && urlHash.restore !== false)
     const urlHashHistoryMode =
@@ -242,7 +244,7 @@ export const useFormSaver = <TValues extends FormSaverValuesConstraint<TValues>>
     }, [initialValues])
 
     useBrowserLayoutEffect(() => {
-        if (!storageKey) {
+        if (storage === false || !storageKey) {
             return
         }
 
@@ -254,7 +256,12 @@ export const useFormSaver = <TValues extends FormSaverValuesConstraint<TValues>>
     useEffect(() => {
         initialHashSyncPendingRef.current = !saveOnMount
         pendingSaveRef.current = saveOnMount
-    }, [saveOnMount, storage, storageKey, urlHashEnabled])
+        return () => {
+            clearSaveTimer()
+            cancelFocusedAutosave()
+            isDirtyRef.current = false
+        }
+    }, [cancelFocusedAutosave, clearSaveTimer, saveOnMount, storage, storageKey, urlHashEnabled])
 
     useEffect(() => {
         if (!enabled) {
@@ -263,31 +270,17 @@ export const useFormSaver = <TValues extends FormSaverValuesConstraint<TValues>>
         }
 
         try {
-            const restoreSource =
-                urlHashEnabled && restoreFromUrlHash && typeof window !== 'undefined'
-                    ? resolveFormRestoreSource<TValues>(
-                          storageKey,
-                          window.location.hash,
-                          buildResetValues<TValues>(
-                              initialValuesRef.current,
-                              registeredDefaultsRef.current
-                          ),
-                          {
-                              storage,
-                              restoreUnknownKeys,
-                              keepFirstHashPart,
-                              arraySeparator: urlHashArraySeparator
-                          }
-                      )
-                    : (() => {
-                          const stored = readStoredForm<TValues>(storageKey, { storage })
-
-                          return {
-                              source: stored ? ('storage' as const) : null,
-                              values: stored?.values ?? null,
-                              stored
-                          }
-                      })()
+            const restoreSource = resolveFormRestoreSource<TValues>(
+                storageKey,
+                restoreFromUrlHash && typeof window !== 'undefined' ? window.location.hash : '',
+                buildResetValues<TValues>(initialValuesRef.current, registeredDefaultsRef.current),
+                {
+                    storage,
+                    restoreUnknownKeys,
+                    keepFirstHashPart,
+                    arraySeparator: urlHashArraySeparator
+                }
+            )
             const sourceValues = restoreSource.values
 
             if (!sourceValues) {
@@ -323,7 +316,7 @@ export const useFormSaver = <TValues extends FormSaverValuesConstraint<TValues>>
 
             if (restoreSource.source === 'hash') {
                 initialHashSyncPendingRef.current = false
-                pendingSaveRef.current = true
+                pendingSaveRef.current = storage !== false || saveOnMount
             }
         } catch (error) {
             onErrorRef.current?.(error)
@@ -337,11 +330,11 @@ export const useFormSaver = <TValues extends FormSaverValuesConstraint<TValues>>
         onRestoreRef,
         restoreFromUrlHash,
         restoreUnknownKeys,
+        saveOnMount,
         keepFirstHashPart,
         urlHashArraySeparator,
         storage,
         storageKey,
-        urlHashEnabled,
         valuesRef,
         version
     ])
@@ -349,10 +342,10 @@ export const useFormSaver = <TValues extends FormSaverValuesConstraint<TValues>>
     const persistValues = useCallback(
         (
             nextValues: TValues,
-            saveToStorage: boolean,
+            saveRequested: boolean,
             saveToUrlHash: boolean
         ): StoredFormSaverData<TValues> | null => {
-            if (!enabled || !storageKey) {
+            if (!enabled || (storage !== false && !storageKey)) {
                 return null
             }
 
@@ -361,21 +354,25 @@ export const useFormSaver = <TValues extends FormSaverValuesConstraint<TValues>>
                     nextValues,
                     mapBeforeSaveRef.current
                 )
-                const storedBeforeSave = readStoredForm<TValues>(storageKey, { storage })
+                const storedBeforeSave =
+                    storage === false ? null : readStoredForm<TValues>(storageKey, { storage })
                 const shouldWriteStorage =
-                    saveToStorage &&
+                    saveRequested &&
                     (!storedBeforeSave ||
                         (mergeUnknownKeys
                             ? haveFormSaverValuesChanged(valuesToSave, storedBeforeSave.values)
                             : !areFormSaverValueMapsEqual(valuesToSave, storedBeforeSave.values)))
-                const newlySaved = shouldWriteStorage
-                    ? writeStoredForm<TValues>(storageKey, valuesToSave, {
-                          storage,
-                          version,
-                          mergeUnknownKeys
-                      })
-                    : null
+                const newlySaved =
+                    storage !== false && shouldWriteStorage
+                        ? writeStoredForm<TValues>(storageKey, valuesToSave, {
+                              storage,
+                              version,
+                              mergeUnknownKeys
+                          })
+                        : null
                 const currentStored = newlySaved ?? storedBeforeSave
+                const previousHash =
+                    storage === false && saveRequested ? window.location.hash : undefined
 
                 if (saveToUrlHash && urlHashEnabled) {
                     const storedValues = mergeUnknownKeys ? (currentStored?.values ?? {}) : {}
@@ -386,23 +383,30 @@ export const useFormSaver = <TValues extends FormSaverValuesConstraint<TValues>>
                     writeFormValuesToUrlHash<TValues>(
                         hashValues,
                         urlHashHistoryMode,
-                        getRegisteredUrlHashDefaultValues<TValues>(storageKey, storage),
+                        storage === false
+                            ? buildResetValues<TValues>(
+                                  initialValuesRef.current,
+                                  registeredDefaultsRef.current
+                              )
+                            : getRegisteredUrlHashDefaultValues<TValues>(storageKey, storage),
                         keepFirstHashPart,
                         urlHashArraySeparator
                     )
                 }
 
-                if (saveToStorage && currentStored) {
+                if (storage === false || (saveRequested && currentStored)) {
                     isDirtyRef.current = false
                     cancelFocusedAutosave()
                 }
 
-                if (newlySaved) {
-                    setLastSavedAt(newlySaved.meta.savedAt)
-                    onSaveRef.current?.(newlySaved.values, newlySaved.meta)
+                const saved =
+                    newlySaved ?? getUrlSaveResult<TValues>(previousHash, valuesToSave, version)
+                if (saved) {
+                    setLastSavedAt(saved.meta.savedAt)
+                    onSaveRef.current?.(saved.values, saved.meta)
                 }
 
-                return currentStored
+                return saved ?? currentStored
             } catch (error) {
                 onErrorRef.current?.(error)
                 return null
@@ -457,13 +461,6 @@ export const useFormSaver = <TValues extends FormSaverValuesConstraint<TValues>>
         pendingSaveRef.current = false
         scheduleSave()
     }, [enabled, hasRestored, persistValues, scheduleSave, values, valuesRef])
-
-    useEffect(
-        () => () => {
-            clearSaveTimer()
-        },
-        [clearSaveTimer]
-    )
 
     const commitValues = useCallback(
         (nextValues: TValues, saveAfterChange: boolean): boolean => {
@@ -536,6 +533,10 @@ export const useFormSaver = <TValues extends FormSaverValuesConstraint<TValues>>
     )
 
     const clearStoredValues = useCallback((): void => {
+        if (storage === false) {
+            return
+        }
+
         try {
             clearSaveTimer()
             cancelFocusedAutosave()
@@ -549,10 +550,29 @@ export const useFormSaver = <TValues extends FormSaverValuesConstraint<TValues>>
     }, [clearSaveTimer, cancelFocusedAutosave, onErrorRef, storage, storageKey])
 
     const clearUrlHashValues = useCallback((): void => {
+        if (storage === false) {
+            if (!urlHashEnabled) {
+                return
+            }
+            clearSaveTimer()
+            pendingSaveRef.current = false
+            cancelFocusedAutosave()
+            isDirtyRef.current = false
+        }
         clearFormValuesFromUrlHash(urlHashHistoryMode, keepFirstHashPart)
-    }, [keepFirstHashPart, urlHashHistoryMode])
+    }, [
+        cancelFocusedAutosave,
+        clearSaveTimer,
+        keepFirstHashPart,
+        storage,
+        urlHashEnabled,
+        urlHashHistoryMode
+    ])
 
     const restoreUrlHashFromStorage = useCallback(() => {
+        if (storage === false) {
+            return null
+        }
         return restoreStoredUrlHash<TValues>(storageKey, {
             storage,
             historyMode: urlHashHistoryMode,
@@ -587,10 +607,8 @@ export const useFormSaver = <TValues extends FormSaverValuesConstraint<TValues>>
                 clearSaveTimer()
                 cancelFocusedAutosave()
                 pendingSaveRef.current = false
-                // Persist the final focused value, but do not mutate the address bar during
-                // unload. Browsers may reload the pre-unload URL snapshot, which would cause a
-                // visible new-hash -> stale-hash -> restored-hash flicker.
-                return persistValues(valuesRef.current, true, false)
+                // Only URL-only forms lack a stored fallback for the pending edit.
+                return persistValues(valuesRef.current, true, storage === false)
             },
             ownsField: (fieldName) =>
                 Object.prototype.hasOwnProperty.call(valuesRef.current, fieldName) ||
