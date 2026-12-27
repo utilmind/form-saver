@@ -157,6 +157,79 @@ for (const file of [pkg.main, pkg.unpkg]) {
             assert.equal(window.localStorage.length, 0)
         })
 
+        test('preserves literal plus, dollar and percent signs in older links', (t) => {
+            const window = loadPlugin(t, source)
+            window.history.replaceState(null, '', '/#category=C++%20$5%20%26%20%252F')
+            const form = window.jQuery('#filters')
+            form.initFormSaver({ storageKey: 'filters', noUseStorage: 1 })
+            assert.equal(form.find('input').val(), 'C++ $5 & %2F')
+        })
+
+        test('still reads literal field names from old jQuery links', (t) => {
+            const window = loadPlugin(t, source)
+            window.history.replaceState(null, '', '/#map&parts&size=mm=10%2F20')
+            const form = window.jQuery('#filters')
+            const input = form.find('input').attr('name', 'parts&size=mm')
+            form.initFormSaver({ storageKey: 'filters', keep1stHash: true, noUseStorage: 1 })
+            assert.equal(input.val(), '10/20')
+        })
+
+        test('round-trips reserved characters in field names and values', (t) => {
+            const window = loadPlugin(t, source)
+            const form = window.jQuery('#filters')
+            const name = 'вид & type=50%'
+            const value = 'Київ / C++ & чай=50% #1, $5 🗺️'
+            const input = form.find('input').attr('name', name).val(value)
+            const options = { storageKey: 'filters', keep1stHash: true, noUseStorage: 1 }
+            window.saveForm(form, options)
+            assert.equal(
+                window.location.hash,
+                '#50.4501,30.5234,12z&' + encodeURIComponent(name) + '=' + encodeURIComponent(value)
+            )
+            input.val('')
+            form.initFormSaver(options)
+            assert.equal(input.val(), value)
+        })
+
+        test('restores JSON multi-selects with raw or encoded brackets in old links', (t) => {
+            const window = loadPlugin(t, source)
+            const form = window.jQuery('#filters')
+            const select = window.document.createElement('select')
+            select.multiple = true
+            select.name = 'tags[]'
+            form.append(select)
+            const tags = ['one,two', 'a"b', 'c\\d', 'C++ & Київ', '100%']
+            for (const tag of tags) {
+                select.add(new window.Option(tag, tag))
+            }
+
+            const encoded = encodeURIComponent(JSON.stringify(tags))
+            const options = { storageKey: 'filters', noUseStorage: 1 }
+            for (const key of ['tags[]', 'tags%5B%5D']) {
+                window.history.replaceState(null, '', '/#' + key + '=' + encoded)
+                select.selectedIndex = -1
+                window.loadForm(form, options)
+                assert.deepEqual(
+                    Array.from(select.selectedOptions, (option) => option.value),
+                    tags
+                )
+            }
+
+            assert.equal(window.saveForm(form, options), '#tags[]=' + encoded)
+            window.history.replaceState(null, '', '/#tags[]=%5B%5D')
+            window.loadForm(form, options)
+            assert.equal(select.selectedOptions.length, 0)
+        })
+
+        test('malformed percent escapes do not interrupt reload recovery', (t) => {
+            const window = loadPlugin(t, source)
+            window.sessionStorage.setItem('fs-unload-field', 'category')
+            window.history.replaceState(null, '', '/#category=100%&other=%E0%A4')
+            const form = window.jQuery('#filters')
+            form.initFormSaver({ storageKey: 'filters' })
+            assert.equal(form.find('input').val(), '100%')
+        })
+
         test('the plugin restores saved fields without utilmind commons', (t) => {
             const window = loadPlugin(t, source)
             window.history.replaceState(null, '', '/')

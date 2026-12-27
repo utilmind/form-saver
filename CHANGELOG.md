@@ -4,6 +4,8 @@ All notable changes to this project will be documented in this file.
 
 ## Unreleased
 
+- React now restores array parameters with equivalent encodings of field names, including raw brackets and spaces written as `%20`. Existing repeated parameters and compact lists remain supported.
+- jQuery now escapes reserved characters in field names, reads older literal names, preserves dollar signs and tolerates malformed percent escapes. JSON multi-select values with quotes and backslashes restore correctly, and an explicit empty array clears the selection.
 - With `keep1stHash: true`, jQuery now reserves an empty first segment (`#&category=cafes`) when the form writes before the map, matching React. Clearing the last filter removes the empty fragment or preserves the existing map position. The default hash format is unchanged.
 - jQuery now honors `keep1stHash` and its hash and storage flags even when `storageKey` is omitted, retaining the previous implicit storage key.
 - Added a standalone jQuery distribution with readable and minified ES5 browser scripts, CDN entry points, package checks and compressed size reports.

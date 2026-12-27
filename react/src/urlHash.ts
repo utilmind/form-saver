@@ -117,17 +117,21 @@ const decodeHashParamComponent = (value: string): string =>
 
 /** Read raw encoded values for one hash parameter. */
 const getRawHashParamValues = (hash: string, name: string, keepFirstHashPart = false): string[] => {
-    const encodedName = encodeHashParamComponent(name)
-    const valuePrefix = `${encodedName}=`
+    const body = getFormOwnedHashBody(hash, keepFirstHashPart)
 
-    return getFormOwnedHashBody(hash, keepFirstHashPart)
+    // Match URLSearchParams name decoding, but keep item separators encoded until splitting.
+    return body
+        .replace(/^\?/, '')
         .split('&')
         .flatMap((part) => {
-            if (part === encodedName) {
-                return ['']
+            const separator = part.indexOf('=')
+            const rawName = separator === -1 ? part : part.slice(0, separator)
+            const decodedName = /[+%]/.test(rawName) ? decodeHashParamComponent(rawName) : rawName
+            if (decodedName !== name) {
+                return []
             }
 
-            return part.startsWith(valuePrefix) ? [part.slice(valuePrefix.length)] : []
+            return [separator === -1 ? '' : part.slice(separator + 1)]
         })
 }
 

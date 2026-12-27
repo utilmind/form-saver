@@ -26,6 +26,8 @@ The map updates the first segment and preserves everything from the first `&` on
 
 Either library can write first. If FormSaver starts with an empty hash, it writes `#&category=cafes`. The map can then fill the empty first segment without losing the filter.
 
+For older links, keep the original form encoding. Both implementations read `%2B` as a literal plus and `%20` as a space. A raw `+` means a plus in jQuery and a space in React. jQuery multi-selects use JSON arrays. React reads compact lists and repeated parameters.
+
 See [how map-track-pos shares the hash](https://github.com/utilmind/map-track-pos#sharing-the-hash-with-formsaver) for the map side of the integration.
 
 ## React hook package

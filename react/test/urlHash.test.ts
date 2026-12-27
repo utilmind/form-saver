@@ -97,6 +97,34 @@ describe('URL hash form values', () => {
         expect(restoredValues?.tags).toEqual(['alpha', 'beta'])
     })
 
+    it('reads legacy repeated parameters, encoded commas and literal plus signs', () => {
+        const hash = '#map&searchQuery=C%2B%2B+%26+50%25&tags=one%2Ctwo&tags=a%2Fb&tags=%252F'
+        const values = readFormValuesFromUrlHash(hash, TEMPLATE, false, true)
+        expect(values?.searchQuery).toBe('C++ & 50%')
+        expect(values?.tags).toEqual(['one,two', 'a/b', '%2F'])
+    })
+
+    it('matches equivalent field encodings before splitting array values', () => {
+        const template = { 'tags[]': [], 'filter name': [] }
+        const hash = '#tags[]=a%2Cb,c&tags%5b%5d=d&filter%20name=one+two,three'
+        expect(readFormValuesFromUrlHash(hash, template)).toEqual({
+            'tags[]': ['a,b', 'c', 'd'],
+            'filter name': ['one two', 'three']
+        })
+    })
+
+    it('round-trips Unicode and reserved characters in text and array items', () => {
+        const text = 'Київ / C++ & чай=50% #1, $5 🗺️'
+        const tags = [text, 'one,two', 'a"b', '%2C', 'a|b']
+        for (const separator of [',', '|', false] as const) {
+            const values = { searchQuery: text, tags }
+            const hash = serializeFormValuesToUrlHash(values, TEMPLATE, separator)
+            expect(
+                readFormValuesFromUrlHash(hash, TEMPLATE, false, false, separator)
+            ).toMatchObject(values)
+        }
+    })
+
     it('omits empty values and checkbox states that match their defaults', () => {
         expect(
             serializeFormValuesToUrlHash<HashSettings>(

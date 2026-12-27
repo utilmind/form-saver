@@ -235,6 +235,8 @@ const form = useFormSaver<SettingsForm>({
 #query=precision+machining&enabled=1&mode=advanced&tags=lathe&tags=mill
 ```
 
+Older links with repeated parameters still work with the default settings. For example, `#tags=a%2Cb&tags=C%2B%2B` restores the two items `a,b` and `C++`. Both `+` and `%20` represent spaces. Use `%2B` for a literal plus. Array field names can use either `tags[]` or `tags%5B%5D` for the same key.
+
 Each array item is URL-encoded before the literal separator is inserted, so the separator can still occur inside an individual value. For example, with the default comma separator, `['lathe', 'mill, large']` becomes `tags=lathe,mill%2C+large` and restores to the original two values.
 
 Restore order is deterministic:

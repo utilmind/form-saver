@@ -115,6 +115,10 @@
             }
 
             // Match utilmind commons: only objects and arrays are valid stored data.
+            return parseJsonContainer(value)
+        },
+
+        parseJsonContainer = function(value) {
             try {
                 var parsed = JSON.parse(value);
                 if (parsed !== null && typeof parsed === 'object') {
@@ -122,6 +126,20 @@
                 }
             } catch (error) {
                 return undefined;
+            }
+        },
+
+        encodeHashName = function(name) {
+            // Keep existing names like tags[] readable unless the URL would alter or split them.
+            return /[&=%#"<>\x60]|[^\x21-\x7e]/.test(name) ? encodeURIComponent(name) : name
+        },
+
+        decodeHashComponent = function(value) {
+            // Old jQuery links use literal + and sometimes contain an unescaped percent sign.
+            try {
+                return decodeURIComponent(value.replace(/%(?![\da-f]{2})/gi, '%25'))
+            } catch (error) {
+                return value
             }
         },
 
@@ -230,7 +248,7 @@
 
                             // Don't check whether we need to update hash. Even if we don't, we have to RETURN full hash.
                             if (val || storeFalseVal) { // Remember, that 0 or '' can be valid values. But we don't want to save empty strings for all input fields.
-                                param += '&' + name + '=' + encodeURIComponent(val);
+                                param += '&' + encodeHashName(name) + '=' + encodeURIComponent(val);
                             }
 
                             if ($el.hasClass(saveDisabledStateClass)) {
@@ -239,7 +257,7 @@
                                     theStorage.setItem(storageKey + saveDisabledStatePrefix + name, val);
                                 }
                                 if (val) { // Don't check whether we need to update hash. Even if we don't, we have to RETURN full hash.
-                                    param += '&' + saveDisabledStatePrefix + name + '=' + val;
+                                    param += '&' + encodeHashName(saveDisabledStatePrefix + name) + '=' + val;
                                 }
                             }
                         });
@@ -343,15 +361,38 @@
                     : location.hash.slice(1), // remove 1st character #
                 storedData = (!noUseStorage && parseStoredData(theStorage.getItem(storageKey))) || {},
 
-                // escape special characters to use the string as-is in regular expression. Idea: https://stackoverflow.com/questions/3446170/escape-string-for-use-in-javascript-regex
-                escapeRegExp = function(str) {
-                    return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); // $& means the whole matched string
-                },
+                hashFields = [],
 
-                getHashComponent = function(componentName, /*var*/ m) {
-                    return (hashLine && (m = hashLine.match('(&|^)' + escapeRegExp(componentName) + '=([^&$]+)')))
-                        ? decodeURIComponent(m[2])
-                        : null; // important to return NULL if value just omitted. We make difference between empty strings and omitted values (represented by NULL), where maybe some default value should be used.
+                getHashComponent = function(componentName) {
+                    if (!hashLine) {
+                        return null
+                    }
+
+                    // Older links stored names literally, even when they contained & or =.
+                    if (/[&=]/.test(componentName)) {
+                        var marker = '&' + componentName + '=',
+                            line = '&' + hashLine,
+                            start = line.indexOf(marker)
+                        if (start !== -1) {
+                            var rawValue = line.slice(start + marker.length).split('&', 1)[0]
+                            if (rawValue) {
+                                return decodeHashComponent(rawValue)
+                            }
+                        }
+                    }
+
+                    // Preserve the first literal match before trying an encoded alias.
+                    var decodedMatch = null
+                    for (var i = 0; i < hashFields.length; ++i) {
+                        var field = hashFields[i]
+                        if (field.rawName === componentName) {
+                            return field.value
+                        }
+                        if (!field.prefix && decodedMatch === null && field.name === componentName) {
+                            decodedMatch = field.value
+                        }
+                    }
+                    return decodedMatch
                 },
 
                 loadStoredItem = function(name) {
@@ -383,8 +424,26 @@
                 };
 
 
-            if (keep1stHash && (-1 === hashLine.indexOf('&'))) {
-                hashLine = '';
+            if (keep1stHash && hashLine.indexOf('&') === -1) {
+                hashLine = ''
+            }
+
+            // Split before decoding so escaped ampersands and equals signs stay in the value.
+            if (hashLine) {
+                hashLine.split('&').forEach(function(part, index) {
+                    var separator = part.indexOf('=')
+                    if (separator <= 0 || separator === part.length - 1) {
+                        return
+                    }
+
+                    var rawName = part.slice(0, separator)
+                    hashFields.push({
+                        prefix: keep1stHash && index === 0,
+                        rawName: rawName,
+                        name: decodeHashComponent(rawName),
+                        value: decodeHashComponent(part.slice(separator + 1))
+                    })
+                })
             }
 
             // If we do use storage
@@ -406,26 +465,14 @@
                         // But let's check other values...
                         // If everything else are the same, then use storage. If something (anything) is different, use #hash.
 
-                        var isDifferent,
-                            storedValue,
-                            match,
-                            hashParamPattern = new RegExp(
-                                keep1stHash
-                                    ? '&([^\\s=]+)=([^&$]+)' // ATTN! \\s, since this is combined string! It's used as \s in expression.
-                                    : '(?:^|&)([^\\s=]+)=([^&$]+)',
-                                'g');
-
-                        // RegExp.exec() keeps the parameter name in a capture group even when
-                        // the first parameter starts at the beginning of the hash line.
-                        while ((match = hashParamPattern.exec(hashLine))) {
-                            storedValue = loadStoredItem(match[1]);
-                            if ((lastFocusedField !== match[1]) &&
-                                (decodeURIComponent(match[2]) !==
-                                    (null === storedValue ? null : String(storedValue)))) {
-                                isDifferent = 1;
-                                break;
+                        var isDifferent = hashFields.some(function(field) {
+                            if (field.prefix || field.name === lastFocusedField) {
+                                return false
                             }
-                        }
+
+                            var storedValue = loadStoredItem(field.name)
+                            return storedValue === null || field.value !== String(storedValue)
+                        })
 
                         if (!isDifferent) {
                             hashLine = ''; // use storage instead.
@@ -501,17 +548,15 @@
                                 }
 
                             }else {
-                                if (el.multiple && '[' === storedVal[0]) { // only if string representation of JSON array. TODO: support arrays! Not strings!
-                                    try {
-                                        storedVal = JSON.parse(storedVal);
-                                        if (storedVal.length) {
-                                            $el.find('option:selected').prop('selected', 0); // clear current selection (if exists occasionally)
-                                            $.each(storedVal, function(k, v) {
-                                                $el.find('option[value="' + v + '"]').prop('selected', 1);
-                                            });
-                                            isSomethingLoaded = 1;
+                                if (el.multiple && typeof storedVal === 'string' && '[' === storedVal[0]) {
+                                    // Assign values directly: quotes and backslashes are data, not selector syntax.
+                                    var selectedValues = parseJsonContainer(storedVal)
+                                    if (Array.isArray(selectedValues)) {
+                                        if (selectedValues.length || $el.find('option:selected').length) {
+                                            $el.val(selectedValues)
+                                            isSomethingLoaded = 1
                                         }
-                                    }catch(err){}
+                                    }
                                 }else {
                                     prevVal = $el.val();
                                     if (prevVal !== storedVal) {

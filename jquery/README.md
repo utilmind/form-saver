@@ -123,6 +123,18 @@ Main entry point. All options are optional:
       reset: false
     }
 
+## URL encoding and older links
+
+The plugin encodes values with `encodeURIComponent`. Spaces become `%20` and literal plus signs become `%2B`. A raw `+` in an older jQuery link still means a plus. The plugin also reads literal dollar signs and tolerates stray percent signs.
+
+A multi-select named `tags[]` with values `a,b` and `C++` uses one URL-encoded JSON array:
+
+```text
+#tags[]=%5B%22a%2Cb%22%2C%22C%2B%2B%22%5D
+```
+
+Both `tags[]` and `tags%5B%5D` are accepted. An explicit `%5B%5D` (empty array) clears the selection. The plugin keeps ordinary field names readable and escapes delimiters such as `&` and `=` in new field names.
+
 ## Sharing the hash with map-track-pos
 
 To share the URL with [map-track-pos](https://github.com/utilmind/map-track-pos), enable `keep1stHash` on the filter form:
