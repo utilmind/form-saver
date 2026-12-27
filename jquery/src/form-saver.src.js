@@ -144,11 +144,11 @@
         },
 
         normalizeHashOptions = function(options) {
-            return !options || options.storageKey || !options.keep1stHash
+            return !options || options.storageKey || !(options.keep1stHash || options.noUseHash || options.noUseStorage)
                 ? options
                 : {
                     // Web Storage previously coerced keyless options to a string. Keep that key
-                    // and honor the hash flags without enabling unrelated options like storePasswords.
+                    // and honor the URL and storage flags without enabling storePasswords.
                     storageKey: String(options),
                     keep1stHash: options.keep1stHash,
                     noUseHash: options.noUseHash,
@@ -195,7 +195,7 @@
         },
 
         noWait, // write to storage immediately without waiting for the usual debounce timer (e.g. in 'beforeunload' event)
-        saveTimer,
+        saveTimerKey = 'formSaverTimer',
 
         // each input and select fields with ID being saved into localStorage.
         // storageKey can be object with set of options with the same properties as regular argument names.
@@ -227,14 +227,7 @@
                     if (noUseStorage || !$form.data(STR_STATUS_IS_LOADING)) { // not about to write OR not Loading right now...
                         var hash,
                             param = '',
-                            // Load existing JSON object from storage to preserve keys from other forms/pages
-                            //   - The main idea is to not to overwrite other forms' data stored under the same storageKey.
-                            //     Because the same forms may have different sets of fields in different states.
-                            store;
-
-                        if (!noUseStorage || !(store = parseStoredData(theStorage.getItem(storageKey)))) {
                             store = {};
-                        }
 
                         // We selecting only fields with `name` attribute.
                         $form.find(getServeControls(storePasswords))
@@ -344,16 +337,18 @@
                 return doSave(); // returns #hashline
             }
 
-            // if page is about to be closed or refreshed -- save it ASAP w/o any awaiting.
-            clearTimeout(saveTimer);
+            // A change in another form must not cancel this form's pending save.
+            clearTimeout($form.data(saveTimerKey));
             if (noWait) {
+                $form.removeData(saveTimerKey);
                 doSave(); // save immediately without waiting for the debounce timer, because 'beforeunload' event is triggered.
             }else {
-                saveTimer = setTimeout(function() {
+                $form.data(saveTimerKey, setTimeout(function() {
+                    $form.removeData(saveTimerKey);
                     try {
                         doSave();
                     }catch(err){};
-                }, 99);
+                }, 99));
             }
         },
 

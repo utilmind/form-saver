@@ -6,8 +6,7 @@
 
 ## Features
 
--   Automatically saves form fields to `localStorage` (or
-    `sessionStorage`) as the user types.
+-   Saves on `change` with a separate 99 ms delay for each form. A pending edit is saved immediately on `beforeunload`.
 -   Restores form content on page load, including:
     -   text inputs, textareas, selects (including `<select multiple>`)
     -   checkboxes and radio groups, with smart handling of default
@@ -98,7 +97,7 @@ The notification uses [AlertifyJS](https://alertifyjs.com/) when available. Form
 
 ### `$(form).initFormSaver(options)`
 
-Main entry point. All options are optional:
+All options are optional. This example sets an explicit storage key:
 
     {
       storageKey: "form",
@@ -111,6 +110,10 @@ Main entry point. All options are optional:
       load: true,
       reset: false
     }
+
+Use a unique `storageKey` for each independent draft. When omitted, the plugin keeps the historical key `[object Object]` for options objects. The flags `noUseHash`, `noUseStorage` and `keep1stHash` work with or without an explicit key. Changing from local to session storage leaves existing local drafts untouched.
+
+Each form schedules its own save. If several forms share a page, enable URL synchronization on only one of them to avoid overwriting each other's hash parameters.
 
 ## Restore order
 
@@ -148,8 +151,6 @@ For example, changing the `category` field from `cafes` to `parks` changes
 Moving the map preserves the filters.
 
 The map and the form can initialize in either order. If the form writes first, `#&category=cafes` reserves the empty segment for the map. Clearing the last filter keeps the map position, or removes the hash entirely if the map has no position yet.
-
-Use a unique `storageKey` for each independent form. If you already use `keep1stHash` without a key, the plugin keeps the previously used storage key. Keyless forms can share that key.
 
 By default, `keep1stHash` is off and FormSaver writes `#category=cafes` as before. When you enable it, any existing first segment belongs to the application, even if it looks like a field assignment.
 

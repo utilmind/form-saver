@@ -13,7 +13,8 @@ React and jQuery have independent version numbers. Each package lists its own re
 
 - Packaged the readable `form-saver.src.js` and minified `form-saver.js` at the archive root. Both are ES5 browser scripts. Load either after jQuery 1.7 through 3.x. The plugin now works without a global `parseJSON` helper.
 - Reserved an empty first segment such as `#&category=cafes` when `keep1stHash` is enabled and the form writes before the map. Clearing the last filter preserves an existing map position or removes the empty hash. The default hash format is unchanged.
-- Honored hash and storage options even when `storageKey` is omitted. Existing implicit storage keys still work.
+- Fixed `noUseHash` and `noUseStorage` when both `storageKey` and `keep1stHash` are omitted. The implicit storage key is unchanged. Session-only and hash-only forms leave old local drafts untouched.
+- Gave each jQuery form its own 99 ms save timer so edits in one form no longer cancel pending saves in another.
 - Escaped reserved characters in field names while retaining support for older literal names. Dollar signs, malformed percent escapes, and JSON multi-select values with quotes or backslashes now restore correctly. An explicit empty array clears the selection.
 - Scoped focused-field recovery to the storage key, area and save timestamp. When navigation timing is available, a reload can recover the latest edit while a new shared link retains priority. Recovery rebuilds the hash with `keyField` and keeps session-only restores out of local storage.
 

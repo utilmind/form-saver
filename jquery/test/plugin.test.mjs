@@ -162,6 +162,86 @@ for (const file of [pkg.main, pkg.unpkg]) {
             assert.equal(window.localStorage.length, 0)
         })
 
+        test('ignores the URL and keeps the implicit storage key without a map', async (t) => {
+            const window = loadPlugin(t, source)
+            const form = window.jQuery('#filters')
+            const key = '[object Object]'
+            const url = window.location.href
+            window.localStorage.setItem(key, JSON.stringify({ category: 'saved' }))
+            form.initFormSaver({ noUseHash: 1 })
+            assert.equal(form.find('input').val(), 'saved')
+            form.find('input').val('edited').trigger('change')
+            await new Promise((resolve) => window.setTimeout(resolve, 150))
+            assert.equal(window.location.href, url)
+            assert.equal(JSON.parse(window.localStorage.getItem(key)).category, 'edited')
+        })
+
+        test('keeps keyless hash-only edits out of storage without a map', (t) => {
+            const window = loadPlugin(t, source)
+            window.history.replaceState(null, '', '/')
+            const form = window.jQuery('#filters')
+            window.localStorage.setItem('[object Object]', '{"category":"old"}')
+            const reads = t.mock.method(window.Storage.prototype, 'getItem')
+            form.initFormSaver({ noUseStorage: 1 })
+            assert.equal(form.find('input').val(), '')
+            form.find('input').val('parks').trigger('change')
+            assert.equal(window.location.hash, '#category=parks')
+            window.dispatchEvent(new window.Event('beforeunload'))
+            assert.equal(reads.mock.callCount(), 0)
+            assert.equal(window.localStorage.getItem('[object Object]'), '{"category":"old"}')
+            assert.equal(window.sessionStorage.length, 0)
+        })
+
+        test('uses only session storage for keyless session drafts without a map', (t) => {
+            const window = loadPlugin(t, source)
+            window.history.replaceState(null, '', '/')
+            const key = '[object Object]'
+            window.sessionStorage.setItem(key, JSON.stringify({ category: 'saved' }))
+            const form = window.jQuery('#filters')
+            form.initFormSaver({ noUseStorage: -1 })
+            assert.equal(form.find('input').val(), 'saved')
+            assert.equal(window.location.hash, '#category=saved')
+            form.find('input').val('edited')
+            window.dispatchEvent(new window.Event('beforeunload'))
+            assert.equal(JSON.parse(window.sessionStorage.getItem(key)).category, 'edited')
+            assert.equal(window.localStorage.length, 0)
+            assert.equal(window.location.hash, '#category=saved')
+        })
+
+        test('debounces rapid edits independently for each form', async (t) => {
+            const window = loadPlugin(t, source)
+            const $ = window.jQuery
+            const first = $('#filters').initFormSaver({ storageKey: 'first', noUseHash: 1 })
+            const second = $('<form><input name="category"></form>').appendTo('body')
+            second.initFormSaver({ storageKey: 'second', noUseHash: 1 })
+            const writes = t.mock.method(window.Storage.prototype, 'setItem')
+            first.find('input').val('cafes').trigger('change')
+            second.find('input').val('shops').trigger('change')
+            first.find('input').val('parks').trigger('change')
+            await new Promise((resolve) => window.setTimeout(resolve, 150))
+            assert.equal(writes.mock.callCount(), 2)
+            assert.equal(JSON.parse(window.localStorage.getItem('first')).category, 'parks')
+            assert.equal(JSON.parse(window.localStorage.getItem('second')).category, 'shops')
+        })
+
+        test('flushes both pending drafts once on unload without a delayed URL write', async (t) => {
+            const window = loadPlugin(t, source)
+            const $ = window.jQuery
+            const url = window.location.href
+            const first = $('#filters').initFormSaver({ storageKey: 'first' })
+            const second = $('<form><input name="category"></form>').appendTo('body')
+            second.initFormSaver({ storageKey: 'second', noUseStorage: -1 })
+            const writes = t.mock.method(window.Storage.prototype, 'setItem')
+            first.find('input').val('shops').trigger('change')
+            second.find('input').val('parks').trigger('change')
+            window.dispatchEvent(new window.Event('beforeunload'))
+            assert.equal(JSON.parse(window.localStorage.getItem('first')).category, 'shops')
+            assert.equal(JSON.parse(window.sessionStorage.getItem('second')).category, 'parks')
+            await new Promise((resolve) => window.setTimeout(resolve, 150))
+            assert.equal(writes.mock.callCount(), 2)
+            assert.equal(window.location.href, url)
+        })
+
         test('preserves literal plus, dollar and percent signs in older links', (t) => {
             const window = loadPlugin(t, source)
             window.history.replaceState(null, '', '/#category=C++%20$5%20%26%20%252F')

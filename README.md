@@ -53,7 +53,7 @@ Serve `form-saver.js` from the installed package as a classic script after jQuer
 </script>
 ```
 
-See the [jQuery installation guide](./jquery/README.md#installation) for script paths and CDN examples.
+Each form has its own save timer. Use separate storage keys for independent drafts and enable URL synchronization on at most one form per page. See the [jQuery installation guide](./jquery/README.md#installation) for script paths and CDN examples.
 
 ## Restoring a form
 
