@@ -110,7 +110,7 @@
         ssStorage = window.sStorage || sessionStorage,
 
         parseStoredData = function(value) {
-            if (typeof window.parseJSON === 'function') {
+            if ('function' === typeof window.parseJSON) {
                 return window.parseJSON(value);
             }
 
@@ -121,12 +121,11 @@
         parseJsonContainer = function(value) {
             try {
                 var parsed = JSON.parse(value);
-                if (parsed !== null && typeof parsed === 'object') {
+                if (null !== parsed && 'object' === typeof parsed) {
                     return parsed;
                 }
-            } catch (error) {
-                return undefined;
-            }
+            } catch (err) {}
+            return undefined;
         },
 
         encodeHashName = function(name) {
@@ -137,10 +136,9 @@
         decodeHashComponent = function(value) {
             // Old jQuery links use literal + and sometimes contain an unescaped percent sign.
             try {
-                return decodeURIComponent(value.replace(/%(?![\da-f]{2})/gi, '%25'));
-            } catch (error) {
-                return value;
-            }
+                value = decodeURIComponent(value.replace(/%(?![\da-f]{2})/gi, '%25'));
+            } catch (err) {}
+            return value;
         },
 
         normalizeHashOptions = function(options) {
@@ -171,7 +169,7 @@
                 if (legacyField) {
                     ssStorage.removeItem(fieldUnloadFocus);
                 }
-            } catch (error) {
+            } catch (err) {
                 // A blocked session store must not prevent restoring the URL or local storage.
                 return null;
             }
@@ -182,7 +180,7 @@
             // Following a shared link is not a reload, even if only one field differs.
             var performance = window.performance,
                 navigation = performance && performance.getEntriesByType && performance.getEntriesByType('navigation')[0];
-            if (navigation && navigation.type !== 'reload') {
+            if (navigation && 'reload' !== navigation.type) {
                 return null;
             }
 
@@ -433,7 +431,7 @@
                         if (field.rawName === componentName) {
                             return field.value;
                         }
-                        if (!field.prefix && decodedMatch === null && field.name === componentName) {
+                        if (!field.prefix && null === decodedMatch && field.name === componentName) {
                             decodedMatch = field.value;
                         }
                     }
@@ -469,7 +467,7 @@
                 };
 
 
-            if (keep1stHash && hashLine.indexOf('&') === -1) {
+            if (keep1stHash && -1 === hashLine.indexOf('&')) {
                 hashLine = '';
             }
 
@@ -483,7 +481,7 @@
 
                     var rawName = part.slice(0, separator);
                     hashFields.push({
-                        prefix: keep1stHash && index === 0,
+                        prefix: keep1stHash && 0 === index,
                         rawName: rawName,
                         name: decodeHashComponent(rawName),
                         value: decodeHashComponent(part.slice(separator + 1))
@@ -516,7 +514,7 @@
                             }
 
                             var storedValue = loadStoredItem(field.name);
-                            return storedValue === null || field.value !== String(storedValue);
+                            return null === storedValue || field.value !== String(storedValue);
                         });
 
                         if (!isDifferent) {
