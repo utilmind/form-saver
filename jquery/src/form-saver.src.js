@@ -914,6 +914,10 @@
                     // Keep the address bar stable during unload unless the URL is the only store.
                     noWait = 1;
                     try {
+                        // Flush the latest value to storage, but do not rewrite the address bar while unloading.
+                        // Browsers may reload the URL snapshot captured before the `beforeunload`, which otherwise produces
+                        // a visible new-hash -> stale-hash -> restored-hash flicker on F5.
+                        // Hash-only mode has no storage fallback, so it must keep its original behavior.
                         saveForm($form, (0 < options.noUseStorage) || options.noUseHash
                             ? options
                             : $.extend({}, options, {noUseHash: 1}));
