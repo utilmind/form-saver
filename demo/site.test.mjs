@@ -21,6 +21,10 @@ for (const path of ['/', '/jquery/', '/react/', '/react/about/']) {
         t.after(() => window.close())
         const document = window.document
         assert.equal(document.querySelectorAll('.mast').length, 1)
+        const repo = document.querySelector('.mast .repo')
+        assert.equal(repo.href, 'https://github.com/utilmind/form-saver')
+        assert.equal(repo.textContent.trim(), 'GitHub')
+        assert.ok(repo.querySelector('svg[aria-hidden="true"] path'))
         for (const element of document.querySelectorAll('[src], [href]')) {
             const url = new URL(element.src || element.href)
             if (url.origin === base) {

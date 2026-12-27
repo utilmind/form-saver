@@ -64,12 +64,12 @@ textarea:focus-visible {
     font-weight: 760;
 }
 .mast .repo {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
     border: 1px solid var(--line);
     border-radius: 9px;
     padding: 0.48rem 0.85rem;
-}
-.repo span {
-    margin-left: 0.3em;
 }
 .home {
     background: linear-gradient(180deg, white, #f5f8ff 72%, #f9fbff);
@@ -381,8 +381,9 @@ input {
         padding: 0;
         border: 0;
     }
-    .repo span {
-        display: none;
+    .repo svg {
+        width: 1.2em;
+        height: 1.2em;
     }
     .intro,
     .tiles {

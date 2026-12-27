@@ -1,0 +1,40 @@
+# Inactive until moved to .github/workflows/ci.yml.
+name: FormSaver CI
+
+on:
+    push:
+        branches: [master]
+    pull_request:
+    workflow_dispatch:
+
+permissions:
+    contents: read
+
+concurrency:
+    group: ${{ github.workflow }}-${{ github.ref }}
+    cancel-in-progress: true
+
+jobs:
+    check:
+        name: React, jQuery and demo
+        runs-on: ubuntu-latest
+        timeout-minutes: 10
+        steps:
+            - uses: actions/checkout@v6
+              with:
+                  persist-credentials: false
+
+            - uses: actions/setup-node@v6
+              with:
+                  node-version: 24
+                  cache: npm
+                  cache-dependency-path: package-lock.json
+
+            - name: Install workspaces
+              run: npm ci
+
+            - name: Check formatting, lint, types and both libraries
+              run: npm run check
+
+            - name: Build and test the public demo
+              run: npm run site:build
