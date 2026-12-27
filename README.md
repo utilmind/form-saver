@@ -110,7 +110,7 @@ npm run check
 
 Use npm throughout this checkout. The workspaces share one `package-lock.json`. If you ran `pnpm install` here by mistake, run `npm ci` from the root to restore the workspace dependencies.
 
-Each library has its own version and package metadata. All packages remain private during release preparation.
+Each library has its own version and package metadata. All workspace manifests stay private. Only the release scripts prepare public package manifests.
 
 | Directory | Package | Purpose |
 | --- | --- | --- |
@@ -125,15 +125,24 @@ npm run build:react
 npm run test:package
 ```
 
-Use `npm run build` to rebuild both libraries. For the jQuery browser files and local npm archive, run:
+Use `npm run build` to rebuild both libraries. For the jQuery browser files and compressed sizes, run:
 
 ```bash
 npm run build:jquery
 npm run size
-npm run pack:release
 ```
 
-The release command tests both browser files, packs `jquery/dist/` into `_packs/` and checks the archive contents. It does not publish to npm.
+### Local npm archives
+
+Run one of these commands from the repository root. Each command tests the selected library, builds it and checks the archive in `_packs/`. None publishes to npm.
+
+| Command | Contents |
+| --- | --- |
+| `npm run pack:react` | ESM, declarations, source maps and matching TypeScript sources |
+| `npm run pack:jquery` | Readable and minified ES5 scripts at the package root |
+| `npm run pack:all` | Both independent archives |
+
+`npm run pack:release` remains a jQuery-only alias. On Windows, `react/_build-and-pack.bat` runs `npm run pack:react`. Running `npm pack` directly in a workspace uses its private development manifest.
 
 ## Public demo
 

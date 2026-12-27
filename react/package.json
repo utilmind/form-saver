@@ -1,7 +1,7 @@
 {
     "name": "form-saver-react",
     "version": "0.1.3",
-    "description": "React and TypeScript form state persistence helper for localStorage and sessionStorage.",
+    "description": "React hooks and TypeScript helpers for saving and restoring forms in localStorage, sessionStorage and the URL hash.",
     "private": true,
     "type": "module",
     "sideEffects": false,
@@ -15,6 +15,7 @@
     },
     "files": [
         "dist",
+        "src",
         "README.md",
         "LICENSE.txt"
     ],
@@ -30,7 +31,8 @@
         "demo:preview": "npm --prefix .. run demo:preview",
         "test": "node ./scripts/run-vitest.mjs",
         "test:run": "node ./scripts/run-vitest.mjs run",
-        "test:package": "node --test scripts/package.test.mjs scripts/storage.test.mjs"
+        "test:package": "node --test scripts/package.test.mjs scripts/storage.test.mjs",
+        "pack:release": "npm run test:run && npm run build && npm run test:package && node scripts/pack.mjs"
     },
     "peerDependencies": {
         "react": ">=18.0.0"
@@ -53,5 +55,23 @@
         "type": "git",
         "url": "git+https://github.com/utilmind/form-saver.git",
         "directory": "react"
-    }
+    },
+    "homepage": "https://form-saver.utilmind.com/react/",
+    "author": {
+        "name": "Oleksii Kuznietsov",
+        "url": "https://github.com/utilmind"
+    },
+    "bugs": {
+        "url": "https://github.com/utilmind/form-saver/issues"
+    },
+    "keywords": [
+        "react",
+        "react-hooks",
+        "typescript",
+        "forms",
+        "autosave",
+        "localstorage",
+        "sessionstorage",
+        "url-hash"
+    ]
 }

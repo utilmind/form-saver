@@ -63,7 +63,7 @@ From a source checkout, use `jquery/src/form-saver.src.js` directly or run `npm 
 
 ### Local npm package
 
-Run `npm run pack:release` at the repository root. In a separate application, install the generated archive using its local path.
+Run `npm run pack:jquery` at the repository root. The original `npm run pack:release` command also works. In a separate application, install the generated archive using its local path.
 
 ```bash
 npm install ../form-saver/_packs/form-saver-jquery-1.2.0.tgz

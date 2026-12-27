@@ -4,6 +4,7 @@ All notable changes to this project will be documented in this file.
 
 ## Unreleased
 
+- Added local `pack:react`, `pack:jquery` and `pack:all` commands with archive and entry point checks. React archives include TypeScript sources for JavaScript and declaration maps. Both packages link to their respective demos.
 - Published the [FormSaver demo](https://form-saver.utilmind.com/) with a local draft, a three-mode jQuery playground and the React demo under `/react/`.
 - Both implementations distinguish a reload from a new shared link when navigation timing is available. React recovers focused edits even when a partial hash omits DOM defaults.
 - jQuery scopes focused-field recovery to the storage key, area and save timestamp, rebuilds the URL after recovery with `keyField` and keeps session-only restores out of local storage.

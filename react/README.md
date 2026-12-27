@@ -38,7 +38,7 @@ npm run build
 npm run test:package
 ```
 
-The package can be tested locally through `npm pack` or a `file:` dependency before it is published to an npm registry.
+The package can be tested locally through `npm run pack:react` from the repository root or a `file:` dependency.
 
 ### Native Node.js ESM compatibility
 
@@ -57,16 +57,13 @@ The demo app intentionally imports the hook package from `src/` through a Vite a
 For a separate React or Next.js project, the closest workflow to a future npm install is:
 
 ```bash
-cd react
-npm run build
-npm run test:package
-npm pack
+npm run pack:react
 ```
 
-Then install the generated tarball in the application:
+This root command tests the library and prepares a separate release manifest. The archive includes TypeScript sources alongside the compiled output for debugging with source maps. Install it in the application using its local path:
 
 ```bash
-npm install ../path/to/form-saver-react-0.1.3.tgz
+npm install ../form-saver/_packs/form-saver-react-0.1.3.tgz
 ```
 
 After that, import from the package name:
