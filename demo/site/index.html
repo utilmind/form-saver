@@ -2,9 +2,24 @@
 <html lang="en">
 <head>
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <script>
+        // Keep local previews and third-party copies out of the demo's analytics.
+        if (location.hostname === 'form-saver.utilmind.com') {
+            window.dataLayer = window.dataLayer || []
+            window.gtag = function () {
+                window.dataLayer.push(arguments)
+            }
+            window.gtag('js', new Date())
+
+            const tag = document.createElement('script')
+            tag.async = true
+            tag.src = 'https://www.googletagmanager.com/gtm.js?id=GTM-TVLWL7Z3'
+            document.head.append(tag)
+        }
+    </script>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>FormSaver · Form persistence for React and jQuery</title>
-    <meta name="description" content="Try FormSaver in your browser. Save drafts and filter settings in localStorage, sessionStorage or the URL with React and jQuery.">
+    <meta name="description" content="Try FormSaver in your browser. Save drafts and filter settings in localStorage, sessionStorage or the URL with React and jQuery." />
     <script defer src="/assets/jquery.min.js"></script>
     <script defer src="/assets/form-saver.js"></script>
     <script defer src="/assets/draft.js"></script>
