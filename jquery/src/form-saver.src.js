@@ -3,7 +3,7 @@
  * (c) 2008-2026 https://github.com/utilmind/form-saver/
  */
 
-/* TODO: (investigation needed) Possible bug (not sure but possible, research needed) is the forward slashes in values. TODO: test values with '/'.
+/*
     ------------------------------------
     Usage example:
         $myForm.on('restore', (e, storedDataTimestamp) => { // hook 'restore' before it will be triggered (immediately in the initFormSaver()).
