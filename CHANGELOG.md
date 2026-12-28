@@ -4,6 +4,7 @@ React and jQuery have independent version numbers. Each package lists its own re
 
 ## form-saver-jquery — Unreleased
 
+- Fixed `keyField` in URL-only mode with and without a storage key. A named field is checked regardless of form order. `true` checks the first eligible field.
 - **Breaking URL change.** Adopted React form encoding for names and values. Spaces use `+` and literal plus signs use `%2B`. Regenerate old JSON-array links. Multi-selects and same-name checkbox groups use compact lists, with `arraySeparator: false` for repeated parameters. Multi-select storage remains JSON. Checkbox groups now store their selected values as a JSON string.
 - Preserved the opaque map segment on read, including prefixes that look like field names. Recognized links clear omitted text and lists when there is no stored fallback.
 - Added optional `saveEvent: 'input'` and per-form `debounceMs`. The default remains `'change'` with a 99 ms delay for storage and immediate URL-only changes. Set `debounceMs: 0` to save synchronously.

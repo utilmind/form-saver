@@ -154,7 +154,7 @@ Leaving the field cancels the timer. Ordinary saves follow the configured `saveE
 ## Restore order
 
 - By default, a value in the hash takes priority for that field. Missing fields can still come from storage.
-- Set `keyField` to a field name to choose one source for the form. If the link includes a nonempty value for that field, use the hash alone. Otherwise use storage.
+- Set `keyField` to a field name to choose one source for the form. If the link includes a nonempty value for that field, use the hash alone. Otherwise use storage. In URL-only mode (`noUseStorage: 1`), an incomplete link leaves the form unchanged, with or without a `storageKey`. Set `keyField: true` to check the first eligible field.
 - `noUseHash: 1` disables URL synchronization. `noUseStorage: -1` uses session storage and `noUseStorage: 1` enables hash-only mode.
 
 When a focused control is saved during `beforeunload`, a session marker identifies its field, storage area, key and save timestamp. On reload, if the hash is stale only for that field, the plugin restores the matching saved data and rebuilds the hash. A new navigation takes the usual link priority. Browsers without navigation timing use the field comparison alone. Hash-only mode has no stored copy for reload recovery.

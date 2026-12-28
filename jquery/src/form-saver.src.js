@@ -193,7 +193,8 @@
                     storageKey: String(options),
                     keep1stHash: options.keep1stHash,
                     noUseHash: options.noUseHash,
-                    noUseStorage: options.noUseStorage
+                    noUseStorage: options.noUseStorage,
+                    keyField: options.keyField
                 };
         },
 
@@ -477,16 +478,6 @@
                     // We make difference between specified empty strings and NULLs, when maybe default value should be used.
                     var value = noUseHash ? null : getHashComponent(name);
                     return null === value && theStorage ? loadStoredItem(name) : value;
-                },
-
-                checkKeyField = function(field) {
-                    var value = hashFields[field];
-                    if (hashLine && (Array.isArray(value) ? value[value.length - 1] : value)) {
-                        theStorage = null;
-                    }else {
-                        noUseHash = 1;
-                    }
-                    keyField = 0; // not needed anymore
                 };
 
 
@@ -552,10 +543,16 @@
                             keyField = 0; // Restore storage and rebuild the stale hash, including the key field.
                         }
                     }
+                }
+            }
 
-                    if (keyField && ('string' === typeof keyField)) { // if keyField used and name (string value) specified
-                        checkKeyField(keyField);
-                    }
+            // Validate the link after reload recovery, even when storage is disabled.
+            if (keyField && $controls.length) {
+                var keyValue = hashFields['string' === typeof keyField ? keyField : $controls[0].name];
+                if (hashLine && (Array.isArray(keyValue) ? keyValue[keyValue.length - 1] : keyValue)) {
+                    theStorage = null;
+                }else {
+                    noUseHash = 1;
                 }
             }
 
@@ -566,11 +563,6 @@
                         $el = $(el),
                         type = el.type,
                         name = el.name;
-
-                    // if keyField is not string (no field name), but still specified, try to get #hash value for the first available field.
-                    if (keyField) {
-                        checkKeyField(name);
-                    }
 
                     var prevVal,
                         storedVal = loadHashOrStorage(name), // NOTE: storedVal could be NULL if we don't have value in storage yet.
@@ -866,11 +858,9 @@
                 arraySeparator: literal separator for URL arrays (default comma), or false for repeated names
                 storePasswords: okay to store & load content of the password input fields. Default is FALSE = do NOT store any content of password fields in localStorage/hash, since it's critically unsecure.
 
-                keyField: if we use both #hash and localStorage, we should not mix their values on loading if some field omitted.
-                                If this key field found in #hashline, we'll keep using #hash for the rest of field, w/o restoring anything from localStorage.
-                                And wise versa, if the `keyField` omitted in #hash but found in storage, this means malformed #hash, so everything will be restored from localStorage only.
-                                * You can set keyField to 1 or boolean TRUE. So if any first restorable field found on the form has value in #hash -- we'll keep using #hash,
-                                w/o checking storage. And wise versa, if any first field found in localStorage, we'll keep using only storage.
+                keyField: require a nonempty hash parameter to restore the whole form from the link.
+                                Otherwise use storage or keep the form defaults in URL-only mode.
+                                Set to 1 or true to check the first restorable field.
                                 * keyField is ignored when user reloads the page (e.g. on F5 key press) when some auto-saved field is focused.
                                 If field was not unfocused before page refresh, it using only localStorage and ignoring the #hash.
                                 Because browser updating the storage, but not updating the address line (probably doesn't have a time to update the address line).

@@ -8,7 +8,7 @@ Keep React 0.2.0 and jQuery 1.2.1 feature-frozen. Start this work after the firs
 - [x] **React — incomplete links.** [`urlHash.keyField`](./react/README.md#required-link-parameter) requires a nonempty parameter. Incomplete links fall back to the whole draft or to form defaults, including in URL-only mode. Tests cover missing, empty and zero values, map prefixes, reload and navigation.
 - [x] **jQuery — optional focused-field autosave.** [`autosaveMs`](./jquery/README.md#saving-long-edits) defaults to off. The first unsaved edit in a focused input or textarea starts a per-form timer. This includes `range` and `color`. Tests cover continuous typing, independent forms, blur, manual saves, unload and all storage modes.
 - [x] **jQuery input mode.** [Saving while typing](./jquery/README.md#saving-while-typing) supports `saveEvent: 'input'` with configurable `debounceMs`. Defaults remain `'change'` and 99 ms for storage. Tests count storage and history writes.
-- [x] **Shared URL format.** [React and jQuery links](./README.md#sharing-links-between-react-and-jquery) use form encoding and compact arrays. Repeated names and custom separators are supported. The new URL format supersedes legacy jQuery JSON links. The root test suite checks both directions against built packages.
+- [x] **Shared URL format.** [React and jQuery links](./README.md#sharing-links-between-react-and-jquery) use form encoding and compact arrays. Repeated names and custom separators are supported. The new URL format supersedes legacy jQuery JSON links. The root test suite checks both directions against built packages. jQuery URL-only tests cover named and first-field `keyField` checks with and without a storage key.
 
 ## Ideas awaiting a decision
 

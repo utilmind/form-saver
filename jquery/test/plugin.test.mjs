@@ -877,6 +877,42 @@ for (const file of [pkg.main, pkg.unpkg]) {
             assert.equal(form.find('input').val(), '100%')
         })
 
+        for (const [keyField, hash, category, country] of [
+            ['country', '#category=cafes', 'shops', 'Ukraine'],
+            ['country', '#country=&category=cafes', 'shops', 'Ukraine'],
+            ['country', '#country=France', '', 'France'],
+            ['country', '#&country=0', '', '0'],
+            [true, '#category=cafes', 'cafes', ''],
+            [true, '#country=France', 'shops', 'Ukraine']
+        ]) {
+            for (const storageKey of [undefined, 'filters']) {
+                test(
+                    'URL-only keyField=' +
+                        keyField +
+                        ' with ' +
+                        hash +
+                        ' and storageKey=' +
+                        storageKey,
+                    (t) => {
+                        const window = loadPlugin(t, source)
+                        window.history.replaceState(null, '', hash)
+                        const form = window
+                            .jQuery('#filters')
+                            .append('<input name="country" value="Ukraine">')
+                        form.find('[name=category]').val('shops')
+                        form.initFormSaver({
+                            storageKey,
+                            noUseStorage: 1,
+                            keyField,
+                            keep1stHash: hash.startsWith('#&')
+                        })
+                        assert.equal(form.find('[name=category]').val(), category)
+                        assert.equal(form.find('[name=country]').val(), country)
+                    }
+                )
+            }
+        }
+
         test('uses the hash per field and falls back to storage unless keyField selects one source', (t) => {
             for (const [keyField, category, notes] of [
                 [null, 'cafes', 'stored notes'],
