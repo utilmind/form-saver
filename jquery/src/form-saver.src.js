@@ -601,7 +601,7 @@
                             checked = radio
                                         ? el.value === storedVal
                                         : Array.isArray(selected)
-                                                ? selected.indexOf(el.value) !== -1
+                                                ? -1 !== selected.indexOf(el.value)
                                                 : !!storedVal && 0 != storedVal;
 
                         if (el.checked !== checked) {
