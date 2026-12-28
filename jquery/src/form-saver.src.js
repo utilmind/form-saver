@@ -956,10 +956,8 @@
     // Plugin. Force saveForm() with exactly the same options used upon initialization of the formSaver().
     $.fn[nameSaveForm] = function() {
         return this.each(function() {
-                var $form = $(this),
-                    initOptions = $form.data(initPluginFnName);
-
-                saveForm($form, initOptions);
+                var $form = $(this);
+                saveForm($form, $form.data(initPluginFnName));
             });
     };
 
