@@ -80,9 +80,21 @@ The map updates the first segment and preserves everything from the first `&` on
 
 Either library can write first. If FormSaver starts with an empty hash, it writes `#&category=cafes`. The map can then fill the empty first segment without losing the filter.
 
-For older links, keep the original form encoding. Both implementations read `%2B` as a literal plus and `%20` as a space. A raw `+` means a plus in jQuery and a space in React. jQuery multi-selects use JSON arrays. React reads compact lists and repeated parameters.
-
 See [how map-track-pos shares the hash](https://github.com/utilmind/map-track-pos#sharing-the-hash-with-formsaver) for the map side of the integration.
+
+## Sharing links between React and jQuery
+
+The development version of the jQuery plugin after 1.2.1 uses the React hash format. For example, a search for `C++ tools` with two tags, `a,b` and `New York`, produces the same parameters in both packages.
+
+```text
+#query=C%2B%2B+tools&tags=a%2Cb,New+York
+```
+
+Match the field names, control types, available choices and checkbox defaults. A multi-select named `tags[]` maps to the literal React key `'tags[]'`. In controlled React forms, initialize array fields with an array. Match the map-prefix setting and any custom separator (`urlHash.arraySeparator` in React, `arraySeparator` in jQuery).
+
+Both packages write spaces as `+`, literal plus signs as `%2B` and commas inside items as `%2C`. They accept repeated array parameters and `%20` spaces. See [jQuery migration notes](./jquery/README.md#url-encoding-and-older-links) for older JSON links.
+
+The packages still have separate storage formats and restore policies. To share only the link state, use `storage: false, urlHash: true` in React and `noUseStorage: 1` in jQuery. With storage enabled, jQuery can fill omitted fields from a local draft unless you configure `keyField`.
 
 ## React hook package
 

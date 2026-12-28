@@ -153,6 +153,8 @@ const form = useFormSaver<SettingsForm>({
 
 Older links with repeated parameters still work with the default settings. For example, `#tags=a%2Cb&tags=C%2B%2B` restores the two items `a,b` and `C++`. Both `+` and `%20` represent spaces. Use `%2B` for a literal plus. Array field names can use either `tags[]` or `tags%5B%5D` for the same key.
 
+The jQuery development version after 1.2.1 uses this same format. Match field names (including any `[]` suffix), choices, checkbox defaults and the map-prefix option. For controlled forms, initialize lists as arrays. Set jQuery's top-level `arraySeparator` to match React's `urlHash.arraySeparator` when customizing the separator.
+
 Each array item is URL-encoded before the literal separator is inserted, so the separator can still occur inside an individual value. For example, with the default comma separator, `['lathe', 'mill, large']` becomes `tags=lathe,mill%2C+large` and restores to the original two values.
 
 With browser storage enabled, restoration follows these rules:

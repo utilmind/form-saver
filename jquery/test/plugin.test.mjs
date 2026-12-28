@@ -659,21 +659,22 @@ for (const file of [pkg.main, pkg.unpkg]) {
             assert.equal(window.location.href, url)
         })
 
-        test('preserves literal plus, dollar and percent signs in older links', (t) => {
+        test('decodes plus as space and %2B as a literal plus', (t) => {
             const window = loadPlugin(t, source)
-            window.history.replaceState(null, '', '/#category=C++%20$5%20%26%20%252F')
+            window.history.replaceState(null, '', '/#category=C%2B%2B+$5%20%26+%252F')
             const form = window.jQuery('#filters')
             form.initFormSaver({ storageKey: 'filters', noUseStorage: 1 })
             assert.equal(form.find('input').val(), 'C++ $5 & %2F')
         })
 
-        test('still reads literal field names from old jQuery links', (t) => {
+        test('keeps a map prefix opaque even if it looks like a field', (t) => {
             const window = loadPlugin(t, source)
-            window.history.replaceState(null, '', '/#map&parts&size=mm=10%2F20')
+            window.history.replaceState(null, '', '/#category=map&parts%26size%3Dmm=10%2F20')
             const form = window.jQuery('#filters')
-            const input = form.find('input').attr('name', 'parts&size=mm')
+            const input = window.jQuery('<input>').attr('name', 'parts&size=mm').appendTo(form)
             form.initFormSaver({ storageKey: 'filters', keep1stHash: true, noUseStorage: 1 })
             assert.equal(input.val(), '10/20')
+            assert.equal(form.find('[name=category]').val(), '')
         })
 
         test('round-trips reserved characters in field names and values', (t) => {
@@ -686,14 +687,14 @@ for (const file of [pkg.main, pkg.unpkg]) {
             window.saveForm(form, options)
             assert.equal(
                 window.location.hash,
-                '#50.4501,30.5234,12z&' + encodeURIComponent(name) + '=' + encodeURIComponent(value)
+                '#50.4501,30.5234,12z&' + new window.URLSearchParams([[name, value]]).toString()
             )
             input.val('')
             form.initFormSaver(options)
             assert.equal(input.val(), value)
         })
 
-        test('restores JSON multi-selects with raw or encoded brackets in old links', (t) => {
+        test('splits arrays before decoding and accepts raw or encoded brackets', (t) => {
             const window = loadPlugin(t, source)
             const form = window.jQuery('#filters')
             const select = window.document.createElement('select')
@@ -705,7 +706,9 @@ for (const file of [pkg.main, pkg.unpkg]) {
                 select.add(new window.Option(tag, tag))
             }
 
-            const encoded = encodeURIComponent(JSON.stringify(tags))
+            const encoded = tags
+                .map((tag) => encodeURIComponent(tag).replaceAll('%20', '+'))
+                .join(',')
             const options = { storageKey: 'filters', noUseStorage: 1 }
             for (const key of ['tags[]', 'tags%5B%5D']) {
                 window.history.replaceState(null, '', '/#' + key + '=' + encoded)
@@ -717,10 +720,108 @@ for (const file of [pkg.main, pkg.unpkg]) {
                 )
             }
 
-            assert.equal(window.saveForm(form, options), '#tags[]=' + encoded)
-            window.history.replaceState(null, '', '/#tags[]=%5B%5D')
+            assert.equal(window.saveForm(form, options), '#tags%5B%5D=' + encoded)
+            window.history.replaceState(null, '', '/#tags[]=')
             window.loadForm(form, options)
             assert.equal(select.selectedOptions.length, 0)
+        })
+
+        test('keeps multi-select JSON in storage and rebuilds a compact or repeated URL', (t) => {
+            const window = loadPlugin(t, source)
+            const form = window.jQuery('#filters')
+            form.append(
+                '<select name="tags" multiple><option>a,b</option><option>C++</option><option>two words</option></select>'
+            )
+            const tags = ['a,b', 'C++', 'two words']
+            const options = { storageKey: 'draft', debounceMs: 0 }
+            window.history.replaceState(null, '', '/#tags=a%2Cb,C%2B%2B&tags=two+words')
+            form.initFormSaver(options)
+            form.saveForm()
+            assert.equal(window.location.hash, '#tags=a%2Cb,C%2B%2B,two+words')
+            assert.equal(
+                JSON.parse(window.localStorage.getItem('draft')).tags,
+                JSON.stringify(tags)
+            )
+            for (const [arraySeparator, expected] of [
+                [false, '#tags=a%2Cb&tags=C%2B%2B&tags=two+words'],
+                [';', '#tags=a%2Cb;C%2B%2B;two+words']
+            ]) {
+                window.history.replaceState(null, '', '/')
+                form.find('select').val([])
+                window.loadForm(form, { ...options, arraySeparator })
+                assert.equal(window.location.hash, expected)
+            }
+        })
+
+        test('keeps array-looking data literal and skips empty array items', (t) => {
+            const window = loadPlugin(t, source)
+            const form = window.jQuery('#filters')
+            form.append(
+                '<select name="tags" multiple><option value=""></option><option>["abc"]</option><option>abc</option></select>'
+            )
+            window.history.replaceState(null, '', '/#tags=%5B%22abc%22%5D')
+            const options = { noUseStorage: 1 }
+            form.initFormSaver(options)
+            assert.deepEqual(Array.from(form.find('select').val()), ['["abc"]'])
+            form.find('select').val(['', 'abc'])
+            assert.equal(window.saveForm(form, options), '#tags=abc')
+            form.find('select').val([])
+            assert.equal(window.saveForm(form, options), '')
+        })
+
+        test('round-trips same-name checkboxes, scalar commas and a literal plus in a field name', (t) => {
+            const window = loadPlugin(t, source)
+            const form = window.jQuery('#filters')
+            form.append(
+                '<input type="checkbox" name="a+b" value="x,y"><input type="checkbox" name="a+b" value="z z"><input name="a b">'
+            )
+            window.history.replaceState(
+                null,
+                '',
+                '/#a%2Bb=x%2Cy,z+z&a+b=C%2B%2B&category=old&category=a,b'
+            )
+            const options = { noUseStorage: 1 }
+            form.initFormSaver(options)
+            assert.equal(form.find(':checked').length, 2)
+            assert.equal(form.find('[name=category]').val(), 'a,b')
+            assert.equal(form.find('[name="a b"]').val(), 'C++')
+            assert.equal(
+                window.saveForm(form, options),
+                '#category=a%2Cb&a%2Bb=x%2Cy,z+z&a+b=C%2B%2B'
+            )
+        })
+
+        test('matches form encoding without native URLSearchParams', (t) => {
+            const window = loadPlugin(t, source)
+            window.URLSearchParams = undefined
+            const form = window.jQuery('#filters')
+            const input = form.find('input').attr('name', 'x + y')
+            const options = { noUseStorage: 1 }
+            input.val("C++ ~!'()*")
+            assert.equal(window.saveForm(form, options), '#x+%2B+y=C%2B%2B+%7E%21%27%28%29*')
+            input.val('')
+            window.loadForm(form, options)
+            assert.equal(input.val(), "C++ ~!'()*")
+        })
+
+        test('recognizes an unchanged compact array when recovering a pending edit on reload', (t) => {
+            const window = loadPlugin(t, source)
+            const options = { storageKey: 'draft', keep1stHash: true }
+            const markup =
+                '<select multiple name="tags"><option>x,y</option><option>C++</option></select>'
+            window.history.replaceState(null, '', '/#map&category=old&tags=x%2Cy,C%2B%2B')
+            const form = window.jQuery('#filters').append(markup).initFormSaver(options)
+            const input = form.find('input')[0]
+            input.focus()
+            input.value = 'new draft'
+            window.dispatchEvent(new window.Event('beforeunload'))
+            const reload = loadPlugin(t, source)
+            Object.assign(reload.performance, { getEntriesByType: () => [{ type: 'reload' }] })
+            Object.assign(reload.localStorage, window.localStorage)
+            Object.assign(reload.sessionStorage, window.sessionStorage)
+            reload.history.replaceState(null, '', '/' + window.location.hash)
+            reload.jQuery('#filters').append(markup).initFormSaver(options)
+            assert.equal(reload.location.hash, '#map&category=new+draft&tags=x%2Cy,C%2B%2B')
         })
 
         test('malformed percent escapes do not interrupt reload recovery', (t) => {

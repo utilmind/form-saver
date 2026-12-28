@@ -150,17 +150,50 @@
             return undefined;
         },
 
-        encodeHashName = function(name) {
-            // Keep existing names like tags[] readable unless the URL would alter or split them.
-            return /[&=%#"<>\x60]|[^\x21-\x7e]/.test(name) ? encodeURIComponent(name) : name;
+        // Match URLSearchParams in React, including spaces, literal plus and punctuation.
+        encodeHashComponent = function(value) {
+            if (window.URLSearchParams) {
+                var params = new window.URLSearchParams();
+                params.set('v', value);
+                return params.toString().slice(2);
+            }
+            return encodeURIComponent(value).replace(/%20/g, '+').replace(/[!'()~]/g, function(ch) {
+                return '%' + ch.charCodeAt(0).toString(16).toUpperCase();
+            });
         },
 
         decodeHashComponent = function(value) {
-            // Old jQuery links use literal + and sometimes contain an unescaped percent sign.
+            if (window.URLSearchParams) {
+                return new window.URLSearchParams('v=' + value).get('v');
+            }
+            value = value.replace(/\+/g, ' ');
             try {
-                value = decodeURIComponent(value.replace(/%(?![\da-f]{2})/gi, '%25'));
-            } catch (err) {}
-            return value;
+                return decodeURIComponent(value.replace(/%(?![\da-f]{2})/gi, '%25'));
+            } catch (err) {
+                return value;
+            }
+        },
+
+        getArraySeparator = function(options) {
+            return options && undefined !== options.arraySeparator ? options.arraySeparator : ',';
+        },
+
+        // Group by literal name, including names that contain CSS selector characters.
+        groupControls = function($controls) {
+            var groups = Object.create(null);
+            $controls.each(function() {
+                var name = this.name;
+                if (!groups[name]) {
+                    groups[name] = [];
+                }
+                groups[name].push(this);
+            });
+            return groups;
+        },
+
+        isArrayGroup = function(group) {
+            return group && ('select-multiple' === group[0].type ||
+                ('checkbox' === group[0].type && group.length > 1));
         },
 
         normalizeHashOptions = function(options) {
@@ -226,7 +259,8 @@
                             noUseStorage, // prepare and return #hashline only. Without overwriting the localStorage. -1 (or another negative value) = use sessionStorage instead of localStorage.
                             storePasswords, // by default it does not store data from password fields. But this can be enabled.
                             trigger) { // internal: 'change', 'input' or 'autosave'
-            var delay = storageKey && storageKey.debounceMs,
+            var arraySeparator = getArraySeparator(storageKey),
+                delay = storageKey && storageKey.debounceMs,
                 isInput = 'input' === trigger,
                 isAutosave = 'autosave' === trigger;
 
@@ -252,59 +286,58 @@
                     if (noUseStorage || !$form.data(STR_STATUS_IS_LOADING)) { // not about to write OR not Loading right now...
                         var hash,
                             param = '',
-                            store = {};
+                            store = Object.create(null),
+                            $controls = $form.find(getServeControls(storePasswords)).not(classNoSave),
+                            groups = groupControls($controls);
 
-                        // We selecting only fields with `name` attribute.
-                        $form.find(getServeControls(storePasswords))
-                             .not(classNoSave) // additional filter that applies to selected (served) controls
-                                 .each(function() { // ATTN! "readonly" fields saved too. Set "no-save" class (see classNoSave) to avoid the field.
+                        $controls.each(function() {
                             var el = this,
                                 $el = $(el),
                                 type = el.type,
-                                name = el.name, // name must be present, we select only fields with `name` attribute
-                                val = $el.val(), // The main difference between vanilla's .value and jQuery's .val() is that val() is able to retrieve arrays(). We don't want to parse arrays, jQuery is easier.
-                                                 // TODO: we actually want to parse arrays to store them in native format (instead of string) into JSON.
-                                storeFalseVal,
-                                isDefaultChecked; // for checkboxes only
+                                name = el.name,
+                                group = groups[name],
+                                val = $el.val(),
+                                items,
+                                hasValue;
 
-                            // For radio we should check whether any value selected/checked. If nothing selected, then let's remove item.
-                            if ('radio' === type) {
-                                if (!el.checked) {
-                                    // See, whether any radio box in group is checked. Unfortunately we should check it for each unchecked radio...
-                                    if ($form.find('input[type="radio"][name="' + name + '"]:checked').length) {
-                                        return; // continue
-                                    }
-                                    // Nothing checked. Let's remove value. (And this will be performed multiple times... But okay...)
-                                    val = null;
+                            if ('radio' === type || ('checkbox' === type && group.length > 1)) {
+                                if (el !== group[0]) {
+                                    return;
                                 }
-
+                                val = $(group).filter(':checked').map(function() {
+                                    return this.value;
+                                }).get();
+                                if ('radio' === type) {
+                                    val = val[0];
+                                }
                             }else if ('checkbox' === type) {
-                                isDefaultChecked = null !== el.getAttribute('checked'); // will be either TRUE or FALSE if "checkbox" attribute present. Only if it's NULL it's not there.
-                                val = el.checked
-                                        ? (isDefaultChecked ? null : 1) // falsy = when checked field which already supposed to be checked by default (and it has 'checked' attribute). No need to store = NULL.
-                                        : ((storeFalseVal = isDefaultChecked) ? 0 : null); // not checked, but supposed to be checked by default -- save 0 (really unchecked). Otherwise no need to save = NULL.
-                                        // regular checkbox may have only 2 states: checked (truly) and unchecked (falsy). We saving state only for non-default values.
-                                        //   (*) Think about adding some data-[attribute], which, if specified, will save any state, both 0 and 1.
-                                        //       But it's shouldn't be default. In most (almost all) cases we just want to save state when it's checked or unchecked.
-
-                            }else if (Array.isArray(val)) { // <select multiple>?
-                                val = JSON.stringify(val);
+                                // A single checkbox contributes only a deviation from its default.
+                                val = el.checked === el.defaultChecked ? null : (el.checked ? 1 : 0);
                             }
 
-                            // Update JSON object in storage:
-                            // - if we have value or explicit "false" value -> store/update
-                            // - otherwise (no value) -> delete key if it exists
+                            if (isArrayGroup(group)) {
+                                // Keep JSON in storage and in load callbacks. Only the URL is compact.
+                                items = val || [];
+                                val = JSON.stringify(items);
+                            }
+
+                            hasValue = val || 0 === val;
                             if (!noUseStorage) {
-                                if (val || storeFalseVal) {
+                                if (hasValue) {
                                     store[name] = val;
-                                }else if (store && store.hasOwnProperty(name)) {
+                                }else {
                                     delete store[name];
                                 }
                             }
 
-                            // Don't check whether we need to update hash. Even if we don't, we have to RETURN full hash.
-                            if (val || storeFalseVal) { // Remember, that 0 or '' can be valid values. But we don't want to save empty strings for all input fields.
-                                param += '&' + encodeHashName(name) + '=' + encodeURIComponent(val);
+                            var prefix = '&' + encodeHashComponent(name) + '=';
+                            if (items) {
+                                var encoded = items.filter(Boolean).map(encodeHashComponent);
+                                if (encoded.length) {
+                                    param += prefix + encoded.join(arraySeparator || prefix);
+                                }
+                            }else if (hasValue) {
+                                param += prefix + encodeHashComponent(val);
                             }
 
                             if ($el.hasClass(saveDisabledStateClass)) {
@@ -313,7 +346,7 @@
                                     theStorage.setItem(storageKey + saveDisabledStatePrefix + name, val);
                                 }
                                 if (val) { // Don't check whether we need to update hash. Even if we don't, we have to RETURN full hash.
-                                    param += '&' + encodeHashName(saveDisabledStatePrefix + name) + '=' + val;
+                                    param += '&' + encodeHashComponent(saveDisabledStatePrefix + name) + '=' + val;
                                 }
                             }
                         });
@@ -416,6 +449,7 @@
                                             // If it's not present in hash, but present in storage, we'll use storage and completely ignore #hash. (And vice versa, if it's present in #hash, we'll ignore storage.)
                                             // Also 'keyField' is ignored when user reloads the page (e.g. on F5 key press) when some auto-saved field is focused.
                                             // see more info below, in the description of the plugin options.
+            var arraySeparator = getArraySeparator(storageKey);
             storageKey = normalizeHashOptions(storageKey);
             if (storageKey) {
                 // if this is object -- split into components
@@ -447,42 +481,24 @@
                     : location.hash.slice(1), // remove 1st character #
                 storedData = (!noUseStorage && parseStoredData(theStorage.getItem(storageKey))) || {},
 
-                hashFields = [],
+                $controls = $form.find(getServeControls(storePasswords)).not(classNoSave),
+                groups = groupControls($controls),
+                hashFields = Object.create(null),
+                hasFormHash = false,
 
-                getHashComponent = function(componentName) {
-                    if (!hashLine) {
+                getHashComponent = function(name) {
+                    if (!hashLine || undefined === hashFields[name]) {
                         return null;
                     }
-
-                    // Older links stored names literally, even when they contained & or =.
-                    if (/[&=]/.test(componentName)) {
-                        var marker = '&' + componentName + '=',
-                            line = '&' + hashLine,
-                            start = line.indexOf(marker);
-                        if (start !== -1) {
-                            var rawValue = line.slice(start + marker.length).split('&', 1)[0];
-                            if (rawValue) {
-                                return decodeHashComponent(rawValue);
-                            }
-                        }
+                    var value = hashFields[name];
+                    if (Array.isArray(value)) {
+                        return value.length === 1 && !value[0] ? '[]' : JSON.stringify(value);
                     }
-
-                    // Preserve the first literal match before trying an encoded alias.
-                    var decodedMatch = null;
-                    for (var i = 0; i < hashFields.length; ++i) {
-                        var field = hashFields[i];
-                        if (field.rawName === componentName) {
-                            return field.value;
-                        }
-                        if (!field.prefix && null === decodedMatch && field.name === componentName) {
-                            decodedMatch = field.value;
-                        }
-                    }
-                    return decodedMatch;
+                    return value;
                 },
 
                 loadStoredItem = function(name) {
-                    return undefined === storedData[name] ? null : storedData[name]; // null = use default. However we don't have undefined values here theStorage.getItem() also returns null if no value and never undefined.
+                    return Object.prototype.hasOwnProperty.call(storedData, name) ? storedData[name] : null;
                 },
 
                 loadHashOrStorage = function(name /*var*/, rslt) {
@@ -501,7 +517,8 @@
                 },
 
                 checkKeyField = function(field) {
-                    if (getHashComponent(field)) {
+                    var value = hashFields[field];
+                    if (hashLine && (Array.isArray(value) ? value[value.length - 1] : value)) {
                         noUseStorage = 1;
                     }else {
                         noUseHash = 1;
@@ -510,25 +527,34 @@
                 };
 
 
-            if (keep1stHash && -1 === hashLine.indexOf('&')) {
-                hashLine = '';
+            if (keep1stHash) {
+                var boundary = hashLine.indexOf('&');
+                hashLine = boundary < 0 ? '' : hashLine.slice(boundary + 1);
             }
 
-            // Split before decoding so escaped ampersands and equals signs stay in the value.
             if (hashLine) {
-                hashLine.split('&').forEach(function(part, index) {
-                    var separator = part.indexOf('=');
-                    if (separator <= 0 || separator === part.length - 1) {
+                hashLine.replace(/^\?/, '').split('&').forEach(function(part) {
+                    if (!part) {
                         return;
                     }
+                    var separator = part.indexOf('='),
+                        name = decodeHashComponent(separator < 0 ? part : part.slice(0, separator)),
+                        raw = separator < 0 ? '' : part.slice(separator + 1);
 
-                    var rawName = part.slice(0, separator);
-                    hashFields.push({
-                        prefix: keep1stHash && 0 === index,
-                        rawName: rawName,
-                        name: decodeHashComponent(rawName),
-                        value: decodeHashComponent(part.slice(separator + 1))
-                    });
+                    if (groups[name]) {
+                        hasFormHash = true;
+                    }
+                    if (isArrayGroup(groups[name])) {
+                        // Split before decoding so an encoded comma stays inside its item.
+                        var items = arraySeparator ? raw.split(arraySeparator) : [raw],
+                            values = hashFields[name] || [];
+                        for (var i = 0; i < items.length; ++i) {
+                            values.push(decodeHashComponent(items[i]));
+                        }
+                        hashFields[name] = values;
+                    }else {
+                        hashFields[name] = decodeHashComponent(raw);
+                    }
                 });
             }
 
@@ -551,13 +577,13 @@
                         // But let's check other values...
                         // If everything else are the same, then use storage. If something (anything) is different, use #hash.
 
-                        var isDifferent = hashFields.some(function(field) {
-                            if (field.prefix || field.name === lastFocusedField) {
+                        var isDifferent = Object.keys(hashFields).some(function(name) {
+                            if (name === lastFocusedField) {
                                 return false;
                             }
 
-                            var storedValue = loadStoredItem(field.name);
-                            return null === storedValue || field.value !== String(storedValue);
+                            var storedValue = loadStoredItem(name);
+                            return null === storedValue || getHashComponent(name) !== String(storedValue);
                         });
 
                         if (!isDifferent) {
@@ -572,12 +598,8 @@
                 }
             }
 
-            // AK: we don't checking whether storage item exits. We don't know for sure what is already stored. But it's not hard to step over each named item on the form.
-            // $form = $($form); // for sure
-            $form.data(STR_STATUS_IS_LOADING, 1)
-                    .find(getServeControls(storePasswords))
-                    .not(classNoSave) // additional filter that applies to selected (served) controls
-                        .each(function() { // walk through the each form fields that have a "name" attribute.
+            $form.data(STR_STATUS_IS_LOADING, 1);
+            $controls.each(function() {
                 try {
                     var el = this,
                         $el = $(el),
@@ -589,90 +611,91 @@
                         checkKeyField(name);
                     }
 
-                    // CAUTION! We don't checking whether $el are exists. And even if it's exists, whether it's part of visible DOM.
-                    // Always use fresh $form pointer.
+                    var prevVal,
+                        storedVal = loadHashOrStorage(name), // NOTE: storedVal could be NULL if we don't have value in storage yet.
+                        storedValueHandler = $el.data('load');
 
-                    //if (name) { // unnamed fields not restored (UPD we selecting only fields with "name" attribute)
-                        // hashline has more priority. Even if there is stored value, check out hash first. But if hashline missing something -- use stored value.
+                    // Recognized links omit empty strings and lists. Respect storage fallback first.
+                    if (null === storedVal && hasFormHash && hashLine && !noUseHash) {
+                        if (isArrayGroup(groups[name])) {
+                            storedVal = '[]';
+                        }else if ('checkbox' === type) {
+                            storedVal = el.defaultChecked ? 1 : 0;
+                        }else {
+                            storedVal = '';
+                        }
+                    }
 
-                        var prevVal,
-                            storedVal = loadHashOrStorage(name), // NOTE: storedVal could be NULL if we don't have value in storage yet.
-                            storedValueHandler = $el.data('load');
+                    if (storedValueHandler) {
+                        storedVal = storedValueHandler(storedVal);
+                    }
 
-                        if (storedValueHandler) {
-                            storedVal = storedValueHandler(storedVal);
+                    if ('checkbox' === type) {
+                        if (null !== storedVal) { // ATTN! storedVal may have "string" type in regular split storage (all values in reg storage are strings), but "int" in other cases. So no strict typed comparison.
+                            var selected = groups[name].length > 1 ? parseJsonContainer(storedVal) : null,
+                                isChecked = Array.isArray(selected) ? selected.indexOf(el.value) !== -1 : !!storedVal && 0 != storedVal;
+
+                            prevVal = el.checked;
+                            el.checked = isChecked; // check or uncheck. Empty string mean unchecked. (We don't remove item from storage if it's unchecked. We may have "checked" as default state.)
+
+                            if ((isChecked && !prevVal) // if not checked by default, not a default value selected
+                                    || (!isChecked && prevVal)) {
+
+                                $el.trigger('change');
+                                isSomethingLoaded = 1;
+                            }
                         }
 
-                        // debug
-                        // console.log('load', name, storedVal);
+                        // ATTN! Some customized checkboxes may be initialized before the formSaver restore their state.
+                        // Please make sure that formSaver initialized prior to customization of the checkbox control!
 
-                        if ('checkbox' === type) {
-                            if (null !== storedVal) { // ATTN! storedVal may have "string" type in regular split storage (all values in reg storage are strings), but "int" in other cases. So no strict typed comparison.
-                                var isChecked = !!storedVal && 0 != storedVal;
-
-                                prevVal = el.checked;
-                                el.checked = isChecked; // check or uncheck. Empty string mean unchecked. (We don't remove item from storage if it's unchecked. We may have "checked" as default state.)
-
-                                if ((isChecked && !prevVal) // if not checked by default, not a default value selected
-                                        || (!isChecked && prevVal)) {
-
+                    }else if (storedVal || '' === storedVal) {
+                        if ('radio' === type) {
+                            if (el.checked !== (el.value === storedVal)) {
+                                el.checked = el.value === storedVal;
+                                if (el.checked) {
                                     $el.trigger('change');
-                                    isSomethingLoaded = 1;
                                 }
+                                isSomethingLoaded = 1;
                             }
 
-                            // ATTN! Some customized checkboxes may be initialized before the formSaver restore their state.
-                            // Please make sure that formSaver initialized prior to customization of the checkbox control!
-
-                        }else if (storedVal) {
-                            if ('radio' === type) {
-                                if (el.value === storedVal) {
-                                    prevVal = el.checked; // if it's already checked previously (eg on the backend, with "checked" attribute), then 'change' will not be triggered.
-                                    el.checked = 1;
-                                    if (!prevVal) { // not checked by default?
-                                        $el.trigger('change');
+                        }else {
+                            if ('select-multiple' === type && typeof storedVal === 'string' && '[' === storedVal[0]) {
+                                // Assign values directly: quotes and backslashes are data, not selector syntax.
+                                var selectedValues = parseJsonContainer(storedVal);
+                                if (Array.isArray(selectedValues)) {
+                                    if (selectedValues.length || $el.find('option:selected').length) {
+                                        $el.val(selectedValues);
+                                        isSomethingLoaded = 1;
+                                    }
+                                }
+                            }else {
+                                prevVal = $el.val();
+                                if (prevVal !== storedVal) {
+                                    // TODO 2023-10-29: we probably should have a custom overridable function to set up a value to the control.
+                                    if (isTypeaheadSupported && $el.hasClass(typeaheadClass)) {
+                                        $el.typeahead('val', storedVal);
+                                    }else {
+                                        $el.val(storedVal);
+                                    }
+                                    $el.trigger('change');
+                                    if ('' === prevVal) {
                                         isSomethingLoaded = 1;
                                     }
                                 }
 
-                            }else {
-                                if (el.multiple && typeof storedVal === 'string' && '[' === storedVal[0]) {  // only if string representation of JSON array. TODO: support arrays! Not strings!
-                                    // Assign values directly: quotes and backslashes are data, not selector syntax.
-                                    var selectedValues = parseJsonContainer(storedVal);
-                                    if (Array.isArray(selectedValues)) {
-                                        if (selectedValues.length || $el.find('option:selected').length) {
-                                            $el.val(selectedValues);
-                                            isSomethingLoaded = 1;
-                                        }
-                                    }
-                                }else {
-                                    prevVal = $el.val();
-                                    if (prevVal !== storedVal) {
-                                        // TODO 2023-10-29: we probably should have a custom overridable function to set up a value to the control.
-                                        if (isTypeaheadSupported && $el.hasClass(typeaheadClass)) {
-                                            $el.typeahead('val', storedVal);
-                                        }else {
-                                            $el.val(storedVal);
-                                        }
-                                        $el.trigger('change');
-                                        if ('' === prevVal) {
-                                            isSomethingLoaded = 1;
-                                        }
-                                    }
-
-                                    if ($el.hasClass(saveDisabledStateClass)
-                                            && (0 < loadHashOrStorage(saveDisabledStatePrefix + name))) {
-                                        $el.prop('disabled', 1)
-                                           // this is very custom feature. Maybe worth to be moved to event handler. TODO: pls move it out of here!
-                                            // TODO: use custom event instead of the FontAwesome-specific classes!
-                                            .closest('div').find('button i')
-                                                            .removeClass('fa-eye')
-                                                            .addClass('fa-eye-slash');
-                                    }
+                                if ($el.hasClass(saveDisabledStateClass)
+                                        && (0 < loadHashOrStorage(saveDisabledStatePrefix + name))) {
+                                    $el.prop('disabled', 1)
+                                       // this is very custom feature. Maybe worth to be moved to event handler. TODO: pls move it out of here!
+                                        // TODO: use custom event instead of the FontAwesome-specific classes!
+                                        .closest('div').find('button i')
+                                                        .removeClass('fa-eye')
+                                                        .addClass('fa-eye-slash');
                                 }
                             }
                         }
-                    //}
+                    }
 
                 }catch(err) {
                     console.error(err);
@@ -686,7 +709,13 @@
             if (!saveStorageMode && theStorage === ssStorage) {
                 saveStorageMode = -1; // A restored link must stay in the selected storage area.
             }
-            saveForm($form, storageKey, keep1stHash, noUseHash || !!hashLine, saveStorageMode);
+            saveForm($form, {
+                storageKey: storageKey,
+                keep1stHash: keep1stHash,
+                noUseHash: noUseHash || !!hashLine,
+                noUseStorage: saveStorageMode,
+                arraySeparator: arraySeparator
+            });
 
             $form.data(STR_STATUS_IS_LOADING, 0); // not undefined!! When it 0/FALSE we know that it WAS LOADED.
                                            // (Also remember, that $form is not necessarily a <form>. It can be any DOM element.)
@@ -893,6 +922,7 @@
                 autosaveMs: positive number of milliseconds after the first unsaved edit in a focused field. Disabled by default.
                 noUseHash: don't update #hashline when auto-updating
                 keep1stHash: keep the string used as prefix in the #hashline
+                arraySeparator: literal separator for URL arrays (default comma), or false for repeated names
                 storePasswords: okay to store & load content of the password input fields. Default is FALSE = do NOT store any content of password fields in localStorage/hash, since it's critically unsecure.
 
                 keyField: if we use both #hash and localStorage, we should not mix their values on loading if some field omitted.

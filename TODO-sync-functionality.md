@@ -8,55 +8,12 @@ Keep React 0.2.0 and jQuery 1.2.1 feature-frozen. Start this work after the firs
 - [x] **React — incomplete links.** [`urlHash.keyField`](./react/README.md#required-link-parameter) requires a nonempty parameter. Incomplete links fall back to the whole draft or to form defaults, including in URL-only mode. Tests cover missing, empty and zero values, map prefixes, reload and navigation.
 - [x] **jQuery — optional focused-field autosave.** [`autosaveMs`](./jquery/README.md#saving-long-edits) defaults to off. The first unsaved edit in a focused input or textarea starts a per-form timer. This includes `range` and `color`. Tests cover continuous typing, independent forms, blur, manual saves, unload and all storage modes.
 - [x] **jQuery input mode.** [Saving while typing](./jquery/README.md#saving-while-typing) supports `saveEvent: 'input'` with configurable `debounceMs`. Defaults remain `'change'` and 99 ms for storage. Tests count storage and history writes.
+- [x] **Shared URL format.** [React and jQuery links](./README.md#sharing-links-between-react-and-jquery) use form encoding and compact arrays. Repeated names and custom separators are supported. The new URL format supersedes legacy jQuery JSON links. The root test suite checks both directions against built packages.
 
 ## Ideas awaiting a decision
 
-- **jQuery compact URL arrays.** Review the example below before implementation. Preserve existing JSON links, storage and default output. Only transform known multi-selects. Decide how to distinguish old JSON from compact data, handle repeated parameters and represent an empty selection versus an empty string. Older readers cannot generally read compact links.
 - **React disabled state.** Prefer deriving `disabled` from the controlling values. Revisit persistence only for a concrete DOM use case.
 - **React partial reset.** Consider a scoped reset API only if separate scopes and controlled state prove insufficient. The jQuery `.reset-fields` and `.no-reset` conventions are undecided.
-
-### Compact array example for review
-
-This ES5 example converts one known jQuery parameter, `tags[]`, in an existing hash. It leaves the map slot and other parameters intact. It returns a string without writing browser history. It deliberately leaves malformed data, empty arrays and empty items in their original format.
-
-```js
-function compactTags(hash, keep1stHash) {
-    if (hash.charAt(0) !== '#') {
-        return hash;
-    }
-    var parts = hash.slice(1).split('&');
-    for (var i = keep1stHash ? 1 : 0; i < parts.length; ++i) {
-        var separator = parts[i].indexOf('=');
-        if (separator < 1) {
-            continue;
-        }
-        var name = parts[i].slice(0, separator);
-        var items;
-        try {
-            if (decodeURIComponent(name) !== 'tags[]') {
-                continue;
-            }
-            items = JSON.parse(decodeURIComponent(parts[i].slice(separator + 1)));
-        } catch (err) {
-            continue;
-        }
-        if (Array.isArray(items) && items.length && items.every(function (item) {
-            return typeof item === 'string' && item.length > 0;
-        })) {
-            parts[i] = name + '=' + items.map(encodeURIComponent).join(',');
-        }
-    }
-    return '#' + parts.join('&');
-}
-```
-
-```js
-var hash = '#50,30,12z&tags[]=%5B%22a%2Cb%22%2C%22C%2B%2B%22%5D&sort=name';
-compactTags(hash, true);
-// #50,30,12z&tags[]=a%2Cb,C%2B%2B&sort=name
-```
-
-Encode each item before joining it. A reader must split on literal commas **before** decoding individual items. Decoding first would turn `a,b` into two selections. This proposal preserves jQuery's existing encoding for spaces and plus signs.
 
 ## React API review
 

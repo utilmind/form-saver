@@ -30,8 +30,8 @@ A save captures the form as a whole. For example, changing a checkbox may save t
 | Reload versus new navigation | With storage, a matching pending edit can override a stale hash on reload. URL-only mode can only recover the hash the browser reloads. | Same, including recovery with `keyField`. |
 | Map prefix | `urlHash: { keepFirstHashPart: true }` | `keep1stHash: true` |
 | Browser history | `replace` by default, optional `historyMode: 'push'` inside `urlHash`. | `replaceState` only. |
-| Arrays in a link | Comma-separated by default. Custom separator or repeated parameters with `arraySeparator: false`. | URL-encoded JSON for multi-selects. |
-| Literal plus and space | Raw `+` means space. Use `%2B` for plus. | Raw `+` remains plus. Spaces are written as `%20`. |
+| Arrays in a link | Comma-separated by default. Custom separator or repeated parameters with `arraySeparator: false`. | Same compact format. Set `arraySeparator` at the top level in jQuery and inside `urlHash` in React. |
+| Literal plus and space | Raw `+` means space. Use `%2B` for plus. | Same. Both also accept `%20` for a space. |
 | Stored data | `{ values, meta }` with `savedAt` and optional `version` metadata. | Flat object with `_fs_ts`. |
 | Fields missing from a newer form | `mergeUnknownKeys: true` preserves other stored keys on save. Controlled restore uses known fields by default (`restoreUnknownKeys: false`). | A normal save replaces the stored object with the current form's values. |
 | Cleanup | Remove stored forms, individual values, or keys by prefix. Separate helpers clear or rebuild the hash. | Remove individual JSON keys or clear storage keys by prefix. |
@@ -45,7 +45,7 @@ Both packages can [share a hash with map-track-pos](./README.md#sharing-the-hash
 | Capability | React | jQuery |
 | --- | --- | --- |
 | Common fields | Text, textarea, checkbox, radio, select and multi-select. | Same native control types. |
-| Same-name checkboxes | DOM mode collects selected values into an array. | Checkbox state is keyed by name. Use distinct names to avoid collisions. |
+| Same-name checkboxes | DOM mode collects selected values into an array. | Same array format in the URL. Storage uses a JSON string for the group. |
 | Dynamic controls | DOM mode listens on the root and collects matching controls at save time. | Change listeners attach to controls present at initialization. A later full save can still discover new fields. |
 | Exclusions | DOM `controlSelector` and `ignoreSelector`, including `.no-save` and `[data-form-saver-ignore]` on ancestors. | `.no-save` on individual controls. |
 | Passwords | DOM mode excludes them unless `includePasswords` is set. Controlled mode persists the values supplied by the app. | Excluded by default. Explicit `storePasswords` option. |

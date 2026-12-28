@@ -104,6 +104,7 @@ All options are optional. This example sets an explicit storage key:
       noUseStorage: 0,
       noUseHash: 0,
       keep1stHash: 0,
+      arraySeparator: ",",
       saveEvent: "change",
       debounceMs: 99,
       autosaveMs: 0,
@@ -160,15 +161,15 @@ When a focused control is saved during `beforeunload`, a session marker identifi
 
 ## URL encoding and older links
 
-The plugin encodes values with `encodeURIComponent`. Spaces become `%20` and literal plus signs become `%2B`. A raw `+` in an older jQuery link still means a plus. The plugin also reads literal dollar signs and tolerates stray percent signs.
+The development version after 1.2.1 uses the same URL format as FormSaver React. Names and values follow form encoding. A space becomes `+`, a literal plus becomes `%2B`, and `%20` still reads as a space. Both `tags[]` and `tags%5B%5D` identify the field named `tags[]`.
 
-A multi-select named `tags[]` with values `a,b` and `C++` uses one URL-encoded JSON array:
+For a multi-select named `tags[]` with values `a,b`, `C++` and `New York`, the default output is `#tags%5B%5D=a%2Cb,C%2B%2B,New+York`. Only literal commas separate items. A comma in a text field remains part of the text.
 
-```text
-#tags[]=%5B%22a%2Cb%22%2C%22C%2B%2B%22%5D
-```
+- Multi-selects and groups of same-name checkboxes use arrays. A single checkbox uses `1` or `0` when it differs from its default. Empty strings, empty lists and empty list items are omitted.
+- `arraySeparator` defaults to `,`. Set it to `false` or `''` for repeated names, or choose a literal separator such as `';'`. Match React's `urlHash.arraySeparator`. Repeated parameters also work with the default separator. For scalar fields the last value wins.
+- When sharing links, match field names, types and defaults. Use `noUseStorage: 1` to prevent missing values from falling back to a draft. In a recognized link, omitted lists and text fields without a stored fallback clear prefilled selections and text.
 
-Both `tags[]` and `tags%5B%5D` are accepted. An explicit `%5B%5D` (empty array) clears the selection. The plugin keeps ordinary field names readable and escapes delimiters such as `&` and `=` in new field names.
+**Migrating from 1.2.1.** Regenerate links containing JSON arrays or literal unescaped plus signs. For example, replace `#tags=%5B%22a%22%2C%22b%22%5D` with `#tags=a,b`. JSON-looking text now represents one literal item. Encode field names as well as values. Existing multi-select drafts and field load callbacks still use JSON strings. Same-name checkbox groups now save their selected values together as a JSON string.
 
 ## Sharing the hash with map-track-pos
 
