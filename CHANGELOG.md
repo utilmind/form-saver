@@ -2,7 +2,7 @@
 
 React and jQuery have independent version numbers. Each package lists its own release status.
 
-## form-saver-jquery 2.0.0 — Unreleased
+## form-saver-jquery 2.0.0 — 2026-12-28
 
 - **Browser requirements.** Load a `URLSearchParams` polyfill before FormSaver on browsers without this API, including IE11. Removed the built-in fallback.
 - Removed support for `window.lStorage` and `window.sStorage`. Blocked browser storage and quota errors no longer interrupt enabled URL sync. URL-only reset leaves local drafts untouched.
@@ -17,7 +17,7 @@ React and jQuery have independent version numbers. Each package lists its own re
 - Added optional `saveEvent: 'input'` and per-form `debounceMs`. The default remains `'change'` with a 99 ms delay for storage and immediate URL-only changes. Set `debounceMs: 0` to save synchronously.
 - Added `autosaveMs` (milliseconds) for focused fields, including range sliders and color pickers. Each form saves at the interval measured from its first unsaved edit, even during continuous typing. Defaults to 30000 ms. Set `0` to disable. Ordinary changes retain the 99 ms delay and URL-only changes remain immediate.
 
-## form-saver-react 0.3.0 — Unreleased
+## form-saver-react 0.3.0 — 2026-12-28
 
 - **Changed restore default.** Partial links override individual draft fields on mount and current fields on same-page hash changes. Set `urlHash: { restoreMode: 'replace' }` for the previous snapshot behavior.
 - Added `createFormUrl()` for selected values and exported `serializeFormValuesToUrlHash()` for compact fragments.
