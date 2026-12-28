@@ -893,7 +893,7 @@
         return this.each(function() {
             var $form = $(this),
                 isReset = options.reset,
-                autosaveMs = undefined === options.autosaveMs ? 30000 : options.autosaveMs,
+                autosaveMs = undefined === options.autosaveMs ? 30000 : options.autosaveMs, // default autosave delay, 30 seconds.
                 saveOnInput = 'input' === options.saveEvent,
                 autosave = validDelay(autosaveMs) && autosaveMs > 0,
                 $controls, $inputControls,
