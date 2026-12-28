@@ -121,15 +121,6 @@
             return 'number' === typeof ms && ms >= 0 && ms <= 2147483647;
         },
 
-        parseStoredData = function(value) {
-            if ('function' === typeof window.parseJSON) {
-                return window.parseJSON(value);
-            }
-
-            // Match utilmind commons: only objects and arrays are valid stored data.
-            return parseJsonContainer(value);
-        },
-
         parseJsonContainer = function(value) {
             try {
                 var parsed = JSON.parse(value);
@@ -138,6 +129,15 @@
                 }
             } catch (err) {}
             return undefined;
+        },
+
+        parseStoredData = function(value) {
+            if ('function' === typeof window.parseJSON) {
+                return window.parseJSON(value);
+            }
+
+            // Match utilmind commons: only objects and arrays are valid stored data.
+            return parseJsonContainer(value);
         },
 
         // Match URLSearchParams in React, including spaces, literal plus and punctuation.
