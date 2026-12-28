@@ -66,7 +66,7 @@
         defaultDebounceMs = 99, // default debounce time in milliseconds
 
         STR_STATUS_IS_LOADING = 'isLoadingStorage',
-        classNoSave = '.no-save, .no-save *', // Ignore a control or a whole subtree.
+        classNoSave = '.no-save, .no-save *', // Ignore a control (with .no-save class) or a whole subtree (controls inside of the <tag class="no-save"> ... </tag>).
                                  // And it's serve butter than "readonly" attribute. Sometimes we still want to save/restore even "readonly" fields.
         classNoReset = '.no-reset', // However if we reset entire form with native .reset() method, we can't exclude certain fields marked with .no-reset class.
 
@@ -421,9 +421,12 @@
                                             //  ...and have a possibility to override loaded data or simply CANCEL loading if something else (e.g. URL parameters)
                                             //  require to not restore the form from the localStorage.
                                             //  This event handler should return original or modified data object OR FALSE/NULL/0/{} to cancel loading from storage and use form from scratch.
-
-                            keyField, // required nonempty hash parameter
-                            hashChange) { // an in-page link updates the live form
+                            keyField,       // required nonempty hash parameter
+                                                // AK: we specify in `keyField` the most important field name, which must be present in order to have data restored.
+                                                // If it's not present in hash, but present in storage, we'll use storage and completely ignore #hash. (And vice versa, if it's present in #hash, we'll ignore storage.)
+                                                // Also `keyField` is ignored when user reloads the page (e.g. on F5 key press) when some auto-saved field is focused.
+                                                // see more info below, in the description of the plugin options.
+                            hashChange) {   // an in-page link updates the live form
             var replace = storageKey && 'replace' === storageKey.restoreMode,
                 arraySeparator = getArraySeparator(storageKey);
             storageKey = normalizeHashOptions(storageKey) || defStorageKey;
@@ -466,13 +469,17 @@
                 },
 
                 loadStoredItem = function(name) {
-                    return Object.prototype.hasOwnProperty.call(storedData, name) ? storedData[name] : null;
+                    return Object.prototype.hasOwnProperty.call(storedData, name)
+                        ? storedData[name]
+                        : null;
                 },
 
                 loadHashOrStorage = function(name) {
                     // An explicit empty value clears a field. Only a missing key can use the draft.
                     var value = hasFormHash ? getHashComponent(name) : null;
-                    return null === value && !(hasFormHash && replace) ? loadStoredItem(name) : value;
+                    return null === value && !(hasFormHash && replace)
+                        ? loadStoredItem(name)
+                        : value;
                 };
 
 
@@ -858,6 +865,11 @@
                 restoreMode: 'merge' (default) keeps omitted fields. 'replace' restores a complete snapshot.
                 keyField: require a nonempty hash parameter before applying any fields from the link.
                             Set to 1 or true to check the first restorable field.
+
+                                AK: if we use both #hash and localStorage, we should not mix their values on loading if some field omitted.
+                                If this key field found in #hashline, we'll keep using #hash for the rest of field, w/o restoring anything from localStorage.
+                                And wise versa, if the `keyField` omitted in #hash but found in storage, this means malformed #hash, so everything will be restored from localStorage only.
+
                             * keyField is ignored when user reloads the page (e.g. on F5 key press) when some auto-saved field is focused.
                             If field was not unfocused before page refresh, it using only localStorage and ignoring the #hash.
                             Because browser updating the storage, but not updating the address line (probably doesn't have a time to update the address line).
