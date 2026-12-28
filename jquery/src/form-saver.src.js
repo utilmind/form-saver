@@ -888,9 +888,9 @@
 
                 storageKey: the name of key in storage (either localStorage or sessionStorage)
                 noUseStorage: don't update localStorage when auto-updating. -1 = use sessionStorage (which clearing when the page is closed) instead of localStorage
-                saveEvent: 'change' (default) or 'input' to save text edits while typing.
+                saveEvent: 'change' (default) or 'input' to save edits before leaving the field.
                 debounceMs: delay after the last edit. Default 99 ms, or immediate for URL-only change. Use 0 to save immediately.
-                autosaveMs: positive number of milliseconds after the first unsaved text edit. Disabled by default.
+                autosaveMs: positive number of milliseconds after the first unsaved edit in a focused field. Disabled by default.
                 noUseHash: don't update #hashline when auto-updating
                 keep1stHash: keep the string used as prefix in the #hashline
                 storePasswords: okay to store & load content of the password input fields. Default is FALSE = do NOT store any content of password fields in localStorage/hash, since it's critically unsecure.
@@ -951,10 +951,13 @@
                 }
 
                 $controls = $form.find(serveControls);
-                // Use one event per control to avoid duplicate writes on blur or selection.
-                if (saveOnInput) {
+                if (saveOnInput || autosave) {
                     $controls = $controls.not(classNoSave);
                     $inputControls = $controls.not('select, [type="checkbox"], [type="radio"]');
+                }
+
+                // Use one event per control to avoid duplicate writes on blur or selection.
+                if (saveOnInput) {
                     $inputControls.on('input', saveEdit);
                     $controls.not($inputControls).on('change', saveEdit);
                 }else {
@@ -962,9 +965,7 @@
                 }
 
                 if (autosave && !(saveOnInput && 0 === options.debounceMs)) {
-                    $controls.not(classNoSave).filter(function() {
-                        return /^(text|textarea|search|tel|url|email|number|date|datetime-local|month|time|week)$/.test(this.type);
-                    }).on('input', function() {
+                    $inputControls.on('input', function() {
                         var field = this;
                         // Further typing must not postpone this form's first unsaved edit.
                         if (document.activeElement === field && undefined === $form.data(autosaveTimerDataKey)) {

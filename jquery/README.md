@@ -146,7 +146,7 @@ jQuery('#article').initFormSaver({
 });
 ```
 
-The first edit in a focused text input or textarea starts a timer for that form. Even if typing continues, FormSaver saves the current form after 30 seconds. Only another edit starts the next timer. An idle form performs no periodic writes.
+The first edit in a focused field starts a timer for that form. Autosave uses the same controls as `saveEvent: 'input'`, including textareas, range sliders and color pickers. Selects, checkboxes and radio buttons use `change` only. Even if typing continues, FormSaver saves the current form after 30 seconds. Only another edit starts the next timer. An idle form performs no periodic writes.
 
 Leaving the field cancels the timer. Ordinary saves follow the configured `saveEvent` and `debounceMs` settings. A manual save or page unload also cancels the pending autosave. The same storage, URL and field exclusions apply as for regular changes. The example disables URL updates to keep draft text out of links.
 

@@ -574,15 +574,47 @@ for (const file of [pkg.main, pkg.unpkg]) {
             assert.equal(window.location.hash, hash)
         })
 
+        for (const saveEvent of ['change', 'input']) {
+            test('autosaves focused range and color fields in ' + saveEvent + ' mode', (t) => {
+                const window = loadPlugin(t, source)
+                const clock = useClock(t, window)
+                const form = window.jQuery('#filters')
+                form.append('<input type="range" name="level"><input type="color" name="tint">')
+                form.initFormSaver({
+                    storageKey: 'draft',
+                    load: false,
+                    saveEvent,
+                    debounceMs: 300,
+                    autosaveMs: 200
+                })
+                const writes = t.mock.method(window.Storage.prototype, 'setItem')
+                for (const [name, value] of [
+                    ['level', '75'],
+                    ['tint', '#abcdef']
+                ]) {
+                    const field = form.find('[name="' + name + '"]')
+                    const count = writes.mock.callCount()
+                    field[0].focus()
+                    field.val(value).trigger('input')
+                    clock.tick(199)
+                    assert.equal(writes.mock.callCount(), count)
+                    clock.tick(1)
+                    assert.equal(JSON.parse(window.localStorage.getItem('draft'))[name], value)
+                    clock.tick(300)
+                    assert.equal(writes.mock.callCount(), count + 1)
+                }
+            })
+        }
+
         test('unfocused edits and excluded controls do not trigger autosave', (t) => {
             const window = loadPlugin(t, source)
             const clock = useClock(t, window)
             const form = window.jQuery('#filters')
             form.append(
-                '<input type="checkbox" name="flag"><input name="skip" class="no-save"><input type="password" name="secret"><input readonly name="read">'
+                '<input type="checkbox" name="flag"><input type="radio" name="mode"><select name="tag"><option>a</option></select><input name="skip" class="no-save"><input type="password" name="secret"><input readonly name="read">'
             )
             form.initFormSaver({ storageKey: 'draft', load: false, autosaveMs: 1000 })
-            form.find('input').each(function () {
+            form.find('input, select').each(function () {
                 this.focus()
                 window.jQuery(this).val('ignored').trigger('input')
                 if (this.name === 'category') {
