@@ -10,6 +10,7 @@ Keep React 0.2.0 and jQuery 1.2.1 feature-frozen. Start this work after the firs
 - [x] **jQuery input mode.** [Saving while typing](./jquery/README.md#saving-while-typing) supports `saveEvent: 'input'` with configurable `debounceMs`. Defaults remain `'change'` and 99 ms for storage. Tests count storage and history writes.
 - [x] **Shared URL format.** [React and jQuery links](./README.md#sharing-links-between-react-and-jquery) use form encoding and compact arrays. Repeated names and custom separators are supported. The new URL format supersedes legacy jQuery JSON links. The root test suite checks both directions against built packages. jQuery URL-only tests cover named and first-field `keyField` checks with and without a storage key.
 - [x] **jQuery browser support.** Use native storage independently of global aliases. Test blocked access, quota errors, reset and cleanup. Require `URLSearchParams` or an application-provided polyfill.
+- [x] **React metadata and storage failures.** Removed `version` while keeping old drafts readable. Tested blocked storage and quota failures in controlled and DOM forms.
 
 ## Ideas awaiting a decision
 
@@ -22,7 +23,6 @@ Keep the current API for the first release. Check real consumers before deprecat
 
 | Option | Current purpose | Decision to revisit |
 | --- | --- | --- |
-| `version` | Optional metadata for application migrations via `mapAfterLoad`. It never rejects an old draft on its own. | A candidate for removal if unused. Preserve reads of older envelopes and document any type changes. |
 | `urlHash.restore: false` | Read storage while exporting current values to a link. Useful when a link is meant for a separate viewer. | A candidate for removal if no one needs one-way sync. Check callers that must ignore an incoming link. |
 | `enabled` | Gate automatic restore and save until the intended user or record is known. | Keep under review. Re-enabling can trigger restoration. Test record changes and unsaved edits before changing semantics. |
 

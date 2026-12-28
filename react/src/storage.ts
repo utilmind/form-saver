@@ -15,7 +15,6 @@
 import type {
     BrowserStorageName,
     FormSaverFieldName,
-    FormSaverMeta,
     FormSaverValuesConstraint,
     ReadStoredFormOptions,
     StoredFormSaverData,
@@ -49,16 +48,13 @@ const safeParseJson = (value: string | null): unknown => {
     return null
 }
 
-// Optimized: Reduced overhead by removing helper function and using direct checks
+// Accept older envelopes, exposing only the metadata supported by the current API.
 const normalizeStoredData = <TValues extends FormSaverValuesConstraint<TValues>>(
     raw: unknown
 ): StoredFormSaverData<TValues> | null => {
-    // We cast to a partial shape just for validation to satisfy the linter
-    // raw has type StoredFormSaverData or null, but we need to check its shape manually in case of corrupted or stale data.
-    const r = raw as { values?: object; meta?: { savedAt?: number } } | null
-
-    return r && typeof r.values === 'object' && typeof r.meta?.savedAt === 'number'
-        ? (r as unknown as StoredFormSaverData<TValues>)
+    const data = raw as Partial<StoredFormSaverData<TValues>> | null
+    return data?.values && typeof data.values === 'object' && typeof data.meta?.savedAt === 'number'
+        ? { values: data.values, meta: { savedAt: data.meta.savedAt } }
         : null
 }
 
@@ -127,21 +123,13 @@ export const writeStoredForm = <TValues extends FormSaverValuesConstraint<TValue
         // Replacement saves do not need the old envelope or a synchronous storage read.
         const existing = mergeUnknownKeys ? readStoredForm<TValues>(storageKey, options) : null
         const valuesToSave = prepareFormValuesForSave(values, options.mapBeforeSave)
-        const meta: FormSaverMeta = {
-            savedAt: now()
-        }
-
-        if (options.version !== undefined) {
-            meta.version = options.version
-        }
-
         const data: StoredFormSaverData<TValues> = {
             values: mergeFormValues<TValues>(
                 existing ? existing.values : {},
                 valuesToSave,
                 mergeUnknownKeys
             ),
-            meta
+            meta: { savedAt: now() }
         }
 
         try {

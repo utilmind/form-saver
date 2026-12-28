@@ -148,7 +148,6 @@ describe('storage helper', () => {
                 tags: ['fast', 'fresh']
             },
             {
-                version: 'react-v1',
                 now: () => 123456
             }
         )
@@ -161,14 +160,30 @@ describe('storage helper', () => {
                 tags: ['fast', 'fresh']
             },
             meta: {
-                savedAt: 123456,
-                version: 'react-v1'
+                savedAt: 123456
             }
         })
 
         expect(readStoredForm<TestValues>('settings')).toEqual(saved)
         expect(readRawStorageJson('settings', localStorage)).toEqual(saved)
     })
+
+    it.each([3, 'old'])(
+        'reads a legacy envelope with version %s and writes only savedAt',
+        (version) => {
+            const values = { query: 'old', notes: 'keep' }
+            localStorage.setItem(
+                'settings',
+                JSON.stringify({ values, meta: { savedAt: 100, version } })
+            )
+            expect(readStoredForm('settings')).toEqual({ values, meta: { savedAt: 100 } })
+            writeStoredForm('settings', { query: 'new' }, { now: () => 200 })
+            expect(readRawStorageJson('settings', localStorage)).toEqual({
+                values: { query: 'new', notes: 'keep' },
+                meta: { savedAt: 200 }
+            })
+        }
+    )
 
     it('returns null for missing, invalid, or unsupported stored data', () => {
         expect(readStoredForm<TestValues>('missing')).toBeNull()

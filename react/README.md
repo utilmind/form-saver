@@ -533,7 +533,6 @@ useFormSaver<TValues>({
     saveEvent: 'change',
     autosaveMs: 30000,
     saveOnMount: false,
-    version,
     mergeUnknownKeys: true,
     restoreUnknownKeys: false,
     urlHash: false,
@@ -557,7 +556,6 @@ useFormSaver<TValues>({
 | `saveEvent`          | `'change'`       | Controlled text and textarea binders save on blur by default. Set to `'input'` to persist while typing. Checkbox, radio, select, and explicit setter operations remain save-triggering changes.             |
 | `autosaveMs`         | `30000`          | Interval in milliseconds. Save a dirty focused input or textarea, including range and color inputs. Further edits do not restart the timer. Set `0` to disable.                                                       |
 | `saveOnMount`        | `false`          | When `false`, the hook does not write `initialValues` to storage immediately after the first restore cycle. Set to `true` if you want storage to be created on mount even before the user changes anything. |
-| `version`            | `undefined`      | Optional storage format/application version saved in metadata.                                                                                                                                              |
 | `mergeUnknownKeys`   | `true`           | Preserve stored fields that are not present in the current form state.                                                                                                                                      |
 | `restoreUnknownKeys` | `false`          | Include unknown stored fields in React state. Usually keep this `false`.                                                                                                                                    |
 | `urlHash`            | `false`          | Set to `true` to restore from and mirror a compact controlled state into readable URL hash parameters. Empty values and default checkbox state are omitted. The object form supports [`keyField`](#required-link-parameter), `restore`, `historyMode`, `keepFirstHashPart`, and `arraySeparator`. |
@@ -648,7 +646,6 @@ useFormSaverDom({
     autosaveMs: 30000,
     restoreOnMount: true,
     urlHash: false,
-    version,
     mergeUnknownKeys: true,
     includePasswords: false,
     controlSelector,
@@ -729,11 +726,18 @@ The React version stores a JSON envelope:
         "enabled": true
     },
     "meta": {
-        "savedAt": 1710000000000,
-        "version": "optional"
+        "savedAt": 1710000000000
     }
 }
 ```
+
+**Migrating from 0.2.0.** The development version removes the `version` option from the hooks, `FormSaverScope` and `writeStoredForm`. Remove the option and any references to `meta.version` in callbacks. Older drafts still load. Only `savedAt` is exposed in metadata and written on the next save. If your migration depended on a version number, migrate the old data before upgrading or inspect the field names and values in `mapAfterLoad`.
+
+### Blocked or full storage
+
+If the browser denies access to storage or rejects a write, the form remains editable. FormSaver never switches storage areas or enables URL sharing on its own. With `urlHash` enabled it can still read and update the link. Without another destination, edits can be lost on reload.
+
+A failed storage write does not trigger `onSave` or advance `lastSavedAt`, even if the URL changed. Storage helpers catch browser errors internally. The DOM hook's `saveNow()` returns `null` on a failed write. If a pending write fails during `beforeunload`, FormSaver tries to update the enabled hash. Browsers may reload the old address or skip the event, so this cannot guarantee recovery.
 
 The React and jQuery storage formats are independent. Use separate storage keys if both implementations run on the same origin.
 

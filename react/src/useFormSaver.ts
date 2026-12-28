@@ -184,7 +184,6 @@ export const useFormSaver = <TValues extends FormSaverValuesConstraint<TValues>>
         saveEvent = DEF_FORM_SAVER_SAVE_EVENT,
         autosaveMs = DEF_FORM_SAVER_AUTOSAVE_MS,
         saveOnMount = false,
-        version,
         mergeUnknownKeys = true,
         restoreUnknownKeys = false,
         urlHash = false,
@@ -289,10 +288,7 @@ export const useFormSaver = <TValues extends FormSaverValuesConstraint<TValues>>
                 return
             }
 
-            const meta: FormSaverMeta = restoreSource.stored?.meta ?? {
-                savedAt: Date.now(),
-                ...(version === undefined ? {} : { version })
-            }
+            const meta: FormSaverMeta = restoreSource.stored?.meta ?? { savedAt: Date.now() }
             const loadedValues = mapAfterLoadRef.current
                 ? mapAfterLoadRef.current(sourceValues, meta)
                 : sourceValues
@@ -338,8 +334,7 @@ export const useFormSaver = <TValues extends FormSaverValuesConstraint<TValues>>
         urlHashArraySeparator,
         storage,
         storageKey,
-        valuesRef,
-        version
+        valuesRef
     ])
 
     const persistValues = useCallback(
@@ -369,16 +364,16 @@ export const useFormSaver = <TValues extends FormSaverValuesConstraint<TValues>>
                     storage !== false && shouldWriteStorage
                         ? writeStoredForm<TValues>(storageKey, valuesToSave, {
                               storage,
-                              version,
                               mergeUnknownKeys
                           })
                         : null
-                const currentStored = newlySaved ?? storedBeforeSave
+                // A previous draft cannot confirm a failed write or identify the pending edit on reload.
+                const currentStored = shouldWriteStorage ? newlySaved : storedBeforeSave
                 const previousHash =
                     storage === false && saveRequested ? window.location.hash : undefined
 
-                if (saveToUrlHash && urlHashEnabled) {
-                    const storedValues = mergeUnknownKeys ? (currentStored?.values ?? {}) : {}
+                if (urlHashEnabled && (saveToUrlHash || !currentStored)) {
+                    const storedValues = mergeUnknownKeys ? (storedBeforeSave?.values ?? {}) : {}
                     const hashValues =
                         newlySaved?.values ??
                         mergeFormValues<TValues>(storedValues, valuesToSave, mergeUnknownKeys)
@@ -402,8 +397,7 @@ export const useFormSaver = <TValues extends FormSaverValuesConstraint<TValues>>
                     cancelFocusedAutosave()
                 }
 
-                const saved =
-                    newlySaved ?? getUrlSaveResult<TValues>(previousHash, valuesToSave, version)
+                const saved = newlySaved ?? getUrlSaveResult<TValues>(previousHash, valuesToSave)
                 if (saved) {
                     setLastSavedAt(saved.meta.savedAt)
                     onSaveRef.current?.(saved.values, saved.meta)
@@ -427,8 +421,7 @@ export const useFormSaver = <TValues extends FormSaverValuesConstraint<TValues>>
             urlHashEnabled,
             urlHashHistoryMode,
             keepFirstHashPart,
-            urlHashArraySeparator,
-            version
+            urlHashArraySeparator
         ]
     )
 
@@ -610,7 +603,6 @@ export const useFormSaver = <TValues extends FormSaverValuesConstraint<TValues>>
                 clearSaveTimer()
                 cancelFocusedAutosave()
                 pendingSaveRef.current = false
-                // Only URL-only forms lack a stored fallback for the pending edit.
                 return persistValues(valuesRef.current, true, storage === false)
             },
             ownsField: (fieldName) =>

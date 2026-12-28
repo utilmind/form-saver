@@ -28,7 +28,6 @@ export type FormSaverFieldName<TValues> = Extract<keyof TValues, string>
 
 export interface FormSaverMeta {
     savedAt: number
-    version?: string | number
 }
 
 export interface StoredFormSaverData<
@@ -46,7 +45,6 @@ export interface WriteStoredFormOptions<
     TValues extends FormSaverValuesConstraint<TValues> = FormSaverValues
 > {
     storage?: BrowserStorageName
-    version?: string | number
     mergeUnknownKeys?: boolean
     now?: () => number
     mapBeforeSave?: (values: Partial<TValues>) => Partial<TValues>
@@ -91,7 +89,6 @@ export type UseFormSaverOptions<TValues extends FormSaverValuesConstraint<TValue
         /** Milliseconds from the first unsaved text edit. Defaults to 30000. Set to 0 to disable. */
         autosaveMs?: number
         saveOnMount?: boolean
-        version?: string | number
         mergeUnknownKeys?: boolean
         restoreUnknownKeys?: boolean
         urlHash?: boolean | FormSaverUrlHashOptions
@@ -113,7 +110,6 @@ export type UseFormSaverDomOptions = FormSaverDestination & {
     autosaveMs?: number
     restoreOnMount?: boolean
     urlHash?: boolean | FormSaverUrlHashOptions
-    version?: string | number
     mergeUnknownKeys?: boolean
     includePasswords?: boolean
     controlSelector?: string

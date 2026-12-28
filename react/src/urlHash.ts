@@ -491,14 +491,13 @@ const updateBrowserHash = (
 // Report a URL-only save only when the address actually changed.
 export const getUrlSaveResult = <TValues extends FormSaverValuesConstraint<TValues>>(
     previousHash: string | undefined,
-    values: Partial<TValues>,
-    version?: string | number
+    values: Partial<TValues>
 ): StoredFormSaverData<TValues> | null => {
     if (previousHash === undefined || previousHash === window.location.hash) {
         return null
     }
 
-    return { values, meta: { savedAt: Date.now(), version } }
+    return { values, meta: { savedAt: Date.now() } }
 }
 
 export const writeFormValuesToUrlHash = <TValues extends FormSaverValuesConstraint<TValues>>(

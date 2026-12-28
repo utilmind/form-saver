@@ -32,7 +32,6 @@ import {
     writeStoredForm
 } from './storage.js'
 import type {
-    FormSaverMeta,
     FormSaverValues,
     StoredFormSaverData,
     UseFormSaverDomOptions,
@@ -77,11 +76,6 @@ const isInputControl = (
         target.type !== 'radio' &&
         target.type !== 'file')
 
-const createRestoreMeta = (version: string | number | undefined): FormSaverMeta => ({
-    savedAt: Date.now(),
-    ...(version === undefined ? {} : { version })
-})
-
 // Hook
 export const useFormSaverDom = <TRoot extends HTMLElement = HTMLElement>(
     options: UseFormSaverDomOptions
@@ -95,7 +89,6 @@ export const useFormSaverDom = <TRoot extends HTMLElement = HTMLElement>(
         autosaveMs = DEF_FORM_SAVER_AUTOSAVE_MS,
         restoreOnMount = true,
         urlHash = false,
-        version,
         mergeUnknownKeys = true,
         includePasswords = false,
         controlSelector,
@@ -245,14 +238,14 @@ export const useFormSaverDom = <TRoot extends HTMLElement = HTMLElement>(
                     storage !== false && shouldWriteStorage
                         ? writeStoredForm<FormSaverValues>(storageKey, valuesToSave, {
                               storage,
-                              version,
                               mergeUnknownKeys
                           })
                         : null
-                const currentStored = newlySaved ?? storedBeforeSave
+                // A previous draft cannot confirm a failed write or identify the pending edit on reload.
+                const currentStored = shouldWriteStorage ? newlySaved : storedBeforeSave
                 const previousHash = storage === false ? window.location.hash : undefined
 
-                if (saveToUrlHash) {
+                if (saveToUrlHash || !currentStored) {
                     writeValuesToHash(values, newlySaved, valuesToSave)
                 }
 
@@ -262,8 +255,7 @@ export const useFormSaverDom = <TRoot extends HTMLElement = HTMLElement>(
                 }
 
                 const saved =
-                    newlySaved ??
-                    getUrlSaveResult<FormSaverValues>(previousHash, valuesToSave, version)
+                    newlySaved ?? getUrlSaveResult<FormSaverValues>(previousHash, valuesToSave)
                 if (saved) {
                     setLastSavedAt(saved.meta.savedAt)
                     onSaveRef.current?.(saved.values, saved.meta)
@@ -285,7 +277,6 @@ export const useFormSaverDom = <TRoot extends HTMLElement = HTMLElement>(
             onSaveRef,
             storage,
             storageKey,
-            version,
             writeValuesToHash
         ]
     )
@@ -311,7 +302,7 @@ export const useFormSaverDom = <TRoot extends HTMLElement = HTMLElement>(
                     return null
                 }
 
-                const meta = restoreSource.stored?.meta ?? createRestoreMeta(version)
+                const meta = restoreSource.stored?.meta ?? { savedAt: Date.now() }
                 const loadedValues = mapAfterLoadRef.current
                     ? mapAfterLoadRef.current(sourceValues, meta)
                     : sourceValues
@@ -340,7 +331,6 @@ export const useFormSaverDom = <TRoot extends HTMLElement = HTMLElement>(
                 if (restoreSource.source === 'hash' && storage !== false) {
                     const saved = writeStoredForm<FormSaverValues>(storageKey, completeValues, {
                         storage,
-                        version,
                         mergeUnknownKeys,
                         mapBeforeSave: mapBeforeSaveRef.current
                     })
@@ -378,7 +368,6 @@ export const useFormSaverDom = <TRoot extends HTMLElement = HTMLElement>(
             storage,
             storageKey,
             urlHashArraySeparator,
-            version,
             writeValuesToHash
         ]
     )
@@ -546,7 +535,6 @@ export const useFormSaverDom = <TRoot extends HTMLElement = HTMLElement>(
 
                 clearTimer(timerRef)
                 cancelFocusedAutosave()
-                // Only URL-only forms lack a stored fallback for the pending edit.
                 return saveCurrentRoot(root, storage === false)
             },
             ownsField: (_fieldName, activeElement) => root.contains(activeElement)

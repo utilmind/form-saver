@@ -98,7 +98,7 @@ The packages still have separate storage formats and restore policies. To share 
 
 ## React hook package
 
-React stores values in a JSON envelope per storage key. Related forms can preserve each other's fields with `mergeUnknownKeys`. Controlled text binders and DOM scopes save on blur/change by default, with a 30-second focused-control autosave fallback. In the development version, both packages use `autosaveMs` in milliseconds. React defaults to `30000` and jQuery to `0` (off). Set `saveEvent: 'input'` to save while typing.
+React stores values in a JSON envelope per storage key. The development version [removes the `version` option](./react/README.md#storage-format) and still reads older drafts. Related forms can preserve each other's fields with `mergeUnknownKeys`. Controlled text binders and DOM scopes save on blur/change by default, with a 30-second focused-control autosave fallback. In the development version, both packages use `autosaveMs` in milliseconds. React defaults to `30000` and jQuery to `0` (off). Set `saveEvent: 'input'` to save while typing.
 
 Enable `urlHash: true` to share filters in a link. Empty values and default checkbox states are omitted. A checkbox that differs from its default is encoded as `1` or `0`.
 

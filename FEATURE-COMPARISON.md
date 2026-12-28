@@ -12,7 +12,7 @@ Choose `useFormSaver` for controlled React state. For a direct comparison with `
 | Save delay | `debounceMs: 150` for scheduled saves. Set to `0` to skip the delay. Controlled text blur calls `saveNow()` directly. | `debounceMs: 99` per form. Set `0` to save immediately. URL-only `change` stays immediate when the delay is omitted. |
 | Save while typing | Opt in with `saveEvent: 'input'`. Calling `setValue` from your own `onChange` also schedules saves. | Opt in with [`saveEvent: 'input'`](./jquery/README.md#saving-while-typing). Try `debounceMs: 300`. Checkboxes, radios and selects keep `change`. |
 | Long edits without blur | `autosaveMs: 30000`. The first dirty edit starts a timer, including for `range` and `color`. Further edits do not postpone it. Set `0` to disable. | [`autosaveMs`](./jquery/README.md#saving-long-edits) is off by default. A positive interval follows the same timing and includes `range` and `color`. |
-| Reload during editing | Flushes pending edits on `beforeunload` when the browser fires it. | Same, with immediate hash updates in URL-only mode. |
+| Reload during editing | Flushes pending edits on `beforeunload`. If storage is blocked or full, tries the hash only when enabled. | Same, with immediate hash updates in URL-only mode. |
 | Manual operations | `saveNow()`, `resetValues()`, `clearStoredValues()` and DOM `restoreNow()`. | `saveForm()` and `loadForm()` as plugin methods or global helpers. Manual storage saves use the configured delay. |
 | Lifecycle controls | `enabled` gates automatic restore and save. Controlled mode offers `saveOnMount`, DOM mode offers `restoreOnMount`. | `load: false` skips initial restore. No equivalent runtime switch. |
 
@@ -32,7 +32,7 @@ A save captures the form as a whole. For example, changing a checkbox may save t
 | Browser history | `replace` by default, optional `historyMode: 'push'` inside `urlHash`. | `replaceState` only. |
 | Arrays in a link | Comma-separated by default. Custom separator or repeated parameters with `arraySeparator: false`. | Same compact format. Set `arraySeparator` at the top level in jQuery and inside `urlHash` in React. |
 | Literal plus and space | Raw `+` means space. Use `%2B` for plus. | Same. Both also accept `%20` for a space. |
-| Stored data | `{ values, meta }` with `savedAt` and optional `version` metadata. | Flat object with `_fs_ts`. |
+| Stored data | `{ values, meta }` with `meta.savedAt` only. Older versioned drafts remain readable. | Flat object with `_fs_ts`. |
 | Fields missing from a newer form | `mergeUnknownKeys: true` preserves other stored keys on save. Controlled restore uses known fields by default (`restoreUnknownKeys: false`). | A normal save replaces the stored object with the current form's values. |
 | Cleanup | Remove stored forms, individual values, or keys by prefix. Separate helpers clear or rebuild the hash. | Remove individual JSON keys or clear storage keys by prefix. |
 
