@@ -1,0 +1,34 @@
+# FormSaver baseline before Vanilla
+
+Run `npm ci` with Node.js 24, then `npm run benchmark` at the repository root. The command builds both libraries, reports sizes and runs the browser scenarios. It uses an installed Chrome by default. Set `BENCH_CHANNEL=msedge` to use installed Edge. Playwright Core uses an isolated browser context and intercepts page requests locally.
+
+Reference revision `4514652` on Windows with an Intel Core i9-11900H, Node 24.18.0, headless Chrome 159.0.8154.113, jQuery 3.8.0 and production React 18.3.1. Repeat on the same machine and browser with other workloads idle before drawing conclusions from small differences. These observations are a starting point for comparison, with no pass/fail thresholds.
+
+## JavaScript size in bytes
+
+| Package | Minified | gzip level 9 | Brotli |
+| --- | ---: | ---: | ---: |
+| form-saver-jquery 2.0.0 | 8,101 | 3,510 | 3,154 |
+| form-saver-react 0.3.0 | 23,277 | 8,196 | 7,420 |
+
+The plugin uses its shipped minified script. React uses a Vite bundle of all public exports targeting ES2019. Applications importing a subset may ship less code. Both measurements exclude peer dependencies, source maps and declarations.
+
+## Browser timings in milliseconds
+
+Each cell shows **mount and restore / one edit and save**. DOM uses `useFormSaverDom`. Controlled uses `useFormSaver` with `bind.text` for each input.
+
+| Destination | Text inputs | jQuery | React DOM | React controlled |
+| --- | ---: | ---: | ---: | ---: |
+| localStorage | 10 | 1.8 / 0.160 | 2.9 / 0.055 | 2.5 / 0.170 |
+| localStorage | 100 | 5.7 / 0.650 | 6.6 / 0.235 | 5.7 / 0.275 |
+| localStorage | 500 | 30.9 / 2.895 | 30.8 / 1.135 | 28.1 / 1.295 |
+| localStorage + URL | 10 | 1.9 / 0.245 | 2.4 / 0.250 | 1.5 / 0.260 |
+| localStorage + URL | 100 | 4.9 / 1.045 | 6.2 / 0.985 | 4.5 / 0.795 |
+| localStorage + URL | 500 | 34.2 / 5.530 | 34.5 / 4.905 | 24.4 / 3.855 |
+
+- Each scenario reports the median of 15 fresh documents, rotating implementation order. The benchmark seeds a complete local draft in the implementation's own format and starts with an empty hash in both modes.
+- Mount starts before creating the form and ends when jQuery initialization returns or React commits a restored timestamp. It includes HTML construction or React rendering. Script loading and draft preparation are outside the timer.
+- Each document warms up with 10 edits, then times a batch of 20 changes to the first focused field and divides by 20. Synthetic bubbling input events with `saveEvent: 'input'`, `debounceMs: 0` and `autosaveMs: 0` exercise immediate persistence on every edit. Normal defaults coalesce edits.
+- The harness checks all restored fields, saved values and the edited URL parameter or absence of a hash outside the timed sections. It measures synchronous work through event dispatch. Browser paint, deferred React work and physical disk flushes can happen later.
+
+For a future shared controller, compare the storage-only and URL cases separately. URL synchronization adds considerable work on large forms. Profile serialization and history updates separately before choosing an optimization.

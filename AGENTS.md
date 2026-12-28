@@ -1,3 +1,14 @@
+## Engineering priorities
+
+Apply these priorities in order when evaluating changes to FormSaver.
+
+1. Preserve correctness and URL compatibility across all implementations, including existing shared links.
+2. Prefer runtime performance over smaller bundles. Measure representative forms before optimizing hot paths.
+3. Keep shipped JavaScript compact and minimal. Compare minified, gzip and Brotli sizes without peer dependencies.
+4. Reuse code where it helps maintainability. Avoid abstractions that compromise the priorities above.
+
+Run `npm run benchmark` for the browser baseline before and after changes to the persistence or DOM hot paths. Compare on the same machine and browser. See [BENCHMARKS.md](BENCHMARKS.md) for the workload and reference measurements.
+
 ## Code Style and Readability
 
 - Use four spaces and single quotes in TypeScript and JavaScript. Write one statement per line. Wrap long expressions for readability. Keep required separators in `for` headers and avoid ambiguous line breaks that could join statements.

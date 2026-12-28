@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { Buffer } from 'node:buffer'
 import console from 'node:console'
-import { gzipSync } from 'node:zlib'
+import { brotliCompressSync, gzipSync } from 'node:zlib'
 import { build } from 'vite'
 
 // Include every public export, but leave the consumer's React installation out.
@@ -27,3 +27,4 @@ const script = Buffer.from(entry.code)
 const gzip = gzipSync(script, { level: 9 })
 console.log('Minified', script.length, 'bytes')
 console.log('Gzip (9)', gzip.length, 'bytes', '(' + (gzip.length / 1024).toFixed(2) + ' KiB)')
+console.log('Brotli', brotliCompressSync(script).length, 'bytes')
