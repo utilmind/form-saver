@@ -5,7 +5,9 @@
 [![jQuery npm version](https://img.shields.io/npm/v/form-saver-jquery?label=jQuery)](https://www.npmjs.com/package/form-saver-jquery)
 [![jQuery gzip 3.43 KiB](https://img.shields.io/badge/gzip-3.43%20KiB-00765f)](#bundle-size)
 
-FormSaver saves form drafts and settings in the browser. [Try a draft](https://form-saver.utilmind.com/), open the [React playground](https://form-saver.utilmind.com/react/) or explore the [jQuery plugin](https://form-saver.utilmind.com/jquery/).
+[Live Demo](https://form-saver.utilmind.com/) · [React](https://form-saver.utilmind.com/react/) · [jQuery](https://form-saver.utilmind.com/jquery/) · [map-track-pos demo](https://map-track-pos.utilmind.com/)
+
+FormSaver saves form drafts and settings in the browser.
 
 [Compare React and jQuery](./FEATURE-COMPARISON.md) for save timing, URL and storage precedence, and features specific to each package. See the [post-release plan](./TODO-sync-functionality.md) for proposed changes.
 
