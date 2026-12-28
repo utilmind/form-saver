@@ -88,7 +88,8 @@ export type UseFormSaverOptions<TValues extends FormSaverValuesConstraint<TValue
         enabled?: boolean
         debounceMs?: number
         saveEvent?: FormSaverSaveEvent
-        autosaveIntervalSeconds?: number
+        /** Milliseconds from the first unsaved text edit. Defaults to 30000. Set to 0 to disable. */
+        autosaveMs?: number
         saveOnMount?: boolean
         version?: string | number
         mergeUnknownKeys?: boolean
@@ -108,7 +109,8 @@ export type UseFormSaverDomOptions = FormSaverDestination & {
     enabled?: boolean
     debounceMs?: number
     saveEvent?: FormSaverSaveEvent
-    autosaveIntervalSeconds?: number
+    /** Milliseconds from the first unsaved text edit. Defaults to 30000. Set to 0 to disable. */
+    autosaveMs?: number
     restoreOnMount?: boolean
     urlHash?: boolean | FormSaverUrlHashOptions
     version?: string | number

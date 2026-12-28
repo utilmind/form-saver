@@ -10,7 +10,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import {
-    DEF_FORM_SAVER_AUTOSAVE_INTERVAL_SECONDS,
+    DEF_FORM_SAVER_AUTOSAVE_MS,
     DEF_FORM_SAVER_DEBOUNCE_MS,
     DEF_FORM_SAVER_SAVE_EVENT
 } from './defaults.js'
@@ -99,7 +99,7 @@ export const useFormSaverDom = <TRoot extends HTMLElement = HTMLElement>(
         enabled: requestedEnabled = true,
         debounceMs = DEF_FORM_SAVER_DEBOUNCE_MS,
         saveEvent = DEF_FORM_SAVER_SAVE_EVENT,
-        autosaveIntervalSeconds = DEF_FORM_SAVER_AUTOSAVE_INTERVAL_SECONDS,
+        autosaveMs = DEF_FORM_SAVER_AUTOSAVE_MS,
         restoreOnMount = true,
         urlHash = false,
         version,
@@ -142,7 +142,7 @@ export const useFormSaverDom = <TRoot extends HTMLElement = HTMLElement>(
     const { schedule: scheduleFocusedAutosave, cancel: cancelFocusedAutosave } =
         useFocusedControlAutosave({
             enabled: enabled && Boolean(root),
-            intervalSeconds: autosaveIntervalSeconds,
+            autosaveMs,
             isDirty: () => isDirtyRef.current,
             save: () => autosaveActionRef.current()
         })

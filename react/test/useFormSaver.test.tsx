@@ -95,7 +95,7 @@ interface ControlledDemoProps {
     debounceMs?: number
     urlHash?: boolean | FormSaverUrlHashOptions
     saveEvent?: FormSaverSaveEvent
-    autosaveIntervalSeconds?: number
+    autosaveMs?: number
     onSave?: () => void
 }
 
@@ -104,7 +104,7 @@ const ControlledDemo = ({
     debounceMs = 0,
     urlHash = false,
     saveEvent,
-    autosaveIntervalSeconds,
+    autosaveMs,
     onSave
 }: ControlledDemoProps) => {
     const formSaver = useFormSaver<SettingsFormValues>({
@@ -112,7 +112,7 @@ const ControlledDemo = ({
         initialValues,
         debounceMs,
         saveEvent,
-        autosaveIntervalSeconds,
+        autosaveMs,
         urlHash,
         onSave
     })
@@ -286,12 +286,10 @@ describe('useFormSaver', () => {
         })
     })
 
-    it('autosaves a dirty focused controlled text control once per configured interval', () => {
+    it('autosaves a dirty focused controlled text control after 30 seconds by default', () => {
         vi.useFakeTimers()
         const onSave = vi.fn()
-        const { container } = render(
-            <ControlledDemo autosaveIntervalSeconds={30} onSave={onSave} urlHash />
-        )
+        const { container } = render(<ControlledDemo onSave={onSave} urlHash />)
         const title = getInput(container, 'title')
 
         title.focus()
@@ -327,7 +325,7 @@ describe('useFormSaver', () => {
 
     it('can disable focused-control autosave with a zero interval', () => {
         vi.useFakeTimers()
-        const { container } = render(<ControlledDemo autosaveIntervalSeconds={0} />)
+        const { container } = render(<ControlledDemo autosaveMs={0} />)
         const title = getInput(container, 'title')
 
         title.focus()

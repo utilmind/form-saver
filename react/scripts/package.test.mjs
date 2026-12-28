@@ -14,6 +14,7 @@ test('the built public ESM entry loads its complete module graph', () => {
     assert.equal(typeof formSaver.useFormSaverDom, 'function')
     assert.equal(typeof formSaver.restoreUrlHashFromStorage, 'function')
     assert.equal(typeof formSaver.collectDomFormValues, 'function')
+    assert.equal(formSaver.DEF_FORM_SAVER_AUTOSAVE_MS, 30_000)
     assert.equal(formSaver.DEF_FORM_SAVER_HASH_ARRAY_SEPARATOR, ',')
 
     // A server-side import must not require window or browser storage.

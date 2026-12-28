@@ -44,7 +44,7 @@ const DomDemo = ({
     debounceMs = 0,
     urlHash = false,
     onSave,
-    autosaveIntervalSeconds,
+    autosaveMs,
     defaultEnabled = false
 }: {
     storageKey?: string
@@ -52,7 +52,7 @@ const DomDemo = ({
     debounceMs?: number
     urlHash?: boolean | FormSaverUrlHashOptions
     onSave?: () => void
-    autosaveIntervalSeconds?: number
+    autosaveMs?: number
     defaultEnabled?: boolean
 }) => {
     const formSaver = useFormSaverDom<HTMLFormElement>({
@@ -61,7 +61,7 @@ const DomDemo = ({
         debounceMs,
         urlHash,
         onSave,
-        autosaveIntervalSeconds
+        autosaveMs
     })
 
     return (
@@ -251,17 +251,17 @@ describe('useFormSaverDom', () => {
         expect(onSave).toHaveBeenCalled()
     })
 
-    it('autosaves a dirty focused DOM text control once per configured interval', () => {
+    it('autosaves a dirty focused DOM text control after the configured 500 ms', () => {
         vi.useFakeTimers()
         const onSave = vi.fn()
-        const { container } = render(<DomDemo autosaveIntervalSeconds={30} onSave={onSave} />)
+        const { container } = render(<DomDemo autosaveMs={500} onSave={onSave} />)
         const title = getInput(container, 'title')
 
         title.focus()
         fireEvent.input(title, { target: { value: 'Long DOM edit' } })
 
         act(() => {
-            vi.advanceTimersByTime(29_999)
+            vi.advanceTimersByTime(499)
         })
         expect(readStoredForm(STORAGE_KEY)).toBeNull()
 

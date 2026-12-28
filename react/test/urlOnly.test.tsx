@@ -131,6 +131,26 @@ describe('URL-only persistence', () => {
         expect(window.location.hash).toBe('#map')
     })
 
+    it('passes autosaveMs through FormSaverScope to URL-only forms', () => {
+        vi.useFakeTimers()
+        const view = render(
+            <FormSaverScope storage={false} urlHash autosaveMs={500}>
+                <input name="q" />
+            </FormSaverScope>
+        )
+        const input = view.getByRole('textbox')
+        input.focus()
+        fireEvent.input(input, { target: { value: 'draft' } })
+        act(() => {
+            vi.advanceTimersByTime(499)
+        })
+        expect(window.location.hash).toBe('')
+        act(() => {
+            vi.advanceTimersByTime(1)
+        })
+        expect(window.location.hash).toBe('#q=draft')
+    })
+
     it('flushes a focused scope on unload and restores the resulting link', () => {
         const scope = (
             <FormSaverScope asChild storage={false} urlHash>

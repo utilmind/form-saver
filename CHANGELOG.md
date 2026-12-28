@@ -4,10 +4,11 @@ React and jQuery have independent version numbers. Each package lists its own re
 
 ## form-saver-jquery — Unreleased
 
-- Added optional `autosaveIntervalSeconds` for focused text edits. Each form saves at the interval measured from its first unsaved edit, even during continuous typing. Disabled by default. Ordinary changes retain the 99 ms delay and URL-only changes remain immediate.
+- Added optional `autosaveMs` (milliseconds) for focused text edits. Each form saves at the interval measured from its first unsaved edit, even during continuous typing. Disabled by default. Ordinary changes retain the 99 ms delay and URL-only changes remain immediate.
 
 ## form-saver-react — Unreleased
 
+- **Breaking change:** Renamed `autosaveIntervalSeconds` to `autosaveMs` and `DEF_FORM_SAVER_AUTOSAVE_INTERVAL_SECONDS` to `DEF_FORM_SAVER_AUTOSAVE_MS`. Multiply existing option values by 1000. The default remains 30 seconds (`30000` ms), and `0` still disables autosave.
 - Added `urlHash.keyField` to all three React APIs. A missing or empty parameter rejects the entire form hash. FormSaver restores the saved draft or starts with the form defaults when no draft is available.
 - Added URL-only mode to `useFormSaver`, `useFormSaverDom` and `FormSaverScope`. Set `storage: false` and `urlHash: true` to skip browser storage, including reload markers. The storage key is optional in this mode.
 - TypeScript: `UseFormSaverOptions` and `UseFormSaverDomOptions` now use union types to require a key only for storage-backed forms. Consumers extending these interfaces should use a type intersection instead.

@@ -11,7 +11,7 @@ import { useCallback, useEffect, useRef } from 'react'
 
 interface UseFocusedControlAutosaveOptions {
     enabled: boolean
-    intervalSeconds: number
+    autosaveMs: number
     isDirty: () => boolean
     save: () => void
 }
@@ -46,7 +46,7 @@ export const isTextEditingControl = (control: Element | null): boolean => {
 
 export const useFocusedControlAutosave = ({
     enabled,
-    intervalSeconds,
+    autosaveMs,
     isDirty,
     save
 }: UseFocusedControlAutosaveOptions): FocusedControlAutosaveResult => {
@@ -71,8 +71,8 @@ export const useFocusedControlAutosave = ({
         (control: Element | null): void => {
             if (
                 !enabled ||
-                !Number.isFinite(intervalSeconds) ||
-                intervalSeconds <= 0 ||
+                !Number.isFinite(autosaveMs) ||
+                autosaveMs <= 0 ||
                 !isTextEditingControl(control)
             ) {
                 return
@@ -99,9 +99,9 @@ export const useFocusedControlAutosave = ({
                 }
 
                 saveRef.current()
-            }, intervalSeconds * 1000)
+            }, autosaveMs)
         },
-        [cancel, enabled, intervalSeconds]
+        [cancel, enabled, autosaveMs]
     )
 
     useEffect(() => cancel, [cancel])

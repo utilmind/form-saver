@@ -869,7 +869,7 @@
 
                 storageKey: the name of key in storage (either localStorage or sessionStorage)
                 noUseStorage: don't update localStorage when auto-updating. -1 = use sessionStorage (which clearing when the page is closed) instead of localStorage
-                autosaveIntervalSeconds: positive number of seconds after the first unsaved text edit. Disabled by default.
+                autosaveMs: positive number of milliseconds after the first unsaved text edit. Disabled by default.
                 noUseHash: don't update #hashline when auto-updating
                 keep1stHash: keep the string used as prefix in the #hashline
                 storePasswords: okay to store & load content of the password input fields. Default is FALSE = do NOT store any content of password fields in localStorage/hash, since it's critically unsecure.
@@ -907,7 +907,7 @@
         return this.each(function() {
             var $form = $(this),
                 isReset = options.reset,
-                seconds = options.autosaveIntervalSeconds,
+                autosaveMs = options.autosaveMs,
                 $controls;
 
             if (!$form.data(initPluginFnName)) { // avoid double initialization
@@ -931,7 +931,7 @@
                 });
 
                 // Larger delays overflow the browser's signed 32-bit timeout.
-                if ('number' === typeof seconds && seconds > 0 && seconds * 1000 <= 2147483647) {
+                if ('number' === typeof autosaveMs && autosaveMs > 0 && autosaveMs <= 2147483647) {
                     $controls.not(classNoSave).filter(function() {
                         return /^(text|textarea|search|tel|url|email|number|date|datetime-local|month|time|week)$/.test(this.type);
                     }).on('input', function() {
@@ -943,7 +943,7 @@
                                 if (document.activeElement === field) {
                                     saveForm($form, options, undefined, undefined, undefined, undefined, true);
                                 }
-                            }, seconds * 1000));
+                            }, autosaveMs));
                         }
                     }).on('blur', function() {
                         cancelAutosave($form);

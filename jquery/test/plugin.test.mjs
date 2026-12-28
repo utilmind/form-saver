@@ -219,9 +219,9 @@ for (const file of [pkg.main, pkg.unpkg]) {
             const window = loadPlugin(t, source)
             const $ = window.jQuery
             const timer = t.mock.method(window, 'setTimeout')
-            for (const seconds of [undefined, null, false, 0, -1, true, '1', Infinity, NaN]) {
+            for (const autosaveMs of [undefined, null, false, 0, -1, true, '1', Infinity, NaN]) {
                 const form = $('<form><input name="q"></form>').appendTo('body')
-                form.initFormSaver({ load: false, autosaveIntervalSeconds: seconds })
+                form.initFormSaver({ load: false, autosaveMs })
                 form.find('input')[0].focus()
                 form.find('input').val('draft').trigger('input')
             }
@@ -237,7 +237,7 @@ for (const file of [pkg.main, pkg.unpkg]) {
             const form = window.jQuery('#filters').initFormSaver({
                 storageKey: 'draft',
                 load: false,
-                autosaveIntervalSeconds: 2,
+                autosaveMs: 2000,
                 keep1stHash: true
             })
             const input = form.find('input')
@@ -265,7 +265,7 @@ for (const file of [pkg.main, pkg.unpkg]) {
             const clock = useClock(t, window)
             const form = window.jQuery('#filters').initFormSaver({
                 storageKey: 'draft',
-                autosaveIntervalSeconds: 1,
+                autosaveMs: 1000,
                 keep1stHash: true
             })
             const input = form.find('input')
@@ -281,7 +281,7 @@ for (const file of [pkg.main, pkg.unpkg]) {
             const form = window.jQuery('#filters').initFormSaver({
                 storageKey: 'draft',
                 load: false,
-                autosaveIntervalSeconds: 1,
+                autosaveMs: 1000,
                 noUseHash: 1
             })
             const input = form.find('input')
@@ -312,7 +312,7 @@ for (const file of [pkg.main, pkg.unpkg]) {
                 storageKey: 'first',
                 load: false,
                 noUseHash: 1,
-                autosaveIntervalSeconds: 1
+                autosaveMs: 1000
             })
             const second = $('<form><textarea name="body"></textarea></form>').appendTo('body')
             second.initFormSaver({
@@ -320,7 +320,7 @@ for (const file of [pkg.main, pkg.unpkg]) {
                 load: false,
                 noUseHash: 1,
                 noUseStorage: -1,
-                autosaveIntervalSeconds: 1
+                autosaveMs: 1000
             })
             const area = second.find('textarea')
             area[0].focus()
@@ -339,7 +339,7 @@ for (const file of [pkg.main, pkg.unpkg]) {
             const clock = useClock(t, window)
             const form = window
                 .jQuery('#filters')
-                .initFormSaver({ keep1stHash: true, noUseStorage: 1, autosaveIntervalSeconds: 0.5 })
+                .initFormSaver({ keep1stHash: true, noUseStorage: 1, autosaveMs: 500 })
             const input = form.find('input')
             input[0].focus()
             const writes = t.mock.method(window.history, 'replaceState')
@@ -359,7 +359,7 @@ for (const file of [pkg.main, pkg.unpkg]) {
             const clock = useClock(t, window)
             const input = window
                 .jQuery('#filters')
-                .initFormSaver({ storageKey: 'draft', load: false, autosaveIntervalSeconds: 1 })
+                .initFormSaver({ storageKey: 'draft', load: false, autosaveMs: 1000 })
                 .find('input')
             const hash = window.location.hash
             input[0].focus()
@@ -378,7 +378,7 @@ for (const file of [pkg.main, pkg.unpkg]) {
             form.append(
                 '<input type="checkbox" name="flag"><input name="skip" class="no-save"><input type="password" name="secret"><input readonly name="read">'
             )
-            form.initFormSaver({ storageKey: 'draft', load: false, autosaveIntervalSeconds: 1 })
+            form.initFormSaver({ storageKey: 'draft', load: false, autosaveMs: 1000 })
             form.find('input').each(function () {
                 this.focus()
                 window.jQuery(this).val('ignored').trigger('input')

@@ -104,7 +104,7 @@ All options are optional. This example sets an explicit storage key:
       noUseStorage: 0,
       noUseHash: 0,
       keep1stHash: 0,
-      autosaveIntervalSeconds: 0,
+      autosaveMs: 0,
       storePasswords: 0,
       keyField: null,
       onLoadStorage: function (storedData) { return storedData; },
@@ -118,13 +118,13 @@ Each form schedules its own save. If several forms share a page, enable URL sync
 
 ### Saving long edits
 
-In the development version after 1.2.1, set `autosaveIntervalSeconds` to a positive number to save a draft while the user is still typing. **Off by default.** Omitting the option or passing `0`, `false`, `null` or `undefined` keeps the usual behavior.
+In the development version after 1.2.1, set `autosaveMs` to a positive interval in milliseconds (e.g. `500` for half a second) to save a draft while the user is still typing. **Off by default.** Omitting the option or passing `0`, `false`, `null` or `undefined` keeps the usual behavior.
 
 ```js
 jQuery('#article').initFormSaver({
     storageKey: 'article-draft',
     noUseHash: 1,
-    autosaveIntervalSeconds: 30
+    autosaveMs: 30000
 });
 ```
 

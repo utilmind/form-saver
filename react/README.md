@@ -55,7 +55,6 @@ export function SettingsForm() {
         initialValues,
         debounceMs: 150,
         saveEvent: 'change',
-        autosaveIntervalSeconds: 30,
         mergeUnknownKeys: true,
         urlHash: true
     })
@@ -436,9 +435,11 @@ By default, DOM mode saves on browser `change` events. For text inputs and texta
 
 Set `saveEvent: 'input'` if you explicitly want save-while-typing behavior. In that mode, `debounceMs` controls the delay before writing to storage. The default is `saveEvent: 'change'` for both controlled binders and DOM scopes.
 
-Both APIs also use `autosaveIntervalSeconds: 30` by default. After the first unsaved edit in a focused text input or textarea, FormSaver starts one timer. Continued typing does not restart that timer. If the control is still focused and its value is still dirty when the interval expires, FormSaver saves the current values and updates the hash. A successful normal save cancels the timer; a later edit starts a new interval. Set `autosaveIntervalSeconds: 0` to disable this periodic focused-control autosave.
+Both APIs use `autosaveMs: 30000` (30 seconds) by default. Set `autosaveMs: 500` for half a second. After the first unsaved edit in a focused text input or textarea, FormSaver starts one timer. Continued typing does not restart that timer. If the control is still focused and its value is still dirty when the interval expires, FormSaver saves the current values and updates the hash. A successful normal save cancels the timer; a later edit starts a new interval. Set `autosaveMs: 0` to disable this periodic focused-control autosave.
 
-The defaults are exported as `DEF_FORM_SAVER_DEBOUNCE_MS`, `DEF_FORM_SAVER_SAVE_EVENT`, `DEF_FORM_SAVER_AUTOSAVE_INTERVAL_SECONDS`, and `DEF_FORM_SAVER_HASH_ARRAY_SEPARATOR`.
+**Migrating from 0.2.0.** Replace `autosaveIntervalSeconds` with `autosaveMs` and multiply existing values by 1000. For example, `autosaveIntervalSeconds: 5` becomes `autosaveMs: 5000`. Zero still disables autosave. Replace imports of `DEF_FORM_SAVER_AUTOSAVE_INTERVAL_SECONDS` with `DEF_FORM_SAVER_AUTOSAVE_MS`. The new constant already contains milliseconds.
+
+The defaults are exported as `DEF_FORM_SAVER_DEBOUNCE_MS`, `DEF_FORM_SAVER_SAVE_EVENT`, `DEF_FORM_SAVER_AUTOSAVE_MS`, and `DEF_FORM_SAVER_HASH_ARRAY_SEPARATOR`.
 
 `useFormSaverDom` scans this selector inside the scoped root:
 
@@ -528,7 +529,7 @@ useFormSaver<TValues>({
     enabled: true,
     debounceMs: 150,
     saveEvent: 'change',
-    autosaveIntervalSeconds: 30,
+    autosaveMs: 30000,
     saveOnMount: false,
     version,
     mergeUnknownKeys: true,
@@ -552,7 +553,7 @@ useFormSaver<TValues>({
 | `enabled`            | `true`           | Disable restore/save behavior when set to `false`.                                                                                                                                                          |
 | `debounceMs`         | `150`            | Delay after save-triggering changes such as `saveEvent: 'input'` or non-text control changes. Use `0` to save immediately.                                                                                   |
 | `saveEvent`          | `'change'`       | Controlled text and textarea binders save on blur by default. Set to `'input'` to persist while typing. Checkbox, radio, select, and explicit setter operations remain save-triggering changes.             |
-| `autosaveIntervalSeconds` | `30`       | Periodically save a dirty focused text control without writing on every keypress. The timer is not restarted by continued typing. Set `0` to disable.                                                       |
+| `autosaveMs`         | `30000`          | Interval in milliseconds. Periodically save a dirty focused text control without writing on every keypress. The timer is not restarted by continued typing. Set `0` to disable.                                                       |
 | `saveOnMount`        | `false`          | When `false`, the hook does not write `initialValues` to storage immediately after the first restore cycle. Set to `true` if you want storage to be created on mount even before the user changes anything. |
 | `version`            | `undefined`      | Optional storage format/application version saved in metadata.                                                                                                                                              |
 | `mergeUnknownKeys`   | `true`           | Preserve stored fields that are not present in the current form state.                                                                                                                                      |
@@ -642,7 +643,7 @@ useFormSaverDom({
     enabled: true,
     debounceMs: 150,
     saveEvent: 'change',
-    autosaveIntervalSeconds: 30,
+    autosaveMs: 30000,
     restoreOnMount: true,
     urlHash: false,
     version,
