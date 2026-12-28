@@ -113,9 +113,10 @@
         },
         
         parseNum = function(v, def) {
-            return isNaN(v = parseFloat(v))
-                ? (undefined !== def ? def : 0) // '' is good value too if set explicitly. Don't replace with 0 if string value set.
-                : v;
+            v = parseInt(v); // but it can be parseFloat too
+            return v >= 0 // && v <= 2147483647
+                ? v
+                : def || 0;
         },
 
         // Ignore malformed data and JSON primitives. Only objects and arrays are usable.
@@ -254,6 +255,7 @@
                             storePasswords, // by default it does not store data from password fields. But this can be enabled.
                             trigger) { // internal event type or 'autosave'
             var arraySeparator = getArraySeparator(storageKey),
+                delay = storageKey && storageKey.debounceMs, // use before the storageKey is normalized to string
                 isInput = 'input' === trigger,
                 unloading = 'beforeunload' === trigger;
 
@@ -266,8 +268,7 @@
                 storageKey = storageKey.storageKey;
             }
 
-            var delay,
-                theStorage = formStorage(noUseStorage),
+            var theStorage = formStorage(noUseStorage),
 
                 $form = $($form), // for sure
 
@@ -377,7 +378,7 @@
                 }
                 delay = 0;
             }else {
-                delay = parseNum(storageKey && storageKey.debounceMs, !theStorage && !isInput ? 0 : defaultDebounceMs);
+                delay = parseNum(delay, !theStorage && !isInput ? 0 : defaultDebounceMs);
             }
 
             // Input restarts only the debounce. The first edit's autosave deadline stays fixed.
@@ -906,7 +907,9 @@
         return this.each(function() {
             var $form = $(this),
                 isReset = options.reset,
-                autosaveMs = parseNum(options.autosaveMs, 30000), // default autosave delay, 30 seconds.
+                autosaveMs = undefined === options.autosaveMs
+                        ? 30000 // default autosave delay, 30 seconds.
+                        : parseNum(options.autosaveMs), // false/null turn off autosave
                 saveOnInput = 'input' === options.saveEvent,
 
                 $controls,
