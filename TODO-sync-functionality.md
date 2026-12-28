@@ -23,7 +23,7 @@ Keep the current API for the first release. Check real consumers before deprecat
 
 | Option | Current purpose | Decision to revisit |
 | --- | --- | --- |
-| `urlHash.restore: false` | Read storage while exporting current values to a link. Useful when a link is meant for a separate viewer. | A candidate for removal if no one needs one-way sync. Check callers that must ignore an incoming link. |
+| `urlHash.restore: false` | Write the hash while ignoring incoming values. | Keep for compatibility. Use the default two-way behavior for shareable links. Both hooks share option handling and regression tests. |
 | `enabled` | Gate automatic restore and save until the intended user or record is known. | Keep under review. Re-enabling can trigger restoration. Test record changes and unsaved edits before changing semantics. |
 
 ## Scope and verification

@@ -42,6 +42,7 @@ import {
     getRegisteredUrlHashDefaultValues,
     getUrlSaveResult,
     resolveFormRestoreSource,
+    resolveUrlHashOptions,
     restoreUrlHashFromStorage as restoreStoredUrlHash,
     subscribeToUrlHashDefaultValues,
     writeFormValuesToUrlHash
@@ -100,15 +101,15 @@ export const useFormSaverDom = <TRoot extends HTMLElement = HTMLElement>(
         onError
     } = options
 
-    const urlHashEnabled = urlHash === true || typeof urlHash === 'object'
+    const {
+        urlHashEnabled,
+        restoreFromUrlHash,
+        urlHashHistoryMode,
+        keyField,
+        keepFirstHashPart,
+        urlHashArraySeparator
+    } = resolveUrlHashOptions(urlHash)
     const enabled = requestedEnabled && (storage !== false || urlHashEnabled)
-    const restoreFromUrlHash =
-        urlHash === true || (typeof urlHash === 'object' && urlHash.restore !== false)
-    const urlHashHistoryMode =
-        typeof urlHash === 'object' ? (urlHash.historyMode ?? 'replace') : 'replace'
-    const keyField = typeof urlHash === 'object' ? urlHash.keyField : undefined
-    const keepFirstHashPart = typeof urlHash === 'object' && urlHash.keepFirstHashPart === true
-    const urlHashArraySeparator = typeof urlHash === 'object' ? urlHash.arraySeparator : undefined
 
     const [root, setRoot] = useState<TRoot | null>(null)
     const rootRef = useRef<TRoot | null>(null)
@@ -527,7 +528,7 @@ export const useFormSaverDom = <TRoot extends HTMLElement = HTMLElement>(
         return subscribeToPageUnload({
             storageKey,
             storage,
-            trackUrlHash: urlHashEnabled && restoreFromUrlHash,
+            trackUrlHash: restoreFromUrlHash,
             save: () => {
                 if (!isDirtyRef.current && timerRef.current === null) {
                     return null
@@ -546,8 +547,7 @@ export const useFormSaverDom = <TRoot extends HTMLElement = HTMLElement>(
         root,
         saveCurrentRoot,
         storage,
-        storageKey,
-        urlHashEnabled
+        storageKey
     ])
 
     return useMemo<UseFormSaverDomResult<TRoot>>(

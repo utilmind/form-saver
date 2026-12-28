@@ -19,12 +19,27 @@ import type {
     BrowserStorageName,
     FormSaverPrimitive,
     FormSaverUrlHashHistoryMode,
+    FormSaverUrlHashOptions,
     FormSaverValue,
     FormSaverValues,
     FormSaverValuesConstraint,
     RestoreUrlHashFromStorageOptions,
     StoredFormSaverData
 } from './types.js'
+
+export const resolveUrlHashOptions = (urlHash: boolean | FormSaverUrlHashOptions) => {
+    const options = typeof urlHash === 'object' ? urlHash : undefined
+    const urlHashEnabled = Boolean(urlHash)
+
+    return {
+        urlHashEnabled,
+        restoreFromUrlHash: urlHashEnabled && options?.restore !== false,
+        urlHashHistoryMode: options?.historyMode ?? 'replace',
+        keyField: options?.keyField,
+        keepFirstHashPart: options?.keepFirstHashPart === true,
+        urlHashArraySeparator: options?.arraySeparator
+    }
+}
 
 type UrlHashDefaultValuesProvider = () => Partial<FormSaverValues>
 

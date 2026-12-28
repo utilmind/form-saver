@@ -168,20 +168,20 @@ With browser storage enabled, restoration follows these rules:
 
 This avoids mixing a shared URL with stale values from the current browser. The focused-field exception is deliberately narrow: if any other recognized hash value differs from storage, FormSaver treats the URL as a genuinely different shared state and keeps the hash authoritative. The hash is treated as belonging to the initialized FormSaver scope, so enabling this option replaces the existing hash content. The same restore order is used by controlled and DOM-based APIs.
 
-Use the object form for one-way mirroring or explicit browser-history behavior:
+Use `urlHash: true` or the object form with its default restore behavior for links that should reopen the same form. For example, keep the map position while sharing the filters:
 
 ```tsx
 const form = useFormSaver<SettingsForm>({
     storageKey: 'settings-form',
     initialValues,
     urlHash: {
-        restore: false,
+        keepFirstHashPart: true,
         historyMode: 'replace'
     }
 })
 ```
 
-- `restore` defaults to `true`. Set it to `false` to write values to the hash without restoring from it.
+- `restore` defaults to `true`. Set it to `false` only for one-way output. The form ignores incoming values and can replace them with the local draft or defaults. Opening a copied URL in another browser will not restore the form with this setting.
 - [`keyField`](#required-link-parameter) is optional. Set it to a parameter name to use the saved draft when the link lacks a nonempty value for that parameter.
 - `historyMode` defaults to `'replace'`, which avoids adding a browser-history entry for every saved change. Use `'push'` only when each synchronized state should become a separate history entry.
 - `keepFirstHashPart` defaults to `false`. Set it to `true` when another component owns the first hash segment before the first `&`. FormSaver then reads and writes only the remaining hash parameters while leaving that first segment intact. This is the React equivalent of the jQuery `keep1stHash` option and is useful with map viewport trackers.

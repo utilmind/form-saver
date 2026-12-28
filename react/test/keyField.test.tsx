@@ -22,6 +22,40 @@ afterEach(() => {
     Reflect.deleteProperty(window.performance, 'getEntriesByType')
 })
 
+describe('urlHash.restore', () => {
+    const cases = [
+        { urlHash: false, city: 'Berlin', hash: '#city=Paris' },
+        { urlHash: true, city: 'Paris', hash: '#city=Paris' },
+        { urlHash: {}, city: 'Paris', hash: '#city=Paris' },
+        { urlHash: { restore: true }, city: 'Paris', hash: '#city=Paris' },
+        { urlHash: { restore: false }, city: 'Berlin', hash: '#country=Germany&city=Berlin' }
+    ]
+
+    beforeEach(() => {
+        writeStoredForm(storageKey, draft)
+        window.history.replaceState(null, '', '/#city=Paris')
+    })
+
+    it.each(cases)('controlled form with $urlHash', ({ urlHash, city, hash }) => {
+        const { result } = renderHook(() => useFormSaver({ ...options, urlHash }))
+        expect(result.current.values.city).toBe(city)
+        expect(window.location.hash).toBe(hash)
+        expect(readStoredForm(storageKey)?.values.city).toBe(city)
+    })
+
+    it.each(cases)('DOM scope with $urlHash', ({ urlHash, city, hash }) => {
+        const view = render(
+            <FormSaverScope storageKey={storageKey} urlHash={urlHash}>
+                <input name="country" />
+                <input name="city" aria-label="city" />
+            </FormSaverScope>
+        )
+        expect(view.getByLabelText('city')).toHaveProperty('value', city)
+        expect(window.location.hash).toBe(hash)
+        expect(readStoredForm(storageKey)?.values.city).toBe(city)
+    })
+})
+
 describe('urlHash.keyField', () => {
     it.each([
         '#map&city=Paris',
