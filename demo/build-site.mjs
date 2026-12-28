@@ -4,6 +4,7 @@ import { dirname, join } from 'node:path'
 import { URL } from 'node:url'
 
 const require = createRequire(new URL('../jquery/package.json', import.meta.url))
+const { version } = require('../jquery/package.json')
 const jqueryDir = dirname(require.resolve('jquery'))
 const out = 'demo/dist'
 const header = await readFile('demo/site/header.html', 'utf8')
@@ -41,6 +42,7 @@ for (const [source, target, active] of [
     links.push('<link rel="stylesheet" href="/assets/site.css">')
 
     const html = page
+        .replace('src="/assets/form-saver.js"', `src="/assets/form-saver.js?v=${version}"`)
         .replace('</head>', links.join('\n') + '\n</head>')
         .replace(/<body[^>]*>/, '$&\n' + nav)
     await writeFile(join(out, target), html)
