@@ -147,9 +147,11 @@
                 params.set('v', value);
                 return params.toString().slice(2);
             }
-            return encodeURIComponent(value).replace(/%20/g, '+').replace(/[!'()~]/g, function(ch) {
-                return '%' + ch.charCodeAt(0).toString(16).toUpperCase();
-            });
+            return encodeURIComponent(value)
+                        .replace(/%20/g, '+')
+                        .replace(/[!'()~]/g, function(ch) {
+                                return '%' + ch.charCodeAt(0).toString(16).toUpperCase();
+                        });
         },
 
         decodeHashComponent = function(value) {
