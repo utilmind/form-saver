@@ -625,6 +625,50 @@ for (const file of [pkg.main, pkg.unpkg]) {
             assert.equal(window.localStorage.length, 0)
         })
 
+        test('preserves password opt-in and partial reset exclusions', (t) => {
+            const window = loadPlugin(t, source)
+            const form = window
+                .jQuery('#filters')
+                .append(
+                    '<div class="section"><input type="password" name="pass" value="original">' +
+                        '<input name="keep" class="no-reset"></div>' +
+                        '<button type="button" class="reset-fields" data-reset-block=".section">Reset</button>'
+                )
+            const options = { storageKey: 'draft', noUseHash: 1, debounceMs: 0 }
+            form.initFormSaver({ ...options, load: false })
+            const password = form.find('[name="pass"]').val('edit')
+            const keep = form.find('[name="keep"]').val('kept')
+            form.saveForm()
+            assert.equal(JSON.parse(window.localStorage.getItem('draft')).pass, undefined)
+            window.saveForm(form, { ...options, storePasswords: true })
+            assert.equal(JSON.parse(window.localStorage.getItem('draft')).pass, 'edit')
+            form.find('.reset-fields').trigger('click')
+            assert.equal(password.val(), 'original')
+            assert.equal(keep.val(), 'kept')
+        })
+
+        test('emits change only for newly selected radios and changed checkboxes', (t) => {
+            const window = loadPlugin(t, source)
+            const hash = '#mode=b&flags=a,c&enabled=0'
+            window.history.replaceState(null, '', hash)
+            const form = window
+                .jQuery('#filters')
+                .append(
+                    '<input type="radio" name="mode" value="a" checked><input type="radio" name="mode" value="b">' +
+                        '<input type="checkbox" name="flags" value="a"><input type="checkbox" name="flags" value="c">' +
+                        '<input type="checkbox" name="enabled" value="off" checked>'
+                )
+            const changes = []
+            form.find('input').on('change', function () {
+                changes.push(this.value)
+            })
+            const options = { noUseStorage: 1, debounceMs: 0 }
+            window.loadForm(form, options)
+            window.loadForm(form, options)
+            assert.deepEqual(changes, ['b', 'a', 'c', 'off'])
+            assert.equal(window.saveForm(form, options), hash)
+        })
+
         test('debounces rapid edits independently for each form', async (t) => {
             const window = loadPlugin(t, source)
             const $ = window.jQuery
