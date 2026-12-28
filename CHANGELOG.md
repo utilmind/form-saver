@@ -4,6 +4,7 @@ React and jQuery have independent version numbers. Each package lists its own re
 
 ## form-saver-jquery — Unreleased
 
+- Draft restoration and key removal now use native `JSON.parse()` even when `window.parseJSON` is present. Custom parsers for non-JSON drafts are no longer called.
 - Fixed `keyField` in URL-only mode with and without a storage key. A named field is checked regardless of form order. `true` checks the first eligible field.
 - **Breaking URL change.** Adopted React form encoding for names and values. Spaces use `+` and literal plus signs use `%2B`. Regenerate old JSON-array links. Multi-selects and same-name checkbox groups use compact lists, with `arraySeparator: false` for repeated parameters. Multi-select storage remains JSON. Checkbox groups now store their selected values as a JSON string.
 - Preserved the opaque map segment on read, including prefixes that look like field names. Recognized links clear omitted text and lists when there is no stored fallback.

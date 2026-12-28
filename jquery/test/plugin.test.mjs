@@ -1015,17 +1015,29 @@ for (const file of [pkg.main, pkg.unpkg]) {
             assert.equal(form.find('[name="category"]').val(), 'shops')
         })
 
-        test('the plugin honors an existing parseJSON helper', (t) => {
+        test('restores and edits drafts independently of window.parseJSON', (t) => {
             const window = loadPlugin(t, source)
-            window.localStorage.setItem('filters', 'custom')
-            window.parseJSON = (value) => {
-                assert.equal(value, 'custom')
-                return { category: 'parks' }
-            }
+            window.parseJSON = () => assert.fail('Unexpected window.parseJSON call')
+            window.localStorage.setItem('filters', '{"category":"parks","notes":"keep"}')
 
             const form = window.jQuery('#filters')
             form.initFormSaver({ storageKey: 'filters', noUseHash: 1 })
-            assert.equal(form.find('[name="category"]').val(), 'parks')
+            assert.equal(form.find('input').val(), 'parks')
+            window.removeStoredJsonKeys('filters', 'category')
+            assert.deepEqual(JSON.parse(window.localStorage.getItem('filters')), { notes: 'keep' })
+        })
+
+        test('ignores malformed JSON and primitive drafts without overwriting them', (t) => {
+            for (const raw of ['{"category":', '[1,', 'null', 'true', '42', '"text"']) {
+                const window = loadPlugin(t, source)
+                window.sessionStorage.setItem('filters', raw)
+                const form = window.jQuery('#filters')
+                form.find('input').val('default')
+                form.initFormSaver({ storageKey: 'filters', noUseHash: 1, noUseStorage: -1 })
+                assert.equal(form.find('input').val(), 'default')
+                window.removeStoredJsonKeys('filters', 'category', true)
+                assert.equal(window.sessionStorage.getItem('filters'), raw)
+            }
         })
 
         test('flushes to session storage on unload without changing the URL', (t) => {

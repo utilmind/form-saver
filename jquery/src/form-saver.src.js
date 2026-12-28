@@ -121,23 +121,14 @@
             return 'number' === typeof ms && ms >= 0 && ms <= 2147483647;
         },
 
+        // Ignore malformed data and JSON primitives. Only objects and arrays are usable.
         parseJsonContainer = function(value) {
             try {
                 var parsed = JSON.parse(value);
                 if (null !== parsed && 'object' === typeof parsed) {
                     return parsed;
                 }
-            } catch (err) {}
-            return undefined;
-        },
-
-        parseStoredData = function(value) {
-            if ('function' === typeof window.parseJSON) {
-                return window.parseJSON(value);
-            }
-
-            // Match utilmind commons: only objects and arrays are valid stored data.
-            return parseJsonContainer(value);
+            }catch(err) {}
         },
 
         // Match URLSearchParams in React, including spaces, literal plus and punctuation.
@@ -456,7 +447,7 @@
                 hashLine = noUseHash
                     ? '' // prevent using #hash
                     : location.hash.slice(1), // remove 1st character #
-                storedData = (theStorage && parseStoredData(theStorage.getItem(storageKey))) || {},
+                storedData = (theStorage && parseJsonContainer(theStorage.getItem(storageKey))) || {},
 
                 groups = Object.create(null),
                 $controls = getControls($form, storePasswords, groups),
@@ -715,7 +706,7 @@
         // Read, Decode, Remove specific keys from the associative array, Save updated data.
         removeStoredJsonKeys = function(storageKey, keysToRemove, isSessionStorage) { // keysToRemove can be either single value or array of strings
             var theStorage = isSessionStorage ? ssStorage : llStorage,
-                value = parseStoredData(theStorage.getItem(storageKey)),
+                value = parseJsonContainer(theStorage.getItem(storageKey)),
                 key;
 
             if (value) {

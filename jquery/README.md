@@ -91,7 +91,7 @@ jQuery('#filters')
     .initFormSaver({ storageKey: 'filters' });
 ```
 
-The notification uses [AlertifyJS](https://alertifyjs.com/) when available. FormSaver also works without utilmind commons.
+The notification uses [AlertifyJS](https://alertifyjs.com/) when available. FormSaver also works without utilmind commons. It reads drafts with native `JSON.parse()` and ignores malformed JSON and primitive values. A global `window.parseJSON` helper is never called.
 
 ## jQuery API
 

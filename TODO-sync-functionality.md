@@ -27,7 +27,7 @@ Keep the current API for the first release. Check real consumers before deprecat
 
 ## Scope and verification
 
-- Leave Typeahead and utilmind commons integration in jQuery. Do not add jQuery version metadata, `onSave` or `onError` in this plan. Other differences in the comparison are not automatic feature requests.
+- Keep optional Typeahead and `resetForm()` support in jQuery. Use native JSON parsing independently of utilmind commons. Do not add jQuery version metadata, `onSave` or `onError` in this plan. Other differences in the comparison are not automatic feature requests.
 - Keep existing defaults and saved formats unless a change is approved. Test old links, values and both map initialization orders. Check React SSR and both controlled and DOM paths.
 - For jQuery changes, compare minified, gzip and Brotli sizes and exercise both scripts on jQuery 1.7, 1.12.4, 2.2.4, 3.7.1 and the locked version.
 - Update the comparison, package documentation, changelog and this checklist with each implemented change.
