@@ -24,6 +24,13 @@ function loadPlugin(t, source) {
     return window
 }
 
+function useClock(t, window) {
+    t.mock.timers.enable({ apis: ['setTimeout'] })
+    t.mock.method(window, 'setTimeout', globalThis.setTimeout)
+    t.mock.method(window, 'clearTimeout', globalThis.clearTimeout)
+    return t.mock.timers
+}
+
 test('the distribution exposes both browser files and keeps jQuery external', () => {
     const workspace = require('../package.json')
     const readable = readFileSync(require.resolve('../dist'), 'utf8')
@@ -206,6 +213,181 @@ for (const file of [pkg.main, pkg.unpkg]) {
             assert.equal(JSON.parse(window.sessionStorage.getItem(key)).category, 'edited')
             assert.equal(window.localStorage.length, 0)
             assert.equal(window.location.hash, '#category=saved')
+        })
+
+        test('autosave is opt-in and ignores disabled or invalid intervals', (t) => {
+            const window = loadPlugin(t, source)
+            const $ = window.jQuery
+            const timer = t.mock.method(window, 'setTimeout')
+            for (const seconds of [undefined, null, false, 0, -1, true, '1', Infinity, NaN]) {
+                const form = $('<form><input name="q"></form>').appendTo('body')
+                form.initFormSaver({ load: false, autosaveIntervalSeconds: seconds })
+                form.find('input')[0].focus()
+                form.find('input').val('draft').trigger('input')
+            }
+            const input = $('#filters').initFormSaver({ load: false }).find('input')
+            input[0].focus()
+            input.val('draft').trigger('input')
+            assert.equal(timer.mock.callCount(), 0)
+        })
+
+        test('continuous typing saves the latest edit at the original deadline and then stops', (t) => {
+            const window = loadPlugin(t, source)
+            const clock = useClock(t, window)
+            const form = window.jQuery('#filters').initFormSaver({
+                storageKey: 'draft',
+                load: false,
+                autosaveIntervalSeconds: 2,
+                keep1stHash: true
+            })
+            const input = form.find('input')
+            input[0].focus()
+            const writes = t.mock.method(window.Storage.prototype, 'setItem')
+            input.val('ca').trigger('input')
+            clock.tick(1900)
+            input.val('cafes').trigger('input')
+            clock.tick(99)
+            assert.equal(writes.mock.callCount(), 0)
+            clock.tick(1)
+            assert.equal(JSON.parse(window.localStorage.getItem('draft')).category, 'cafes')
+            assert.equal(window.location.hash, '#50.4501,30.5234,12z&category=cafes')
+            assert.equal(window.sessionStorage.length, 0)
+            clock.tick(10000)
+            assert.equal(writes.mock.callCount(), 1)
+            input.val('parks').trigger('input')
+            clock.tick(2000)
+            assert.equal(writes.mock.callCount(), 2)
+            assert.equal(JSON.parse(window.localStorage.getItem('draft')).category, 'parks')
+        })
+
+        test('typing during initial link restoration still updates the URL at the deadline', (t) => {
+            const window = loadPlugin(t, source)
+            const clock = useClock(t, window)
+            const form = window.jQuery('#filters').initFormSaver({
+                storageKey: 'draft',
+                autosaveIntervalSeconds: 1,
+                keep1stHash: true
+            })
+            const input = form.find('input')
+            input[0].focus()
+            input.val('parks').trigger('input')
+            clock.tick(1000)
+            assert.equal(window.location.hash, '#50.4501,30.5234,12z&category=parks')
+        })
+
+        test('an ordinary change or manual save cancels autosave and keeps the 99 ms delay', (t) => {
+            const window = loadPlugin(t, source)
+            const clock = useClock(t, window)
+            const form = window.jQuery('#filters').initFormSaver({
+                storageKey: 'draft',
+                load: false,
+                autosaveIntervalSeconds: 1,
+                noUseHash: 1
+            })
+            const input = form.find('input')
+            const writes = t.mock.method(window.Storage.prototype, 'setItem')
+            input[0].focus()
+            input.val('first').trigger('input')
+            clock.tick(950)
+            input.trigger('change')
+            input[0].blur()
+            clock.tick(98)
+            assert.equal(writes.mock.callCount(), 0)
+            clock.tick(1)
+            assert.equal(writes.mock.callCount(), 1)
+            input[0].focus()
+            input.val('second').trigger('input')
+            form.saveForm()
+            input.val('third').trigger('input')
+            clock.tick(2000)
+            assert.equal(writes.mock.callCount(), 2)
+            assert.equal(JSON.parse(window.localStorage.getItem('draft')).category, 'third')
+        })
+
+        test('a save in another form leaves the focused session draft timer alone', (t) => {
+            const window = loadPlugin(t, source)
+            const clock = useClock(t, window)
+            const $ = window.jQuery
+            const first = $('#filters').initFormSaver({
+                storageKey: 'first',
+                load: false,
+                noUseHash: 1,
+                autosaveIntervalSeconds: 1
+            })
+            const second = $('<form><textarea name="body"></textarea></form>').appendTo('body')
+            second.initFormSaver({
+                storageKey: 'second',
+                load: false,
+                noUseHash: 1,
+                noUseStorage: -1,
+                autosaveIntervalSeconds: 1
+            })
+            const area = second.find('textarea')
+            area[0].focus()
+            area.val('notes').trigger('input')
+            first.find('input').val('parks').trigger('change')
+            clock.tick(1000)
+            assert.equal(JSON.parse(window.localStorage.getItem('first')).category, 'parks')
+            assert.equal(JSON.parse(window.sessionStorage.getItem('second')).body, 'notes')
+            assert.equal(window.localStorage.getItem('second'), null)
+            assert.equal(window.location.hash, '#50.4501,30.5234,12z&category=cafes')
+        })
+
+        test('URL-only autosave preserves the empty map slot and cancels on unload', (t) => {
+            const window = loadPlugin(t, source)
+            window.history.replaceState(null, '', '/')
+            const clock = useClock(t, window)
+            const form = window
+                .jQuery('#filters')
+                .initFormSaver({ keep1stHash: true, noUseStorage: 1, autosaveIntervalSeconds: 0.5 })
+            const input = form.find('input')
+            input[0].focus()
+            const writes = t.mock.method(window.history, 'replaceState')
+            input.val('parks').trigger('input')
+            clock.tick(500)
+            assert.equal(window.location.hash, '#&category=parks')
+            input.val('cafes').trigger('input')
+            window.dispatchEvent(new window.Event('beforeunload'))
+            assert.equal(window.location.hash, '#&category=cafes')
+            clock.tick(2000)
+            assert.equal(writes.mock.callCount(), 2)
+            assert.equal(window.localStorage.length + window.sessionStorage.length, 0)
+        })
+
+        test('unload flushes a focused draft without a later hash rewrite', (t) => {
+            const window = loadPlugin(t, source)
+            const clock = useClock(t, window)
+            const input = window
+                .jQuery('#filters')
+                .initFormSaver({ storageKey: 'draft', load: false, autosaveIntervalSeconds: 1 })
+                .find('input')
+            const hash = window.location.hash
+            input[0].focus()
+            input.val('pending').trigger('input')
+            window.dispatchEvent(new window.Event('beforeunload'))
+            input.val('unsaved')
+            clock.tick(2000)
+            assert.equal(JSON.parse(window.localStorage.getItem('draft')).category, 'pending')
+            assert.equal(window.location.hash, hash)
+        })
+
+        test('unfocused edits and excluded controls do not trigger autosave', (t) => {
+            const window = loadPlugin(t, source)
+            const clock = useClock(t, window)
+            const form = window.jQuery('#filters')
+            form.append(
+                '<input type="checkbox" name="flag"><input name="skip" class="no-save"><input type="password" name="secret"><input readonly name="read">'
+            )
+            form.initFormSaver({ storageKey: 'draft', load: false, autosaveIntervalSeconds: 1 })
+            form.find('input').each(function () {
+                this.focus()
+                window.jQuery(this).val('ignored').trigger('input')
+                if (this.name === 'category') {
+                    this.blur()
+                }
+                clock.tick(1200)
+            })
+            assert.equal(window.localStorage.length, 0)
         })
 
         test('debounces rapid edits independently for each form', async (t) => {

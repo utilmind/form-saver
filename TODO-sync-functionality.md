@@ -6,7 +6,7 @@ Keep React 0.2.0 and jQuery 1.2.1 feature-frozen. Start this work after the firs
 
 - [x] **React — URL-only persistence.** All three APIs support [`storage: false, urlHash: true`](./react/README.md#url-only-mode) without a key. With both destinations off, values stay in memory. Tests cover blocked storage, link restoration, map prefixes, clearing and pending edits on unload.
 - [x] **React — incomplete links.** [`urlHash.keyField`](./react/README.md#required-link-parameter) requires a nonempty parameter. Incomplete links fall back to the whole draft or to form defaults, including in URL-only mode. Tests cover missing, empty and zero values, map prefixes, reload and navigation.
-- [ ] **jQuery — optional focused-field autosave.** A positive `autosaveIntervalSeconds` starts a per-form timer on the first unsaved text edit. Continued typing must not postpone it. Save only dirty values. Cancel pending work on ordinary save and unload. Omitted, `undefined`, `null`, `false` and `0` all disable periodic saving. Keep `change` and the existing 99 ms delay by default. Test two forms, continuous typing, blur, unload and all storage modes. Avoid an idle interval or a new dependency.
+- [x] **jQuery — optional focused-field autosave.** [`autosaveIntervalSeconds`](./jquery/README.md#saving-long-edits) defaults to off. The first unsaved text edit starts a per-form timer. Tests cover continuous typing, independent forms, blur, manual saves, unload and all storage modes.
 
 ## Ideas awaiting a decision
 

@@ -2,6 +2,10 @@
 
 React and jQuery have independent version numbers. Each package lists its own release status.
 
+## form-saver-jquery — Unreleased
+
+- Added optional `autosaveIntervalSeconds` for focused text edits. Each form saves at the interval measured from its first unsaved edit, even during continuous typing. Disabled by default. Ordinary changes retain the 99 ms delay and URL-only changes remain immediate.
+
 ## form-saver-react — Unreleased
 
 - Added `urlHash.keyField` to all three React APIs. A missing or empty parameter rejects the entire form hash. FormSaver restores the saved draft or starts with the form defaults when no draft is available.

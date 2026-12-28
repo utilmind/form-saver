@@ -62,6 +62,7 @@
     var defStorageKey = 'form',
 
         saveTimerDataKey = 'fsTimer', // unique for each form. This is not storage key. This is jQuery.data key.
+        autosaveTimerDataKey = 'fsAutosaveTimer',
         debounceMs = 99, // default debounce time in milliseconds
 
         STR_STATUS_IS_LOADING = 'isLoadingStorage',
@@ -116,6 +117,14 @@
 
 
         // @private helpers
+
+        cancelAutosave = function($form) {
+            var timer = $form.data(autosaveTimerDataKey);
+            if (undefined !== timer) {
+                clearTimeout(timer);
+                $form.removeData(autosaveTimerDataKey);
+            }
+        },
 
         parseStoredData = function(value) {
             if ('function' === typeof window.parseJSON) {
@@ -210,7 +219,8 @@
                             keep1stHash, // keep the first #hash intact, store all values in address line after it.
                             noUseHash, // don't use #hasline in the browser address line
                             noUseStorage, // prepare and return #hashline only. Without overwriting the localStorage. -1 (or another negative value) = use sessionStorage instead of localStorage.
-                            storePasswords) { // by default it does not store data from password fields. But this can be enabled.
+                            storePasswords, // by default it does not store data from password fields. But this can be enabled.
+                            isAutosave) { // internal: the interval has already elapsed
             storageKey = normalizeHashOptions(storageKey);
             if (storageKey) {
                 // if this is object -- split into components
@@ -338,6 +348,7 @@
             if (0 > noUseStorage) {
                 noUseStorage = 0; // use it, but session, instead of permanent storage
             }
+            cancelAutosave($form);
             // Don't let to save information more often than once per Nms. (AK: I don't remember why I did it, but okay.)
             if (noUseStorage) { // immediately prepare hash if we don't write anything to storage
                 return doSave(); // returns #hashline
@@ -345,12 +356,17 @@
 
             // A change in another form must not cancel this form's pending save.
             clearTimeout($form.data(saveTimerDataKey));
-            if (noWait) {
+            if (noWait || isAutosave) {
                 $form.removeData(saveTimerDataKey);
-                doSave(); // save immediately without waiting for the debounce timer, because 'beforeunload' event is triggered.
+                doSave(); // Flush immediately on unload or when the autosave is due.
             }else {
                 $form.data(saveTimerDataKey, setTimeout(function() {
                     $form.removeData(saveTimerDataKey);
+                    // Include edits made during the debounce, except when link restoration
+                    // only updated storage and the new edit still needs to reach the URL.
+                    if (!noUseHash || ($form.data(initPluginFnName) || {}).noUseHash) {
+                        cancelAutosave($form);
+                    }
                     try {
                         doSave();
                     }catch(err){};
@@ -853,6 +869,7 @@
 
                 storageKey: the name of key in storage (either localStorage or sessionStorage)
                 noUseStorage: don't update localStorage when auto-updating. -1 = use sessionStorage (which clearing when the page is closed) instead of localStorage
+                autosaveIntervalSeconds: positive number of seconds after the first unsaved text edit. Disabled by default.
                 noUseHash: don't update #hashline when auto-updating
                 keep1stHash: keep the string used as prefix in the #hashline
                 storePasswords: okay to store & load content of the password input fields. Default is FALSE = do NOT store any content of password fields in localStorage/hash, since it's critically unsecure.
@@ -889,7 +906,9 @@
         }
         return this.each(function() {
             var $form = $(this),
-                isReset = options.reset;
+                isReset = options.reset,
+                seconds = options.autosaveIntervalSeconds,
+                $controls;
 
             if (!$form.data(initPluginFnName)) { // avoid double initialization
                 $form.data(initPluginFnName, options); // we don't care if `options` will be changed outside. We only checking whether such data key exists, this is enough. And `options` as value can be just useful.
@@ -906,10 +925,30 @@
                 }
 
                 // save to storage on each change
-                $form.find(serveControls)
-                    .on('change', function() { // It can be 'change input paste', but we don't need to update storage so often.
-                        saveForm($form, options);
+                $controls = $form.find(serveControls);
+                $controls.on('change', function() {
+                    saveForm($form, options);
+                });
+
+                // Larger delays overflow the browser's signed 32-bit timeout.
+                if ('number' === typeof seconds && seconds > 0 && seconds * 1000 <= 2147483647) {
+                    $controls.not(classNoSave).filter(function() {
+                        return /^(text|textarea|search|tel|url|email|number|date|datetime-local|month|time|week)$/.test(this.type);
+                    }).on('input', function() {
+                        var field = this;
+                        // Further typing must not postpone this form's first unsaved edit.
+                        if (document.activeElement === field && undefined === $form.data(autosaveTimerDataKey)) {
+                            $form.data(autosaveTimerDataKey, setTimeout(function() {
+                                $form.removeData(autosaveTimerDataKey);
+                                if (document.activeElement === field) {
+                                    saveForm($form, options, undefined, undefined, undefined, undefined, true);
+                                }
+                            }, seconds * 1000));
+                        }
+                    }).on('blur', function() {
+                        cancelAutosave($form);
                     });
+                }
 
                 window.addEventListener('beforeunload', function() {
                     // Keep the address bar stable during unload unless the URL is the only store.

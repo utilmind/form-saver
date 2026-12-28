@@ -1,6 +1,6 @@
 # FormSaver feature comparison
 
-This table describes [React development version after 0.2.0](./react/README.md) and [jQuery 1.2.1](./jquery/README.md) in this checkout. For proposed changes, see the [post-release plan](./TODO-sync-functionality.md).
+This table describes [React development version after 0.2.0](./react/README.md) and [jQuery development version after 1.2.1](./jquery/README.md) in this checkout. For proposed changes, see the [post-release plan](./TODO-sync-functionality.md).
 
 Choose `useFormSaver` for controlled React state. For a direct comparison with `jQuery(form).initFormSaver()`, use `useFormSaverDom` or its wrapper `FormSaverScope`. Both operate on named controls in a form or a smaller DOM subtree.
 
@@ -10,8 +10,8 @@ Choose `useFormSaver` for controlled React state. For a direct comparison with `
 | --- | --- | --- |
 | Default text input | `saveEvent: 'change'`. Controlled `bind.text` and `bind.textarea` update state while typing and save dirty values immediately on blur. DOM mode schedules a save on native `change`. | Native `change`, usually when leaving an edited text field. |
 | Save delay | `debounceMs: 150` for scheduled saves. Set to `0` to skip the delay. Controlled text blur calls `saveNow()` directly. | Internal `debounceMs` constant of 99 ms per form. URL-only saves are immediate. |
-| Save while typing | Opt in with `saveEvent: 'input'`. Calling `setValue` from your own `onChange` also schedules saves. | No built-in input mode. |
-| Long edits without blur | `autosaveIntervalSeconds: 30`. The first dirty edit starts a timer. More typing does not postpone it. Set `0` to disable. | No periodic save. |
+| Save while typing | Opt in with `saveEvent: 'input'`. Calling `setValue` from your own `onChange` also schedules saves. | No per-keystroke save mode. |
+| Long edits without blur | `autosaveIntervalSeconds: 30`. The first dirty edit starts a timer. More typing does not postpone it. Set `0` to disable. | [`autosaveIntervalSeconds`](./jquery/README.md#saving-long-edits) is off by default. Set a positive number for the same timing during focused text edits. |
 | Reload during editing | Flushes pending edits on `beforeunload` when the browser fires it. | Same, with immediate hash updates in URL-only mode. |
 | Manual operations | `saveNow()`, `resetValues()`, `clearStoredValues()` and DOM `restoreNow()`. | `saveForm()` and `loadForm()` as plugin methods or global helpers. Normal storage saves still use the timer. |
 | Lifecycle controls | `enabled` gates automatic restore and save. Controlled mode offers `saveOnMount`, DOM mode offers `restoreOnMount`. | `load: false` skips initial restore. No equivalent runtime switch. |

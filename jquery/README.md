@@ -104,6 +104,7 @@ All options are optional. This example sets an explicit storage key:
       noUseStorage: 0,
       noUseHash: 0,
       keep1stHash: 0,
+      autosaveIntervalSeconds: 0,
       storePasswords: 0,
       keyField: null,
       onLoadStorage: function (storedData) { return storedData; },
@@ -114,6 +115,22 @@ All options are optional. This example sets an explicit storage key:
 Use a unique `storageKey` for each independent draft. When omitted, the plugin keeps the historical key `[object Object]` for options objects. The flags `noUseHash`, `noUseStorage` and `keep1stHash` work with or without an explicit key. Changing from local to session storage leaves existing local drafts untouched.
 
 Each form schedules its own save. If several forms share a page, enable URL synchronization on only one of them to avoid overwriting each other's hash parameters.
+
+### Saving long edits
+
+In the development version after 1.2.1, set `autosaveIntervalSeconds` to a positive number to save a draft while the user is still typing. **Off by default.** Omitting the option or passing `0`, `false`, `null` or `undefined` keeps the usual behavior.
+
+```js
+jQuery('#article').initFormSaver({
+    storageKey: 'article-draft',
+    noUseHash: 1,
+    autosaveIntervalSeconds: 30
+});
+```
+
+The first edit in a focused text input or textarea starts a timer for that form. Even if typing continues, FormSaver saves the current form after 30 seconds. Only another edit starts the next timer. An idle form performs no periodic writes.
+
+Leaving the field cancels the timer. The usual `change` handler still saves with a 99 ms delay, or immediately in URL-only mode. A manual save or page unload also cancels the pending autosave. The same storage, URL and field exclusions apply as for regular changes. The example disables URL updates to keep draft text out of links.
 
 ## Restore order
 
