@@ -11,6 +11,7 @@
 import { act, cleanup, fireEvent, render, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { FormSaverScope } from '../src/FormSaverScope'
 import { readStoredForm, writeStoredForm } from '../src/storage'
 import type { FormSaverUrlHashOptions } from '../src/types'
 import { useFormSaverDom } from '../src/useFormSaverDom'
@@ -275,6 +276,71 @@ describe('useFormSaverDom', () => {
             vi.advanceTimersByTime(30_000)
         })
         expect(onSave).toHaveBeenCalledTimes(1)
+    })
+
+    it.each(['change', 'input'] as const)('autosaves range and color in %s mode', (saveEvent) => {
+        vi.useFakeTimers()
+        const onSave = vi.fn()
+        const { container } = render(
+            <FormSaverScope
+                storageKey={STORAGE_KEY}
+                saveEvent={saveEvent}
+                debounceMs={300}
+                autosaveMs={200}
+                onSave={onSave}
+            >
+                <input type="range" name="level" />
+                <input type="color" name="tint" />
+            </FormSaverScope>
+        )
+        for (const [name, value] of [
+            ['level', '75'],
+            ['tint', '#abcdef']
+        ] as const) {
+            const field = getInput(container, name)
+            field.focus()
+            fireEvent.input(field, { target: { value } })
+            act(() => {
+                vi.advanceTimersByTime(199)
+            })
+            expect(readStoredForm(STORAGE_KEY)?.values[name]).not.toBe(value)
+            act(() => {
+                vi.advanceTimersByTime(1)
+            })
+            expect(readStoredForm(STORAGE_KEY)?.values[name]).toBe(value)
+        }
+        act(() => {
+            vi.advanceTimersByTime(300)
+        })
+        expect(onSave).toHaveBeenCalledTimes(2)
+    })
+
+    it('keeps selection controls on change without starting a focused input timer', () => {
+        vi.useFakeTimers()
+        const { container, getByRole } = render(
+            <FormSaverScope
+                storageKey={STORAGE_KEY}
+                saveEvent="input"
+                debounceMs={0}
+                autosaveMs={200}
+            >
+                <input type="checkbox" name="flag" />
+                <input type="radio" name="mode" value="a" />
+                <select name="item">
+                    <option value="a">A</option>
+                </select>
+            </FormSaverScope>
+        )
+        for (const field of container.querySelectorAll<HTMLElement>('input, select')) {
+            field.focus()
+            fireEvent.input(field)
+            act(() => {
+                vi.advanceTimersByTime(300)
+            })
+            expect(readStoredForm(STORAGE_KEY)).toBeNull()
+        }
+        fireEvent.change(getByRole('combobox'))
+        expect(readStoredForm(STORAGE_KEY)?.values.item).toBe('a')
     })
 
     it('flushes unsaved input changes on beforeunload', async () => {

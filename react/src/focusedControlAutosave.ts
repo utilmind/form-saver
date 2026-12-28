@@ -1,7 +1,7 @@
 /**
  * Shared focused-control autosave support for controlled and DOM APIs.
  *
- * A timer starts after the first unsaved text edit and is not restarted by
+ * A timer starts after the first unsaved edit and is not restarted by
  * every keypress. This allows long-running edits to be persisted periodically
  * without writing storage continuously. A successful regular save cancels the
  * pending autosave timer.
@@ -16,32 +16,11 @@ interface UseFocusedControlAutosaveOptions {
     save: () => void
 }
 
+type InputControl = HTMLInputElement | HTMLTextAreaElement
+
 interface FocusedControlAutosaveResult {
-    schedule: (control: Element | null) => void
+    schedule: (control: InputControl) => void
     cancel: () => void
-}
-
-const TEXT_INPUT_TYPES = new Set([
-    'date',
-    'datetime-local',
-    'email',
-    'month',
-    'number',
-    'password',
-    'search',
-    'tel',
-    'text',
-    'time',
-    'url',
-    'week'
-])
-
-export const isTextEditingControl = (control: Element | null): boolean => {
-    if (control instanceof HTMLTextAreaElement) {
-        return true
-    }
-
-    return control instanceof HTMLInputElement && TEXT_INPUT_TYPES.has(control.type.toLowerCase())
 }
 
 export const useFocusedControlAutosave = ({
@@ -51,7 +30,7 @@ export const useFocusedControlAutosave = ({
     save
 }: UseFocusedControlAutosaveOptions): FocusedControlAutosaveResult => {
     const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
-    const controlRef = useRef<Element | null>(null)
+    const controlRef = useRef<InputControl | null>(null)
     const isDirtyRef = useRef(isDirty)
     const saveRef = useRef(save)
 
@@ -68,13 +47,8 @@ export const useFocusedControlAutosave = ({
     }, [])
 
     const schedule = useCallback(
-        (control: Element | null): void => {
-            if (
-                !enabled ||
-                !Number.isFinite(autosaveMs) ||
-                autosaveMs <= 0 ||
-                !isTextEditingControl(control)
-            ) {
+        (control: InputControl): void => {
+            if (!enabled || !Number.isFinite(autosaveMs) || autosaveMs <= 0) {
                 return
             }
 

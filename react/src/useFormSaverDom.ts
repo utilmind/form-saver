@@ -67,22 +67,15 @@ const clearTimer = (timerRef: LatestRef<ReturnType<typeof setTimeout> | null>): 
     }
 }
 
-const shouldSaveAfterDomEvent = (event: Event): boolean => {
-    const target = event.target
-
-    if (event.type !== 'input') {
-        return true
-    }
-
-    // Avoid duplicate saves. Checkbox/radio/select changes are handled by the
-    // change event; text-like inputs and textarea are handled by the input event.
-    if (target instanceof HTMLInputElement) {
-        const type = target.type.toLowerCase()
-        return type !== 'checkbox' && type !== 'radio'
-    }
-
-    return !(target instanceof HTMLSelectElement)
-}
+// Checkboxes, radio buttons and selects use change, even in input mode.
+const isInputControl = (
+    target: EventTarget | null
+): target is HTMLInputElement | HTMLTextAreaElement =>
+    target instanceof HTMLTextAreaElement ||
+    (target instanceof HTMLInputElement &&
+        target.type !== 'checkbox' &&
+        target.type !== 'radio' &&
+        target.type !== 'file')
 
 const createRestoreMeta = (version: string | number | undefined): FormSaverMeta => ({
     savedAt: Date.now(),
@@ -504,28 +497,25 @@ export const useFormSaverDom = <TRoot extends HTMLElement = HTMLElement>(
         }
 
         const handleDomInput = (event: Event): void => {
-            if (isRestoringRef.current) {
+            if (isRestoringRef.current || !isInputControl(event.target)) {
                 return
             }
 
             isDirtyRef.current = true
-            scheduleFocusedAutosave(event.target instanceof Element ? event.target : null)
+            scheduleFocusedAutosave(event.target)
 
-            if (saveEvent === 'input' && shouldSaveAfterDomEvent(event)) {
+            if (saveEvent === 'input') {
                 scheduleSave(root)
             }
         }
 
-        const handleDomChange = (event: Event): void => {
+        const handleDomChange = (): void => {
             if (isRestoringRef.current) {
                 return
             }
 
             isDirtyRef.current = true
-
-            if (saveEvent === 'change' || shouldSaveAfterDomEvent(event)) {
-                scheduleSave(root)
-            }
+            scheduleSave(root)
         }
 
         root.addEventListener('input', handleDomInput)

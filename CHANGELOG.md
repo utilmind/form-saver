@@ -9,6 +9,7 @@ React and jQuery have independent version numbers. Each package lists its own re
 
 ## form-saver-react — Unreleased
 
+- Extended focused autosave to range sliders and color pickers in controlled and DOM forms. Checkboxes, radio buttons and selects still use `change`.
 - **Breaking change:** Renamed `autosaveIntervalSeconds` to `autosaveMs` and `DEF_FORM_SAVER_AUTOSAVE_INTERVAL_SECONDS` to `DEF_FORM_SAVER_AUTOSAVE_MS`. Multiply existing option values by 1000. The default remains 30 seconds (`30000` ms), and `0` still disables autosave.
 - Added `urlHash.keyField` to all three React APIs. A missing or empty parameter rejects the entire form hash. FormSaver restores the saved draft or starts with the form defaults when no draft is available.
 - Added URL-only mode to `useFormSaver`, `useFormSaverDom` and `FormSaverScope`. Set `storage: false` and `urlHash: true` to skip browser storage, including reload markers. The storage key is optional in this mode.

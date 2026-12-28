@@ -323,6 +323,33 @@ describe('useFormSaver', () => {
         expect(onSave).toHaveBeenCalledTimes(1)
     })
 
+    it.each([
+        ['range', '50', '75'],
+        ['color', '#000000', '#abcdef']
+    ])('autosaves a focused controlled %s before blur', (type, initial, value) => {
+        vi.useFakeTimers()
+        const Editor = () => {
+            const form = useFormSaver({
+                storageKey: STORAGE_KEY,
+                initialValues: { setting: initial },
+                autosaveMs: 200
+            })
+            return <input type={type} {...form.bind.text('setting')} />
+        }
+        const { container } = render(<Editor />)
+        const input = getInput(container, 'setting')
+        input.focus()
+        fireEvent.input(input, { target: { value } })
+        act(() => {
+            vi.advanceTimersByTime(199)
+        })
+        expect(readStoredForm(STORAGE_KEY)).toBeNull()
+        act(() => {
+            vi.advanceTimersByTime(1)
+        })
+        expect(readStoredForm(STORAGE_KEY)?.values.setting).toBe(value)
+    })
+
     it('can disable focused-control autosave with a zero interval', () => {
         vi.useFakeTimers()
         const { container } = render(<ControlledDemo autosaveMs={0} />)
