@@ -9,7 +9,7 @@ Choose `useFormSaver` for controlled React state. For a direct comparison with `
 | Behavior | React | jQuery |
 | --- | --- | --- |
 | Default text input | `saveEvent: 'change'`. Controlled `bind.text` and `bind.textarea` update state while typing and save dirty values immediately on blur. DOM mode schedules a save on native `change`. | Default `saveEvent: 'change'`, usually when leaving an edited text field. |
-| Save delay | `debounceMs: 99` for scheduled saves. Set to `0` to skip the delay. Controlled text blur calls `saveForm()` directly. | `debounceMs: 99` per form. Set `0` to save immediately. URL-only `change` stays immediate when the delay is omitted. |
+| Save delay | `debounceMs: 99` for scheduled saves. Set to `0` to skip the delay. Controlled text blur calls `saveForm()` directly. | `debounceMs: 99` per form. Both `debounceMs` and `autosaveMs` accept numeric strings. Set `0` to save immediately. URL-only `change` stays immediate when the delay is omitted. |
 | Save while typing | Opt in with `saveEvent: 'input'`. Calling `setValue` from your own `onChange` also schedules saves. | Opt in with [`saveEvent: 'input'`](./jquery/README.md#saving-while-typing). Try `debounceMs: 300`. Checkboxes, radios and selects keep `change`. |
 | Long edits without blur | `autosaveMs: 30000`. The first dirty edit starts a timer, including for `range` and `color`. Further edits do not postpone it. Set `0` to disable. | [`autosaveMs`](./jquery/README.md#saving-long-edits) also defaults to 30000 ms. Set `0` to disable. Ordinary saves cancel the timer. |
 | Reload during editing | Flushes pending edits on `beforeunload`. If storage is blocked or full, tries the hash only when enabled. | Same, with immediate hash updates in URL-only mode. |

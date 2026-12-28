@@ -326,35 +326,81 @@ for (const file of [pkg.main, pkg.unpkg]) {
             }
         })
 
-        test('continuous input cannot postpone autosave and a normal save cancels it', (t) => {
+        for (const [debounceMs, autosaveMs] of [
+            [300, 500],
+            ['300', '500']
+        ]) {
+            test(
+                'continuous input respects both timers with ' + typeof debounceMs + ' delays',
+                (t) => {
+                    const window = loadPlugin(t, source)
+                    const clock = useClock(t, window)
+                    const field = window
+                        .jQuery('#filters')
+                        .initFormSaver({
+                            load: false,
+                            storageKey: 'draft',
+                            saveEvent: 'input',
+                            debounceMs,
+                            autosaveMs
+                        })
+                        .find('input')
+                    const writes = t.mock.method(window.Storage.prototype, 'setItem')
+                    field[0].focus()
+                    field.val('one').trigger('input')
+                    clock.tick(250)
+                    field.val('two').trigger('input')
+                    clock.tick(249)
+                    assert.equal(writes.mock.callCount(), 0)
+                    clock.tick(1)
+                    assert.equal(JSON.parse(window.localStorage.getItem('draft')).category, 'two')
+                    clock.tick(1000)
+                    assert.equal(writes.mock.callCount(), 1)
+                    field.val('three').trigger('input')
+                    clock.tick(299)
+                    assert.equal(writes.mock.callCount(), 1)
+                    clock.tick(1)
+                    assert.equal(writes.mock.callCount(), 2)
+                    clock.tick(500)
+                    assert.equal(writes.mock.callCount(), 2)
+                }
+            )
+        }
+
+        test('string zero saves immediately without arming a second timer', (t) => {
             const window = loadPlugin(t, source)
-            const clock = useClock(t, window)
             const field = window
                 .jQuery('#filters')
                 .initFormSaver({
-                    load: false,
                     storageKey: 'draft',
+                    load: false,
                     saveEvent: 'input',
-                    debounceMs: 300,
-                    autosaveMs: 500
+                    debounceMs: '0',
+                    autosaveMs: '1'
                 })
                 .find('input')
-            const writes = t.mock.method(window.Storage.prototype, 'setItem')
             field[0].focus()
-            field.val('one').trigger('input')
-            clock.tick(250)
-            field.val('two').trigger('input')
-            clock.tick(249)
-            assert.equal(writes.mock.callCount(), 0)
-            clock.tick(1)
-            assert.equal(JSON.parse(window.localStorage.getItem('draft')).category, 'two')
-            clock.tick(1000)
-            assert.equal(writes.mock.callCount(), 1)
-            field.val('three').trigger('input')
-            clock.tick(300)
-            assert.equal(writes.mock.callCount(), 2)
-            clock.tick(500)
-            assert.equal(writes.mock.callCount(), 2)
+            const timer = t.mock.method(window, 'setTimeout')
+            field.val('draft').trigger('input')
+            assert.equal(JSON.parse(window.localStorage.getItem('draft')).category, 'draft')
+            assert.equal(timer.mock.callCount(), 0)
+        })
+
+        test('invalid debounce values keep the default delay and focused autosave', (t) => {
+            const window = loadPlugin(t, source)
+            const timer = t.mock.method(window, 'setTimeout', () => 1)
+            for (const debounceMs of [false, '', ' ']) {
+                const form = window.jQuery('<form><input name="q"></form>').appendTo('body')
+                form.initFormSaver({ load: false, saveEvent: 'input', debounceMs, autosaveMs: '1' })
+                const field = form.find('input')
+                field[0].focus()
+                timer.mock.resetCalls()
+                field.val('draft').trigger('input')
+                assert.deepEqual(
+                    timer.mock.calls.map((call) => call.arguments[1]),
+                    [99, 1]
+                )
+            }
         })
 
         test('keyless URL-only input debounces edits but manual saves and unload remain synchronous', (t) => {
@@ -431,7 +477,19 @@ for (const file of [pkg.main, pkg.unpkg]) {
             const window = loadPlugin(t, source)
             const $ = window.jQuery
             const timer = t.mock.method(window, 'setTimeout')
-            for (const autosaveMs of [null, false, 0, -1, true, '1', Infinity, NaN]) {
+            for (const autosaveMs of [
+                null,
+                false,
+                0,
+                '0',
+                -1,
+                '-1',
+                true,
+                '',
+                'invalid',
+                Infinity,
+                NaN
+            ]) {
                 const form = $('<form><input name="q"></form>').appendTo('body')
                 form.initFormSaver({ load: false, autosaveMs })
                 form.find('input')[0].focus()

@@ -13,6 +13,7 @@ React and jQuery have independent version numbers. Each package lists its own re
 - Partial links update just the supplied fields on load and on same-page hash changes. Set `restoreMode: 'replace'` for snapshots.
 - Same-page patches skip load callbacks for omitted fields and emit `restore` when replacing existing text.
 - Extended `.no-save` to exclude all controls inside a container.
+- Both `debounceMs` and `autosaveMs` accept integer strings, including `'0'`.
 - Added optional `saveEvent: 'input'` and per-form `debounceMs`. The default remains `'change'` with a 99 ms delay for storage and immediate URL-only changes. Set `debounceMs: 0` to save synchronously.
 - Added `autosaveMs` (milliseconds) for focused fields, including range sliders and color pickers. Each form saves at the interval measured from its first unsaved edit, even during continuous typing. Defaults to 30000 ms. Set `0` to disable. Ordinary changes retain the 99 ms delay and URL-only changes remain immediate.
 

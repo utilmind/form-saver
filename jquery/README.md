@@ -136,6 +136,7 @@ jQuery('#search').initFormSaver({
 
 - `saveEvent` defaults to `'change'`. In `'input'` mode, inputs and textareas save on `input` without a second write on blur. Checkboxes, radio buttons and selects still use `change`. For programmatic text edits in this mode, use `.val(value).trigger('input')` or call `.saveForm()`.
 - `debounceMs` sets the delay in milliseconds from the most recent event. Each form has its own timer. Set `0` to save synchronously. The default is 99 ms, except that URL-only `change` events remain immediate when the option is omitted. Explicit hash requests still return the hash immediately.
+- Both `debounceMs` and `autosaveMs` accept nonnegative integer milliseconds as numbers or strings, e.g. `'300'`. Use `'0'` for immediate debounce or to disable focused autosave.
 - During continuous typing, `autosaveMs` can save before the debounce expires. Its timer starts with the first unsaved edit. Whichever timer saves first cancels the other. A pending edit is flushed immediately on `beforeunload`.
 
 ### Saving long edits
