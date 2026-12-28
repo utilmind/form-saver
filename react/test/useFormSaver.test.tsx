@@ -143,7 +143,7 @@ const ControlledDemo = ({
             <button type="button" onClick={() => formSaver.clearStoredValues()}>
                 clear
             </button>
-            <button type="button" onClick={() => formSaver.saveNow()}>
+            <button type="button" onClick={() => formSaver.saveForm()}>
                 save
             </button>
             <button type="button" onClick={() => formSaver.clearUrlHashValues()}>

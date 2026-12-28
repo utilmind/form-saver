@@ -267,7 +267,7 @@ Pass the same two options to `useFormSaverDom`, or use `<FormSaverScope storage=
 - Omit `storageKey`. Any supplied key is ignored. FormSaver never accesses local or session storage, even on reload. Existing drafts remain untouched.
 - A recognized link restores the form. Otherwise the form starts with its defaults. With both storage and URL sync off, edits stay in memory and the URL is untouched.
 - `clearUrlHashValues()` clears the form parameters and cancels pending saves without resetting the inputs. `clearStoredValues()` does nothing and the hook's `restoreUrlHashFromStorage()` returns `null`. A save updates `lastSavedAt` and fires `onSave` only when it changes the hash.
-- Normal save timing still applies. On `beforeunload`, FormSaver tries to write pending edits to the hash. A browser can reload the previous URL, with no stored fallback. Call `saveNow()` before a programmatic reload or opt into `saveEvent: 'input', debounceMs: 0` to update the link as you type.
+- Normal save timing still applies. On `beforeunload`, FormSaver tries to write pending edits to the hash. A browser can reload the previous URL, with no stored fallback. Call `saveForm()` before a programmatic reload or opt into `saveEvent: 'input', debounceMs: 0` to update the link as you type.
 
 ### Reload while a field is focused
 
@@ -376,7 +376,7 @@ export function SettingsForm() {
 </FormSaverScope>
 ```
 
-Use `useFormSaverDom` directly when you need imperative helpers such as `saveNow`, `restoreNow`, `resetValues`, or `clearStoredValues` in the component that renders the form.
+Use `useFormSaverDom` directly when you need imperative helpers such as `saveForm`, `loadForm`, `resetValues`, or `clearStoredValues` in the component that renders the form.
 
 ```tsx
 import { useFormSaverDom } from 'form-saver-react'
@@ -439,7 +439,9 @@ Set `saveEvent: 'input'` if you explicitly want save-while-typing behavior. In t
 
 Both APIs use `autosaveMs: 30000` (30 seconds) by default. Set `autosaveMs: 500` for half a second. The first unsaved edit in a focused input or textarea starts one timer. This includes range sliders and color pickers. For controlled fields, use `<input type="range" {...form.bind.text('level')} />` or `<input type="color" {...form.bind.text('tint')} />` with string values. Checkboxes, radio buttons and selects use `change` without a focused autosave timer. Further edits do not restart the timer. If the control is still focused and its value is still dirty when the interval expires, FormSaver saves the current values and updates the hash. A successful normal save cancels the timer; a later edit starts a new interval. Set `autosaveMs: 0` to disable this periodic focused-control autosave.
 
-**Migrating from 0.2.0.** Replace `autosaveIntervalSeconds` with `autosaveMs` and multiply existing values by 1000. For example, `autosaveIntervalSeconds: 5` becomes `autosaveMs: 5000`. Zero still disables autosave. Replace imports of `DEF_FORM_SAVER_AUTOSAVE_INTERVAL_SECONDS` with `DEF_FORM_SAVER_AUTOSAVE_MS`. The new constant already contains milliseconds.
+**Migrating from 0.2.0.** Rename `saveNow()` to `saveForm()` in both hooks. In `useFormSaverDom`, rename `restoreNow()` to `loadForm()`. Both methods still run immediately.
+
+Replace `autosaveIntervalSeconds` with `autosaveMs` and multiply existing values by 1000. For example, `autosaveIntervalSeconds: 5` becomes `autosaveMs: 5000`. Zero still disables autosave. Replace imports of `DEF_FORM_SAVER_AUTOSAVE_INTERVAL_SECONDS` with `DEF_FORM_SAVER_AUTOSAVE_MS`. The new constant already contains milliseconds.
 
 The defaults are exported as `DEF_FORM_SAVER_DEBOUNCE_MS`, `DEF_FORM_SAVER_SAVE_EVENT`, `DEF_FORM_SAVER_AUTOSAVE_MS`, and `DEF_FORM_SAVER_HASH_ARRAY_SEPARATOR`.
 
@@ -465,7 +467,7 @@ By default, the DOM API skips password fields, hidden inputs, file/image/button/
 
 For custom React controls or UI-library widgets that do not render native named controls, prefer the typed `useFormSaver` API and its `bind.*` helpers. Use the DOM API only for standard named `input`, `textarea`, and `select` controls.
 
-Dynamically added controls are not watched by a `MutationObserver` in the MVP. If a section appears after the initial restore, call `restoreNow()` after that section is mounted. This keeps the DOM mode lightweight and avoids a permanent observer for forms that do not need dynamic field discovery.
+Dynamically added controls are not watched by a `MutationObserver` in the MVP. If a section appears after the initial restore, call `loadForm()` after that section is mounted. This keeps the DOM mode lightweight and avoids a permanent observer for forms that do not need dynamic field discovery.
 
 ### Custom React controls with `bind`
 
@@ -596,7 +598,7 @@ Use `getString(name)` for text-like fields, `getBoolean(name)` for checkbox-like
   clearStoredValues,
   clearUrlHashValues,
   restoreUrlHashFromStorage,
-  saveNow,
+  saveForm,
   getValue,
   getString,
   getBoolean,
@@ -664,8 +666,8 @@ useFormSaverDom({
 const result = {
     ref,
     getValues,
-    saveNow,
-    restoreNow,
+    saveForm,
+    loadForm,
     resetValues,
     clearStoredValues,
     clearUrlHashValues,
@@ -737,7 +739,7 @@ The React version stores a JSON envelope:
 
 If the browser denies access to storage or rejects a write, the form remains editable. FormSaver never switches storage areas or enables URL sharing on its own. With `urlHash` enabled it can still read and update the link. Without another destination, edits can be lost on reload.
 
-A failed storage write does not trigger `onSave` or advance `lastSavedAt`, even if the URL changed. Storage helpers catch browser errors internally. The DOM hook's `saveNow()` returns `null` on a failed write. If a pending write fails during `beforeunload`, FormSaver tries to update the enabled hash. Browsers may reload the old address or skip the event, so this cannot guarantee recovery.
+A failed storage write does not trigger `onSave` or advance `lastSavedAt`, even if the URL changed. Storage helpers catch browser errors internally. The DOM hook's `saveForm()` returns `null` on a failed write. If a pending write fails during `beforeunload`, FormSaver tries to update the enabled hash. Browsers may reload the old address or skip the event, so this cannot guarantee recovery.
 
 The React and jQuery storage formats are independent. Use separate storage keys if both implementations run on the same origin.
 

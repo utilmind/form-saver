@@ -427,20 +427,48 @@ for (const file of [pkg.main, pkg.unpkg]) {
             assert.equal(window.location.hash, '#category=first')
         })
 
-        test('autosave is opt-in and ignores disabled or invalid intervals', (t) => {
+        test('autosave ignores disabled or invalid intervals', (t) => {
             const window = loadPlugin(t, source)
             const $ = window.jQuery
             const timer = t.mock.method(window, 'setTimeout')
-            for (const autosaveMs of [undefined, null, false, 0, -1, true, '1', Infinity, NaN]) {
+            for (const autosaveMs of [null, false, 0, -1, true, '1', Infinity, NaN]) {
                 const form = $('<form><input name="q"></form>').appendTo('body')
                 form.initFormSaver({ load: false, autosaveMs })
                 form.find('input')[0].focus()
                 form.find('input').val('draft').trigger('input')
             }
-            const input = $('#filters').initFormSaver({ load: false }).find('input')
-            input[0].focus()
-            input.val('draft').trigger('input')
             assert.equal(timer.mock.callCount(), 0)
+        })
+
+        test('default autosave waits for input, saves once after 30 seconds and resets on change', (t) => {
+            const window = loadPlugin(t, source)
+            const clock = useClock(t, window)
+            const form = window
+                .jQuery('#filters')
+                .initFormSaver({ storageKey: 'draft', load: false })
+            const input = form.find('input')
+            const writes = t.mock.method(window.Storage.prototype, 'setItem')
+            input[0].focus()
+            clock.tick(60000)
+            assert.equal(writes.mock.callCount(), 0)
+            input.val('first').trigger('input')
+            clock.tick(29999)
+            assert.equal(writes.mock.callCount(), 0)
+            clock.tick(1)
+            assert.equal(writes.mock.callCount(), 1)
+            clock.tick(90000)
+            assert.equal(writes.mock.callCount(), 1)
+            input.val('second').trigger('input')
+            clock.tick(29000)
+            input.trigger('change')
+            clock.tick(99)
+            assert.equal(writes.mock.callCount(), 2)
+            input.val('third').trigger('input')
+            clock.tick(29999)
+            assert.equal(writes.mock.callCount(), 2)
+            clock.tick(1)
+            assert.equal(writes.mock.callCount(), 3)
+            assert.equal(JSON.parse(window.localStorage.getItem('draft')).category, 'third')
         })
 
         test('continuous typing saves the latest edit at the original deadline and then stops', (t) => {
@@ -1050,9 +1078,56 @@ for (const file of [pkg.main, pkg.unpkg]) {
             }
         }
 
-        test('uses the hash per field and falls back to storage unless keyField selects one source', (t) => {
+        for (const area of ['localStorage', 'sessionStorage']) {
+            test(
+                'a partial link replaces the draft in ' + area + ' without borrowing fields',
+                (t) => {
+                    const window = loadPlugin(t, source)
+                    const clock = useClock(t, window)
+                    const form = window
+                        .jQuery('#filters')
+                        .append(
+                            '<input name="notes" value="default"><input type="checkbox" name="active" checked>' +
+                                '<select multiple name="tags"><option selected>a</option></select>'
+                        )
+                    window[area].setItem(
+                        'draft',
+                        JSON.stringify({ notes: 'stale', tags: '["a"]', active: 0 })
+                    )
+                    form.initFormSaver({
+                        storageKey: 'draft',
+                        keep1stHash: true,
+                        noUseStorage: area === 'sessionStorage' ? -1 : 0
+                    })
+                    assert.equal(form.find('[name=notes]').val(), '')
+                    assert.equal(form.find('[name=active]')[0].checked, true)
+                    assert.equal(form.find('option:selected').length, 0)
+                    clock.tick(99)
+                    const saved = JSON.parse(window[area].getItem('draft'))
+                    assert.equal(saved.category, 'cafes')
+                    assert.equal(saved.notes, undefined)
+                    assert.equal(saved.tags, '[]')
+                    assert.equal(saved.active, undefined)
+                }
+            )
+        }
+
+        test('a map prefix or unrelated parameters alone do not displace a draft', (t) => {
+            for (const hash of ['#category=map', '#map&other=1', '#&other=1']) {
+                const window = loadPlugin(t, source)
+                window.history.replaceState(null, '', hash)
+                window.localStorage.setItem('draft', '{"category":"shops"}')
+                const form = window
+                    .jQuery('#filters')
+                    .initFormSaver({ storageKey: 'draft', keep1stHash: true })
+                assert.equal(form.find('input').val(), 'shops')
+                assert.equal(window.location.hash.split('&')[0], hash.split('&')[0])
+            }
+        })
+
+        test('uses the entire recognized link unless keyField rejects it', (t) => {
             for (const [keyField, category, notes] of [
-                [null, 'cafes', 'stored notes'],
+                [null, 'cafes', ''],
                 ['category', 'cafes', ''],
                 ['notes', 'shops', 'stored notes']
             ]) {

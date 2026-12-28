@@ -100,18 +100,33 @@ for (const [prefix, arraySeparator] of [
     )
 }
 
-test('omitted arrays and strings clear nonempty defaults in a shared link', (t) => {
-    const { window, form } = setup(t)
-    form.querySelector('select').options[0].defaultSelected = true
-    form.querySelector('[name=flags]').defaultChecked = true
-    form.querySelector('textarea').defaultValue = 'previous'
-    const defaults = collectDomFormDefaultValues(form)
-    window.location.hash = '#visible=1'
-    const options = { noUseStorage: 1 }
-    window.loadForm(window.jQuery(form), options)
-    assert.deepEqual(
-        collectDomFormValues(form),
-        readFormValuesFromUrlHash(window.location.hash, defaults)
-    )
-    assert.equal(window.saveForm(window.jQuery(form), options), '#visible=1')
-})
+for (const area of ['localStorage', 'sessionStorage', 'URL-only']) {
+    test('partial links restore the same snapshot with ' + area, (t) => {
+        const { window, form } = setup(t)
+        form.querySelector('select').options[0].defaultSelected = true
+        form.querySelector('[name=flags]').defaultChecked = true
+        form.querySelector('textarea').defaultValue = 'previous'
+        const defaults = collectDomFormDefaultValues(form)
+        const hash = '#visible=1'
+        window.location.hash = hash
+        const options = {
+            storageKey: 'draft',
+            noUseStorage: area === 'URL-only' ? 1 : area === 'sessionStorage' ? -1 : 0
+        }
+        if (area !== 'URL-only') {
+            window[area].setItem(
+                'draft',
+                JSON.stringify({
+                    notes: 'old',
+                    enabled: 0,
+                    role: 'a',
+                    flags: '["a,b"]',
+                    'tags[]': '["C++"]'
+                })
+            )
+        }
+        window.loadForm(window.jQuery(form), options)
+        assert.deepEqual(collectDomFormValues(form), readFormValuesFromUrlHash(hash, defaults))
+        assert.equal(window.saveForm(window.jQuery(form), { noUseStorage: 1, noUseHash: 1 }), hash)
+    })
+}

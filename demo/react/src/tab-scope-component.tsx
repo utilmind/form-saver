@@ -59,7 +59,7 @@ export const ScopeComponentTab = ({ registerSave }: ScopeComponentTabProps) => {
 
     const handleSaveNow = useCallback((): void => {
         saveNativeControls()
-        customForm.saveNow()
+        customForm.saveForm()
         refreshSavedJson()
     }, [customForm, refreshSavedJson, saveNativeControls])
 

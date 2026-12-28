@@ -578,14 +578,14 @@ export const useFormSaver = <TValues extends FormSaverValuesConstraint<TValues>>
         })
     }, [keepFirstHashPart, storage, storageKey, urlHashArraySeparator, urlHashHistoryMode])
 
-    const saveNow = useCallback((): void => {
+    const saveForm = useCallback((): void => {
         clearSaveTimer()
         cancelFocusedAutosave()
         pendingSaveRef.current = false
         persistValues(valuesRef.current, true, true)
     }, [clearSaveTimer, cancelFocusedAutosave, persistValues, valuesRef])
 
-    autosaveActionRef.current = saveNow
+    autosaveActionRef.current = saveForm
 
     useEffect(() => {
         if (!enabled || !hasRestored) {
@@ -664,9 +664,9 @@ export const useFormSaver = <TValues extends FormSaverValuesConstraint<TValues>>
         cancelFocusedAutosave()
 
         if (saveEvent === 'change' && isDirtyRef.current) {
-            saveNow()
+            saveForm()
         }
-    }, [cancelFocusedAutosave, saveEvent, saveNow])
+    }, [cancelFocusedAutosave, saveEvent, saveForm])
 
     const bind = useMemo<UseFormSaverBinders<TValues>>(
         () => ({
@@ -791,7 +791,7 @@ export const useFormSaver = <TValues extends FormSaverValuesConstraint<TValues>>
             clearStoredValues,
             clearUrlHashValues,
             restoreUrlHashFromStorage,
-            saveNow,
+            saveForm,
             getValue,
             getString,
             getBoolean,
@@ -810,7 +810,7 @@ export const useFormSaver = <TValues extends FormSaverValuesConstraint<TValues>>
             clearStoredValues,
             clearUrlHashValues,
             restoreUrlHashFromStorage,
-            saveNow,
+            saveForm,
             getValue,
             getString,
             getBoolean,

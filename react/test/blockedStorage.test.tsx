@@ -124,13 +124,13 @@ it('reports a failed DOM save as null and retries after space becomes available'
         throw new DOMException('Full', 'QuotaExceededError')
     })
     act(() => {
-        expect(result.current.saveNow()).toBeNull()
+        expect(result.current.saveForm()).toBeNull()
     })
     expect(window.location.hash).toBe('#q=new')
     expect(readStoredForm(storageKey)?.values.q).toBe('old')
     expect(onSave).not.toHaveBeenCalled()
     act(() => {
-        expect(result.current.saveNow()?.values.q).toBe('new')
+        expect(result.current.saveForm()?.values.q).toBe('new')
     })
     expect(onSave).toHaveBeenCalledTimes(1)
 })
@@ -145,7 +145,7 @@ it('keeps explicit session storage usable when localStorage is blocked', () => {
     )
     fireEvent.input(view.getByRole('textbox'), { target: { value: 'Kyiv' } })
     act(() => {
-        result.current.saveNow()
+        result.current.saveForm()
     })
     expect(readStoredForm(storageKey, { storage: 'sessionStorage' })?.values.q).toBe('Kyiv')
 })

@@ -9,11 +9,11 @@ Choose `useFormSaver` for controlled React state. For a direct comparison with `
 | Behavior | React | jQuery |
 | --- | --- | --- |
 | Default text input | `saveEvent: 'change'`. Controlled `bind.text` and `bind.textarea` update state while typing and save dirty values immediately on blur. DOM mode schedules a save on native `change`. | Default `saveEvent: 'change'`, usually when leaving an edited text field. |
-| Save delay | `debounceMs: 150` for scheduled saves. Set to `0` to skip the delay. Controlled text blur calls `saveNow()` directly. | `debounceMs: 99` per form. Set `0` to save immediately. URL-only `change` stays immediate when the delay is omitted. |
+| Save delay | `debounceMs: 150` for scheduled saves. Set to `0` to skip the delay. Controlled text blur calls `saveForm()` directly. | `debounceMs: 99` per form. Set `0` to save immediately. URL-only `change` stays immediate when the delay is omitted. |
 | Save while typing | Opt in with `saveEvent: 'input'`. Calling `setValue` from your own `onChange` also schedules saves. | Opt in with [`saveEvent: 'input'`](./jquery/README.md#saving-while-typing). Try `debounceMs: 300`. Checkboxes, radios and selects keep `change`. |
-| Long edits without blur | `autosaveMs: 30000`. The first dirty edit starts a timer, including for `range` and `color`. Further edits do not postpone it. Set `0` to disable. | [`autosaveMs`](./jquery/README.md#saving-long-edits) is off by default. A positive interval follows the same timing and includes `range` and `color`. |
+| Long edits without blur | `autosaveMs: 30000`. The first dirty edit starts a timer, including for `range` and `color`. Further edits do not postpone it. Set `0` to disable. | [`autosaveMs`](./jquery/README.md#saving-long-edits) also defaults to 30000 ms. Set `0` to disable. Ordinary saves cancel the timer. |
 | Reload during editing | Flushes pending edits on `beforeunload`. If storage is blocked or full, tries the hash only when enabled. | Same, with immediate hash updates in URL-only mode. |
-| Manual operations | `saveNow()`, `resetValues()`, `clearStoredValues()` and DOM `restoreNow()`. | `saveForm()` and `loadForm()` as plugin methods or global helpers. Manual storage saves use the configured delay. |
+| Manual operations | `saveForm()`, `resetValues()`, `clearStoredValues()` and DOM `loadForm()`. | `$form.saveForm()`, `window.saveForm()` and `window.loadForm()`. Manual storage saves use the configured delay. |
 | Lifecycle controls | `enabled` gates automatic restore and save. Controlled mode offers `saveOnMount`, DOM mode offers `restoreOnMount`. | `load: false` skips initial restore. No equivalent runtime switch. |
 
 A save captures the form as a whole. For example, changing a checkbox may save the current text too. Neither implementation guarantees recovery if the browser terminates without an unload event.
@@ -25,7 +25,7 @@ A save captures the form as a whole. For example, changing a checkbox may save t
 | Storage | Requires `storageKey` unless `storage: false`. Defaults to `localStorage`. Choose `storage: 'sessionStorage'` for one tab. | Explicit key recommended. Defaults to local storage. `noUseStorage: -1` selects session storage. Keyless options retain the legacy `[object Object]` key. |
 | URL by default | Off. Enable `urlHash: true`. | On. Disable with `noUseHash: 1`. |
 | URL only, no storage | `storage: false, urlHash: true`. No key or reload marker. With both destinations off, values stay in memory. | `noUseStorage: 1` skips storage even on reset. Blocked storage and quota errors leave enabled URL sync working. |
-| Shared link | A recognized hash supplies a snapshot. Missing text and arrays clear, booleans and numbers use their defaults or templates. | URL first per field. Omitted fields can come from storage. |
+| Shared link | A recognized hash supplies a snapshot. Missing text and arrays clear, booleans and numbers use their defaults or templates. | Same snapshot policy. Omitted text and lists clear, single checkboxes use their HTML defaults. |
 | Incomplete link | [`urlHash: { keyField: 'country' }`](./react/README.md#required-link-parameter) requires a nonempty parameter. Otherwise use the draft or defaults. Only explicit names are supported. `urlHash: { restore: false }` ignores incoming hash values while retaining URL writes. | `keyField: 'country'` requires a nonempty country to accept the link as a whole. Otherwise use storage or leave the form unchanged in URL-only mode. `true` checks the first eligible field. |
 | Reload versus new navigation | With storage, a matching pending edit can override a stale hash on reload. URL-only mode can only recover the hash the browser reloads. | Same, including recovery with `keyField`. |
 | Map prefix | `urlHash: { keepFirstHashPart: true }` | `keep1stHash: true` |
@@ -36,7 +36,7 @@ A save captures the form as a whole. For example, changing a checkbox may save t
 | Fields missing from a newer form | `mergeUnknownKeys: true` preserves other stored keys on save. Controlled restore uses known fields by default (`restoreUnknownKeys: false`). | A normal save replaces the stored object with the current form's values. |
 | Cleanup | Remove stored forms, individual values, or keys by prefix. Separate helpers clear or rebuild the hash. | Remove individual JSON keys or clear storage keys by prefix. |
 
-**Example.** The saved draft has `country=Germany` and `city=Berlin`. Open `#country=France` with URL sync enabled and both fields defined as text. React restores France and an empty city. jQuery normally restores France and Berlin. When `country` is the key field, both packages restore France and leave the city blank on a fresh form. Opening `#city=Paris` instead restores Germany and Berlin in both packages.
+**Example.** The saved draft has `country=Germany` and `city=Berlin`. Open `#country=France` with URL sync enabled and both fields defined as text. Both packages restore France and clear the city. With `country` required as the key field, opening `#city=Paris` restores Germany and Berlin from the draft instead. A map prefix alone does not count as a form link.
 
 Both packages can [share a hash with map-track-pos](./README.md#sharing-the-hash-with-map-track-pos). A form that writes first reserves the map slot with `#&category=cafes`. Keep separate storage keys across implementations. Test old links before switching implementations, especially arrays and plus signs.
 

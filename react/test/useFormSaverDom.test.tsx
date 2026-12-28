@@ -77,7 +77,7 @@ const DomDemo = ({
                 </select>
             </form>
 
-            <button type="button" onClick={() => formSaver.saveNow()}>
+            <button type="button" onClick={() => formSaver.saveForm()}>
                 save
             </button>
             <button type="button" onClick={() => formSaver.resetValues()}>

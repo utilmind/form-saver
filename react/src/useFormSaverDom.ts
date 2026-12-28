@@ -373,7 +373,7 @@ export const useFormSaverDom = <TRoot extends HTMLElement = HTMLElement>(
         ]
     )
 
-    const saveNow = useCallback((): StoredFormSaverData<FormSaverValues> | null => {
+    const saveForm = useCallback((): StoredFormSaverData<FormSaverValues> | null => {
         if (!root) {
             return null
         }
@@ -383,7 +383,7 @@ export const useFormSaverDom = <TRoot extends HTMLElement = HTMLElement>(
         return saveCurrentRoot(root)
     }, [cancelFocusedAutosave, root, saveCurrentRoot])
 
-    autosaveActionRef.current = saveNow
+    autosaveActionRef.current = saveForm
 
     const scheduleSave = useCallback(
         (currentRoot: TRoot): void => {
@@ -402,7 +402,7 @@ export const useFormSaverDom = <TRoot extends HTMLElement = HTMLElement>(
         [debounceMs, saveCurrentRoot]
     )
 
-    const restoreNow = useCallback((): StoredFormSaverData<FormSaverValues> | null => {
+    const loadForm = useCallback((): StoredFormSaverData<FormSaverValues> | null => {
         if (!root) {
             return null
         }
@@ -554,8 +554,8 @@ export const useFormSaverDom = <TRoot extends HTMLElement = HTMLElement>(
         () => ({
             ref,
             getValues,
-            saveNow,
-            restoreNow,
+            saveForm,
+            loadForm,
             resetValues,
             clearStoredValues,
             clearUrlHashValues,
@@ -567,8 +567,8 @@ export const useFormSaverDom = <TRoot extends HTMLElement = HTMLElement>(
         [
             ref,
             getValues,
-            saveNow,
-            restoreNow,
+            saveForm,
+            loadForm,
             resetValues,
             clearStoredValues,
             clearUrlHashValues,

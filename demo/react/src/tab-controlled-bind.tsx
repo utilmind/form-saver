@@ -62,7 +62,7 @@ export const ControlledBindTab = ({ registerSave }: ControlledBindTabProps) => {
     }, [form, refreshSavedJson])
 
     const handleSaveNow = useCallback((): void => {
-        form.saveNow()
+        form.saveForm()
         refreshSavedJson()
     }, [form, refreshSavedJson])
 

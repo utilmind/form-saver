@@ -109,7 +109,7 @@ All options are optional. This example sets an explicit storage key:
       arraySeparator: ",",
       saveEvent: "change",
       debounceMs: 99,
-      autosaveMs: 0,
+      autosaveMs: 30000,
       storePasswords: 0,
       keyField: null,
       onLoadStorage: function (storedData) { return storedData; },
@@ -139,7 +139,7 @@ jQuery('#search').initFormSaver({
 
 ### Saving long edits
 
-In the development version after 1.2.1, set `autosaveMs` to a positive interval in milliseconds (e.g. `500` for half a second) to save a draft while the user is still typing. **Off by default.** Omitting the option or passing `0`, `false`, `null` or `undefined` keeps the usual behavior.
+In the development version after 1.2.1, focused autosave defaults to **30 seconds** (`autosaveMs: 30000`). Omitting the option or passing `undefined` uses this default. Set `0`, `false` or `null` to disable the timer.
 
 ```js
 jQuery('#article').initFormSaver({
@@ -155,7 +155,7 @@ Leaving the field cancels the timer. Ordinary saves follow the configured `saveE
 
 ## Restore order
 
-- By default, a value in the hash takes priority for that field. Missing fields can still come from storage.
+- In the development version, a link containing any recognized form parameter replaces the whole draft. For example, `#country=France` clears an omitted `city` even if the draft contains `Berlin`. Omitted lists clear and single checkboxes return to their HTML defaults. A map prefix or unrelated parameters alone leave storage as the source.
 - Set `keyField` to a field name to choose one source for the form. If the link includes a nonempty value for that field, use the hash alone. Otherwise use storage. In URL-only mode (`noUseStorage: 1`), an incomplete link leaves the form unchanged, with or without a `storageKey`. Set `keyField: true` to check the first eligible field.
 - `noUseHash: 1` disables URL synchronization. `noUseStorage: -1` uses session storage and `noUseStorage: 1` enables hash-only mode.
 
@@ -171,7 +171,7 @@ For a multi-select named `tags[]` with values `a,b`, `C++` and `New York`, the d
 
 - Multi-selects and groups of same-name checkboxes use arrays. A single checkbox uses `1` or `0` when it differs from its default. Empty strings, empty lists and empty list items are omitted.
 - `arraySeparator` defaults to `,`. Set it to `false` or `''` for repeated names, or choose a literal separator such as `';'`. Match React's `urlHash.arraySeparator`. Repeated parameters also work with the default separator. For scalar fields the last value wins.
-- When sharing links, match field names, types and defaults. Use `noUseStorage: 1` to prevent missing values from falling back to a draft. In a recognized link, omitted lists and text fields without a stored fallback clear prefilled selections and text.
+- When sharing links, match field names, types and defaults. Use `noUseStorage: 1` to skip storage entirely. Recognized links never borrow missing fields from storage.
 
 **Migrating from 1.2.1.** Regenerate links containing JSON arrays or literal unescaped plus signs. For example, replace `#tags=%5B%22a%22%2C%22b%22%5D` with `#tags=a,b`. JSON-looking text now represents one literal item. Encode field names as well as values. Existing multi-select drafts and field load callbacks still use JSON strings. Same-name checkbox groups now save their selected values together as a JSON string.
 

@@ -52,8 +52,8 @@ export const DomHookTab = ({ registerSave }: DomHookTabProps) => {
     }, [])
 
     const handleSaveNow = useCallback((): void => {
-        domForm.saveNow()
-        customForm.saveNow()
+        domForm.saveForm()
+        customForm.saveForm()
         refreshSavedJson()
     }, [customForm, domForm, refreshSavedJson])
 

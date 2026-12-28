@@ -127,8 +127,8 @@ export type UseFormSaverDomOptions = FormSaverDestination & {
 export interface UseFormSaverDomResult<TRoot extends HTMLElement = HTMLElement> {
     ref: RefCallback<TRoot>
     getValues: () => FormSaverValues
-    saveNow: () => StoredFormSaverData<FormSaverValues> | null
-    restoreNow: () => StoredFormSaverData<FormSaverValues> | null
+    saveForm: () => StoredFormSaverData<FormSaverValues> | null
+    loadForm: () => StoredFormSaverData<FormSaverValues> | null
     resetValues: () => StoredFormSaverData<FormSaverValues> | null
     clearStoredValues: () => void
     clearUrlHashValues: () => void
@@ -202,7 +202,7 @@ export interface UseFormSaverResult<TValues extends FormSaverValuesConstraint<TV
     clearStoredValues: () => void
     clearUrlHashValues: () => void
     restoreUrlHashFromStorage: () => StoredFormSaverData<TValues> | null
-    saveNow: () => void
+    saveForm: () => void
     getValue: <K extends FormSaverFieldName<TValues>>(
         name: K,
         fallbackValue?: TValues[K]

@@ -55,11 +55,11 @@ Serve `form-saver.js` from the installed package as a classic script after jQuer
 </script>
 ```
 
-Each form has its own save timer. The development version supports [saving while typing](./jquery/README.md#saving-while-typing) with `saveEvent: 'input', debounceMs: 300` and [optional autosave during long edits](./jquery/README.md#saving-long-edits). Use separate storage keys for independent drafts and enable URL synchronization on at most one form per page. See the [jQuery installation guide](./jquery/README.md#installation) for script paths and CDN examples.
+Each form has its own save timer. The development version supports [saving while typing](./jquery/README.md#saving-while-typing) with `saveEvent: 'input', debounceMs: 300` and [autosave during long edits](./jquery/README.md#saving-long-edits). Use separate storage keys for independent drafts and enable URL synchronization on at most one form per page. See the [jQuery installation guide](./jquery/README.md#installation) for script paths and CDN examples.
 
 ## Restoring a form
 
-With URL synchronization enabled, a shared link normally takes priority. [jQuery](./jquery/README.md#restore-order) can fill missing fields from storage. [React](./react/README.md) treats a recognized form hash as a snapshot and resets omitted fields according to their types and defaults.
+With URL synchronization enabled, a shared link normally takes priority. In this checkout, [jQuery](./jquery/README.md#restore-order) and [React](./react/README.md) treat a recognized form hash as a snapshot and reset omitted fields according to their types and defaults.
 
 If the browser fires `beforeunload` while a field is still being edited, FormSaver can save the pending edit and recover it on reload without changing the address bar during unload. This requires writable storage. When navigation timing is unavailable, both implementations fall back to comparing the focused field and other form values.
 
@@ -94,11 +94,11 @@ Match the field names, control types, available choices and checkbox defaults. A
 
 Both packages write spaces as `+`, literal plus signs as `%2B` and commas inside items as `%2C`. They accept repeated array parameters and `%20` spaces. See [jQuery migration notes](./jquery/README.md#url-encoding-and-older-links) for older JSON links.
 
-The packages still have separate storage formats and restore policies. To share only the link state, use `storage: false, urlHash: true` in React and `noUseStorage: 1` in jQuery. With storage enabled, jQuery can fill omitted fields from a local draft unless you configure `keyField`.
+The packages still have separate storage formats. To share only the link state, use `storage: false, urlHash: true` in React and `noUseStorage: 1` in jQuery. Use `keyField` to reject a link missing a required parameter and restore the entire draft instead.
 
 ## React hook package
 
-React stores values in a JSON envelope per storage key. The development version [removes the `version` option](./react/README.md#storage-format) and still reads older drafts. Related forms can preserve each other's fields with `mergeUnknownKeys`. Controlled text binders and DOM scopes save on blur/change by default, with a 30-second focused-control autosave fallback. In the development version, both packages use `autosaveMs` in milliseconds. React defaults to `30000` and jQuery to `0` (off). Set `saveEvent: 'input'` to save while typing.
+React stores values in a JSON envelope per storage key. The development version [removes the `version` option](./react/README.md#storage-format) and still reads older drafts. Related forms can preserve each other's fields with `mergeUnknownKeys`. Controlled text binders and DOM scopes save on blur/change by default, with a 30-second focused-control autosave fallback. In the development version, both packages use `autosaveMs` in milliseconds. Both default to `30000`. Set `0` to disable focused autosave. Set `saveEvent: 'input'` to save while typing.
 
 Enable `urlHash: true` to share filters in a link. Empty values and default checkbox states are omitted. A checkbox that differs from its default is encoded as `1` or `0`.
 

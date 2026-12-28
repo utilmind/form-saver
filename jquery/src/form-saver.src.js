@@ -471,11 +471,8 @@
                 },
 
                 loadHashOrStorage = function(name) {
-                    // An explicit empty value in a link takes precedence over a stored draft.
-                    // AK ATTN: It's important to return NULL if value just omitted.
-                    // We make difference between specified empty strings and NULLs, when maybe default value should be used.
-                    var value = noUseHash ? null : getHashComponent(name);
-                    return null === value && theStorage ? loadStoredItem(name) : value;
+                    // A recognized link describes the entire form, including omitted empty fields.
+                    return hasFormHash ? getHashComponent(name) : (theStorage ? loadStoredItem(name) : null);
                 };
 
 
@@ -537,7 +534,7 @@
                         });
 
                         if (!isDifferent) {
-                            hashLine = '';
+                            hasFormHash = false;
                             keyField = 0; // Restore storage and rebuild the stale hash, including the key field.
                         }
                     }
@@ -547,10 +544,8 @@
             // Validate the link after reload recovery, even when storage is disabled.
             if (keyField && $controls.length) {
                 var keyValue = hashFields['string' === typeof keyField ? keyField : $controls[0].name];
-                if (hashLine && (Array.isArray(keyValue) ? keyValue[keyValue.length - 1] : keyValue)) {
-                    theStorage = null;
-                }else {
-                    noUseHash = 1;
+                if (!(Array.isArray(keyValue) ? keyValue[keyValue.length - 1] : keyValue)) {
+                    hasFormHash = false;
                 }
             }
 
@@ -566,8 +561,7 @@
                         storedVal = loadHashOrStorage(name), // NOTE: storedVal could be NULL if we don't have value in storage yet.
                         storedValueHandler = $el.data('load');
 
-                    // Recognized links omit empty strings and lists. Respect storage fallback first.
-                    if (null === storedVal && hasFormHash && hashLine && !noUseHash) {
+                    if (null === storedVal && hasFormHash) {
                         if (isArrayGroup(groups[name])) {
                             storedVal = '[]';
                         }else if ('checkbox' === type) {
@@ -645,8 +639,8 @@
             saveForm($form, {
                 storageKey: storageKey,
                 keep1stHash: keep1stHash,
-                noUseHash: noUseHash || !!hashLine,
-                noUseStorage: !theStorage || !hashLine || noUseStorage,
+                noUseHash: noUseHash || hasFormHash,
+                noUseStorage: !theStorage || !hasFormHash || noUseStorage,
                 arraySeparator: arraySeparator
             });
 
@@ -655,7 +649,7 @@
             if (isSomethingLoaded) {
                 // !!ATTN!! make sure that event handler is set up BEFORE the initFormSaver() executed!
                 // *hook* event prior to the loading!
-                $form.trigger(eventFormRestore, isSomethingLoaded = storedData[fieldStoredDataTimestamp] || isSomethingLoaded);
+                $form.trigger(eventFormRestore, isSomethingLoaded = (!hasFormHash && storedData[fieldStoredDataTimestamp]) || isSomethingLoaded);
                 /*
                     $form.on('restore', (e, storedDataTimestamp) => {
                         // if stored more than 5 seconds ago.
@@ -851,7 +845,7 @@
                 noUseStorage: don't update localStorage when auto-updating. -1 = use sessionStorage (which clearing when the page is closed) instead of localStorage
                 saveEvent: 'change' (default) or 'input' to save edits before leaving the field.
                 debounceMs: delay after the last edit. Default 99 ms, or immediate for URL-only change. Use 0 to save immediately.
-                autosaveMs: positive number of milliseconds after the first unsaved edit in a focused field. Disabled by default.
+                autosaveMs: positive number of milliseconds after the first unsaved edit in a focused field. Default 30000, use 0 to disable.
                 noUseHash: don't update #hashline when auto-updating
                 keep1stHash: keep the string used as prefix in the #hashline
                 arraySeparator: literal separator for URL arrays (default comma), or false for repeated names
@@ -893,7 +887,7 @@
         return this.each(function() {
             var $form = $(this),
                 isReset = options.reset,
-                autosaveMs = options.autosaveMs,
+                autosaveMs = undefined === options.autosaveMs ? 30000 : options.autosaveMs,
                 saveOnInput = 'input' === options.saveEvent,
                 autosave = validDelay(autosaveMs) && autosaveMs > 0,
                 $controls, $inputControls,
