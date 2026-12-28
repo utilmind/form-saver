@@ -140,6 +140,7 @@
             }
 
             // Fallback for ancient browsers. Maybe we should stop supporting this because URLSearchParams was widely available (>97% of global usage) in April 2018.
+            // TODO: delete this fallback on switching to ES6 syntax.
             return encodeURIComponent(value)
                         .replace(/%20/g, '+')
                         .replace(/[!'()~]/g, function(ch) {
@@ -153,6 +154,7 @@
             }
 
             // Fallback for ancient browsers. Maybe we should stop supporting this because URLSearchParams was widely available (>97% of global usage) in April 2018.
+            // TODO: delete this fallback on switching to ES6 syntax.
             value = value.replace(/\+/g, ' ');
             try {
                 return decodeURIComponent(value.replace(/%(?![\da-f]{2})/gi, '%25'));
