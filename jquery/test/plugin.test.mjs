@@ -10,7 +10,15 @@ const require = createRequire(import.meta.url)
 const jquery = readFileSync(require.resolve('jquery'), 'utf8')
 const pkg = require('../dist/package.json')
 
-function loadPlugin(t, source) {
+function blockStorage(window, name) {
+    Object.defineProperty(window, name, {
+        get() {
+            throw new window.DOMException('Blocked', 'SecurityError')
+        }
+    })
+}
+
+function loadPlugin(t, source, beforeLoad) {
     const dom = new JSDOM('<form id="filters"><input name="category"></form>', {
         url: 'https://example.com/#50.4501,30.5234,12z&category=cafes',
         runScripts: 'outside-only'
@@ -19,6 +27,7 @@ function loadPlugin(t, source) {
     t.after(() => window.close())
 
     window.eval(jquery)
+    beforeLoad?.(window)
     window.eval(source)
 
     return window
@@ -835,9 +844,137 @@ for (const file of [pkg.main, pkg.unpkg]) {
             )
         })
 
-        test('matches form encoding without native URLSearchParams', (t) => {
+        test('URL-only initialization, reset and unload never access storage or global aliases', (t) => {
+            const reads = []
+            const window = loadPlugin(t, source, (browser) => {
+                for (const name of ['localStorage', 'sessionStorage', 'lStorage', 'sStorage']) {
+                    Object.defineProperty(browser, name, {
+                        get() {
+                            reads.push(name)
+                            throw new browser.DOMException('Blocked', 'SecurityError')
+                        }
+                    })
+                }
+            })
+            const form = window.jQuery('#filters').initFormSaver({ noUseStorage: 1, reset: true })
+            form.find('input').val('new draft')
+            window.dispatchEvent(new window.Event('beforeunload'))
+            assert.equal(window.location.hash, '#category=new+draft')
+            assert.deepEqual(reads, [])
+        })
+
+        for (const area of ['localStorage', 'sessionStorage']) {
+            const session = area === 'sessionStorage'
+            const mode = session ? -1 : 0
+            const other = session ? 'localStorage' : 'sessionStorage'
+
+            test('blocked ' + area + ' keeps the hash usable without switching stores', (t) => {
+                const window = loadPlugin(t, source, (browser) => blockStorage(browser, area))
+                const form = window.jQuery('#filters').initFormSaver({
+                    storageKey: 'draft',
+                    noUseStorage: mode,
+                    keep1stHash: true,
+                    debounceMs: 0
+                })
+                assert.equal(form.find('input').val(), 'cafes')
+                form.find('input').val('parks').trigger('change')
+                assert.equal(window.location.hash, '#50.4501,30.5234,12z&category=parks')
+                window.clearStorageKeys('draft', session)
+                window.removeStoredJsonKeys('draft', 'category', session)
+                assert.equal(window[other].length, 0)
+            })
+
+            test('blocked ' + area + ' leaves ' + other + ' usable and respects noUseHash', (t) => {
+                const window = loadPlugin(t, source, (browser) => blockStorage(browser, area))
+                const url = window.location.href
+                window[other].setItem('draft', '{"category":"old"}')
+                const form = window.jQuery('#filters').initFormSaver({
+                    storageKey: 'draft',
+                    noUseStorage: session ? 0 : -1,
+                    noUseHash: 1,
+                    debounceMs: 0
+                })
+                const input = form.find('input')
+                assert.equal(input.val(), 'old')
+                input[0].focus()
+                input.val('edited')
+                window.dispatchEvent(new window.Event('beforeunload'))
+                assert.equal(JSON.parse(window[other].getItem('draft')).category, 'edited')
+                assert.equal(window.location.href, url)
+            })
+        }
+
+        test('blocked stores do not expose storage-only edits or use legacy aliases', (t) => {
+            const window = loadPlugin(t, source, (browser) => {
+                browser.lStorage = browser.localStorage
+                browser.sStorage = browser.sessionStorage
+                blockStorage(browser, 'localStorage')
+                blockStorage(browser, 'sessionStorage')
+            })
+            const url = window.location.href
+            const form = window.jQuery('#filters').initFormSaver({
+                storageKey: 'draft',
+                noUseHash: 1,
+                debounceMs: 0
+            })
+            form.find('input').val('private').trigger('change')
+            window.dispatchEvent(new window.Event('beforeunload'))
+            assert.equal(window.location.href, url)
+            assert.equal(window.lStorage.length + window.sStorage.length, 0)
+        })
+
+        test('quota failures keep URL updates and skip reload markers for unsaved drafts', (t) => {
             const window = loadPlugin(t, source)
-            window.URLSearchParams = undefined
+            const form = window.jQuery('#filters')
+            const input = form.find('input').addClass('save-disabled-state')
+            form.initFormSaver({ storageKey: 'draft', debounceMs: 0, load: false })
+            const write = window.Storage.prototype.setItem
+            t.mock.method(window.Storage.prototype, 'setItem', function (key, value) {
+                if (this === window.localStorage) {
+                    throw new window.DOMException('Full', 'QuotaExceededError')
+                }
+                write.call(this, key, value)
+            })
+            input.val('parks').trigger('change')
+            assert.equal(window.location.hash, '#category=parks')
+            input[0].focus()
+            input.val('last edit')
+            window.dispatchEvent(new window.Event('beforeunload'))
+            assert.equal(window.location.hash, '#category=last+edit')
+            assert.equal(window.sessionStorage.length, 0)
+        })
+
+        test('blocked storage methods do not interrupt restoration, cleanup or reset', (t) => {
+            const window = loadPlugin(t, source)
+            window.localStorage.setItem('draft', '{"category":"old"}')
+            const deny = () => {
+                throw new window.DOMException('Blocked', 'SecurityError')
+            }
+            for (const method of ['getItem', 'removeItem', 'key']) {
+                t.mock.method(window.Storage.prototype, method, deny)
+            }
+            const form = window.jQuery('#filters')
+            window.loadForm(form, { storageKey: 'draft', keep1stHash: true })
+            assert.equal(form.find('input').val(), 'cafes')
+            window.removeStoredJsonKeys('draft', 'category')
+            window.clearStorageKeys('draft')
+            form.initFormSaver({ storageKey: 'draft', reset: true })
+        })
+
+        test('prefix cleanup removes all matches only from the selected store', (t) => {
+            const window = loadPlugin(t, source)
+            window.localStorage.setItem('a1', 'keep')
+            for (const key of ['a1', 'a2', 'b3', 'other']) {
+                window.sessionStorage.setItem(key, 'value')
+            }
+            window.clearStorageKeys(['a', 'b'], true)
+            assert.equal(window.sessionStorage.length, 1)
+            assert.equal(window.sessionStorage.getItem('other'), 'value')
+            assert.equal(window.localStorage.getItem('a1'), 'keep')
+        })
+
+        test('matches native form encoding for spaces, plus signs and punctuation', (t) => {
+            const window = loadPlugin(t, source)
             const form = window.jQuery('#filters')
             const input = form.find('input').attr('name', 'x + y')
             const options = { noUseStorage: 1 }

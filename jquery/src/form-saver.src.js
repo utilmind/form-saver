@@ -102,10 +102,6 @@
         tokenResetDataAttr = 'reset-block', // data-reset-block=".CLASSNAME" PR data-reset-block="#id". All fields in specified block will be reset.
                                             // ATTN! if you specify [#]id, it will be found in entire document. If this is [.]class, it will be found under the form.
 
-        // @private
-        llStorage = window.lStorage || localStorage, // safe storage or regular localStorage
-        ssStorage = window.sStorage || sessionStorage,
-
         // @private helpers
 
         cancelAutosave = function($form) {
@@ -133,34 +129,13 @@
 
         // Match URLSearchParams in React, including spaces, literal plus and punctuation.
         encodeHashComponent = function(value) {
-            if (window.URLSearchParams) {
-                var params = new window.URLSearchParams();
-                params.set('v', value);
-                return params.toString().slice(2);
-            }
-
-            // Fallback for ancient browsers. Maybe we should stop supporting this because URLSearchParams was widely available (>97% of global usage) in April 2018.
-            // TODO: delete this fallback on switching to ES6 syntax.
-            return encodeURIComponent(value)
-                        .replace(/%20/g, '+')
-                        .replace(/[!'()~]/g, function(ch) {
-                                return '%' + ch.charCodeAt(0).toString(16).toUpperCase();
-                        });
+            var params = new URLSearchParams();
+            params.set('v', value);
+            return params.toString().slice(2);
         },
 
         decodeHashComponent = function(value) {
-            if (window.URLSearchParams) {
-                return new window.URLSearchParams('v=' + value).get('v');
-            }
-
-            // Fallback for ancient browsers. Maybe we should stop supporting this because URLSearchParams was widely available (>97% of global usage) in April 2018.
-            // TODO: delete this fallback on switching to ES6 syntax.
-            value = value.replace(/\+/g, ' ');
-            try {
-                return decodeURIComponent(value.replace(/%(?![\da-f]{2})/gi, '%25'));
-            } catch (err) {
-                return value;
-            }
+            return new URLSearchParams('v=' + value).get('v');
         },
 
         getArraySeparator = function(options) {
@@ -198,24 +173,49 @@
         },
 
         // Negative selects session storage. Other truthy values select URL-only mode.
+        // A browser can deny access to the property itself or to individual operations.
         formStorage = function(mode) {
-            return mode < 0 ? ssStorage : (mode ? null : llStorage);
-        },
-
-        unloadMarkerKey = function(storageKey, storage) {
-            return fieldUnloadFocus + ':' + (storage === ssStorage ? 'session:' : 'local:') + storageKey;
-        },
-
-        takeUnloadField = function(storageKey, storage, storedData) {
-            var key = unloadMarkerKey(storageKey, storage), raw, legacyField;
             try {
-                raw = ssStorage.getItem(key);
-                legacyField = ssStorage.getItem(fieldUnloadFocus);
+                return mode < 0 ? window.sessionStorage : (mode ? null : window.localStorage);
+            }catch(err) {}
+        },
+
+        readDraft = function(storage, key) {
+            try {
+                return storage && parseJson(storage.getItem(key));
+            }catch(err) {}
+        },
+
+        // Omit the value to remove a key. A failed write must not block URL updates.
+        updateStorage = function(storage, key, value) {
+            if (storage) {
+                try {
+                    if (undefined === value) {
+                        storage.removeItem(key);
+                    }else {
+                        storage.setItem(key, value);
+                    }
+                    return true;
+                }catch(err) {}
+            }
+            return false;
+        },
+
+        unloadMarkerKey = function(storageKey, mode) {
+            return fieldUnloadFocus + ':' + (mode < 0 ? 'session:' : 'local:') + storageKey;
+        },
+
+        takeUnloadField = function(storageKey, mode, storedData) {
+            var key = unloadMarkerKey(storageKey, mode), raw, legacyField;
+            try {
+                var session = window.sessionStorage;
+                raw = session.getItem(key);
+                legacyField = session.getItem(fieldUnloadFocus);
                 if (raw) {
-                    ssStorage.removeItem(key);
+                    session.removeItem(key);
                 }
                 if (legacyField) {
-                    ssStorage.removeItem(fieldUnloadFocus);
+                    session.removeItem(fieldUnloadFocus);
                 }
             } catch (err) {
                 // A blocked session store must not prevent restoring the URL or local storage.
@@ -272,7 +272,7 @@
 
                 doSave = function() {
                     if (!theStorage || !$form.data(STR_STATUS_IS_LOADING)) { // not about to write OR not Loading right now...
-                        var hash,
+                        var hash, saved,
                             param = '',
                             store = Object.create(null),
                             groups = Object.create(null),
@@ -324,9 +324,7 @@
 
                             if ($el.hasClass(saveDisabledStateClass)) {
                                 val = Number(el.disabled);
-                                if (theStorage) {
-                                    theStorage.setItem(storageKey + saveDisabledStatePrefix + name, val);
-                                }
+                                updateStorage(theStorage, storageKey + saveDisabledStatePrefix + name, val);
                                 if (val) { // Don't check whether we need to update hash. Even if we don't, we have to RETURN full hash.
                                     param += '&' + encodeHashComponent(saveDisabledStatePrefix + name) + '=' + val;
                                 }
@@ -344,24 +342,23 @@
 
                         if (theStorage) {
                             store[fieldStoredDataTimestamp] = Date.now();
-                            theStorage.setItem(storageKey, JSON.stringify(store));
+                            saved = updateStorage(theStorage, storageKey, JSON.stringify(store));
 
-                            if (unloading) {
-                                var markerKey = unloadMarkerKey(storageKey, theStorage),
-                                    focused = document.activeElement;
+                            if (unloading && saved) {
+                                var focused = document.activeElement,
+                                    marker;
                                 if (focused && focused.name && $form.find(serveControls).not(classNoSave).is(focused)) {
-                                    ssStorage.setItem(markerKey, JSON.stringify({
+                                    marker = JSON.stringify({
                                         name: focused.name,
                                         savedAt: store[fieldStoredDataTimestamp]
-                                    }));
-                                }else {
-                                    ssStorage.removeItem(markerKey);
+                                    });
                                 }
+                                updateStorage(formStorage(-1), unloadMarkerKey(storageKey, noUseStorage), marker);
                             }
                         }
 
-                        // Keep the address bar stable during unload unless the URL is the only store.
-                        if (!noUseHash && (!unloading || !theStorage)) {
+                        // Keep the address bar stable on unload only if the draft was saved.
+                        if (!noUseHash && (!unloading || !saved)) {
                             history.replaceState(null, null,
                                 location.origin + location.pathname + location.search + hash);
                         }
@@ -449,7 +446,7 @@
                 hashLine = noUseHash
                     ? '' // prevent using #hash
                     : location.hash.slice(1), // remove 1st character #
-                storedData = (theStorage && parseJson(theStorage.getItem(storageKey))) || {},
+                storedData = readDraft(theStorage, storageKey) || {},
 
                 groups = Object.create(null),
                 $controls = getControls($form, storePasswords, groups),
@@ -511,7 +508,7 @@
 
             // If we do use storage
             if (theStorage) {
-                var lastFocusedField = takeUnloadField(storageKey, theStorage, storedData);
+                var lastFocusedField = takeUnloadField(storageKey, noUseStorage, storedData);
                 if (storedData && onLoadStorage) {
                     storedData = onLoadStorage(storedData) || {};
                 }
@@ -676,39 +673,40 @@
         // For example to clear all stored data on user logout.
         // CAUTION: It's size optimized, so we don't check wether keyPrefix(es) are valid strings. They shouldn't be empty/falsy. Otherwise all storage will be cleared.
         clearStorageKeys = function(keyPrefix, isSessionStorage) { // default is localStorage, but can be used for sessionStorage as well
-            var theStorage = isSessionStorage ? ssStorage : llStorage, // sessionStorage or localStorage
+            var storage = formStorage(isSessionStorage ? -1 : 0),
+                prefixes = Array.isArray(keyPrefix) ? keyPrefix : [keyPrefix],
+                keys = [],
+                i, j, key;
 
-                prefixes = Array.isArray(keyPrefix) ? keyPrefix : [keyPrefix], // or [String(keyPrefix)],
-                keysToRemove = [],
-                i, j,
-                key, prefix;
-
-            // Collect all keys that start with any of the prefixes
-            for (i = 0; i < theStorage.length; ++i) { // length is the number of all records in storage
-                key = theStorage.key(i); // keys can't be falsy.
-
-                for (j = 0; j < prefixes.length; ++j) {
-                    prefix = prefixes[j];
-
-                    // Alternative in ES6+ would be key.startsWith(prefix)
-                    if (key.slice(0, prefix.length) === prefix) {
-                        keysToRemove.push(key);
-                        break; // No need to check other prefixes for this key
-                    }
-                }
+            if (!storage) {
+                return;
             }
 
-            // Delete all collected keys
-            for (i = 0; i < keysToRemove.length; ++i) {
-                theStorage.removeItem(keysToRemove[i]);
+            // Removing a key can change the order of the remaining keys.
+            try {
+                for (i = 0; i < storage.length; ++i) {
+                    key = storage.key(i);
+                    for (j = 0; j < prefixes.length; ++j) {
+                        if (key.slice(0, prefixes[j].length) === prefixes[j]) {
+                            keys.push(key);
+                            break;
+                        }
+                    }
+                }
+            }catch(err) {
+                return;
+            }
+
+            for (i = 0; i < keys.length; ++i) {
+                updateStorage(storage, keys[i]);
             }
         },
 
         // Remove single value from the stored data, preserving the rest of data.
         // Read, Decode, Remove specific keys from the associative array, Save updated data.
         removeStoredJsonKeys = function(storageKey, keysToRemove, isSessionStorage) { // keysToRemove can be either single value or array of strings
-            var theStorage = isSessionStorage ? ssStorage : llStorage,
-                value = parseJson(theStorage.getItem(storageKey)),
+            var theStorage = formStorage(isSessionStorage ? -1 : 0),
+                value = readDraft(theStorage, storageKey),
                 key;
 
             if (value) {
@@ -720,7 +718,7 @@
                     delete value[keysToRemove[key]];
                 }
 
-                theStorage.setItem(storageKey, JSON.stringify(value));
+                updateStorage(theStorage, storageKey, JSON.stringify(value));
             }
         };
 
@@ -908,10 +906,8 @@
 
                 // We can remove all stored keys even after initialization of formSaver. Any moment, just call initFormSaver({reset:1}).
                 if (isReset) { // of course we don't need to loadForm on reset.
-                    (0 > options.noUseStorage ? ssStorage : llStorage) // use sessionStorage or localStorage
-                        .removeItem('string' === typeof isReset
-                                        ? isReset
-                                        : options.storageKey || defStorageKey);
+                    updateStorage(formStorage(options.noUseStorage),
+                        'string' === typeof isReset ? isReset : options.storageKey || defStorageKey);
 
                 }else if (undefined === options.load || options.load) { // load by default
                     loadForm($form, options);

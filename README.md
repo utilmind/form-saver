@@ -84,7 +84,7 @@ See [how map-track-pos shares the hash](https://github.com/utilmind/map-track-po
 
 ## Sharing links between React and jQuery
 
-The development version of the jQuery plugin after 1.2.1 uses the React hash format. For example, a search for `C++ tools` with two tags, `a,b` and `New York`, produces the same parameters in both packages.
+The development version of the jQuery plugin after 1.2.1 uses the React hash format and requires [URLSearchParams or a polyfill](./jquery/README.md#installation). For example, a search for `C++ tools` with two tags, `a,b` and `New York`, produces the same parameters in both packages.
 
 ```text
 #query=C%2B%2B+tools&tags=a%2Cb,New+York

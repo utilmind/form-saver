@@ -24,7 +24,7 @@ A save captures the form as a whole. For example, changing a checkbox may save t
 | --- | --- | --- |
 | Storage | Requires `storageKey` unless `storage: false`. Defaults to `localStorage`. Choose `storage: 'sessionStorage'` for one tab. | Explicit key recommended. Defaults to local storage. `noUseStorage: -1` selects session storage. Keyless options retain the legacy `[object Object]` key. |
 | URL by default | Off. Enable `urlHash: true`. | On. Disable with `noUseHash: 1`. |
-| URL only, no storage | `storage: false, urlHash: true`. No key or reload marker. With both destinations off, values stay in memory. | `noUseStorage: 1`. |
+| URL only, no storage | `storage: false, urlHash: true`. No key or reload marker. With both destinations off, values stay in memory. | `noUseStorage: 1` skips storage even on reset. Blocked storage and quota errors leave enabled URL sync working. |
 | Shared link | A recognized hash supplies a snapshot. Missing text and arrays clear, booleans and numbers use their defaults or templates. | URL first per field. Omitted fields can come from storage. |
 | Incomplete link | [`urlHash: { keyField: 'country' }`](./react/README.md#required-link-parameter) requires a nonempty parameter. Otherwise use the draft or defaults. Only explicit names are supported. `urlHash: { restore: false }` ignores incoming hash values while retaining URL writes. | `keyField: 'country'` requires a nonempty country to accept the link as a whole. Otherwise use storage or leave the form unchanged in URL-only mode. `true` checks the first eligible field. |
 | Reload versus new navigation | With storage, a matching pending edit can override a stale hash on reload. URL-only mode can only recover the hash the browser reloads. | Same, including recovery with `keyField`. |
@@ -52,6 +52,6 @@ Both packages can [share a hash with map-track-pos](./README.md#sharing-the-hash
 | Transformations and notifications | `mapBeforeSave`, `mapAfterLoad`, `onRestore`, `onSave`, `onError`. | `onLoadStorage`, per-field `.data('load', fn)` and the `restore` event. |
 | Disabled state | Derive it from React state. No automatic attribute persistence. | `.save-disabled-state` supports restoring disabled state on supported controls. |
 | Group actions | Use React state or a separate DOM scope. | `.reset-fields`, `.no-reset` for partial resets, and `.check-all`. |
-| Runtime | React 18+, ESM, TypeScript declarations, SSR-safe initial render and client-side restore. | ES5 browser scripts after global jQuery 1.7–3.x. Optional Typeahead and `resetForm()` integration. JSON parsing is independent of utilmind commons. |
+| Runtime | React 18+, ESM, TypeScript declarations, SSR-safe initial render and client-side restore. | ES5 browser scripts after global jQuery 1.7–3.x. Requires `URLSearchParams` or a polyfill. Optional Typeahead and `resetForm()` integration. JSON parsing is independent of utilmind commons. |
 
 Keep sensitive data out of browser storage and links. The DOM password defaults cannot protect arbitrary values supplied by application code.
