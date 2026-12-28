@@ -147,6 +147,8 @@
                 params.set('v', value);
                 return params.toString().slice(2);
             }
+
+            // Fallback for ancient browsers. Maybe we should stop supporting this because URLSearchParams was widely available (>97% of global usage) in April 2018.
             return encodeURIComponent(value)
                         .replace(/%20/g, '+')
                         .replace(/[!'()~]/g, function(ch) {
@@ -158,6 +160,8 @@
             if (window.URLSearchParams) {
                 return new window.URLSearchParams('v=' + value).get('v');
             }
+
+            // Fallback for ancient browsers. Maybe we should stop supporting this because URLSearchParams was widely available (>97% of global usage) in April 2018.
             value = value.replace(/\+/g, ' ');
             try {
                 return decodeURIComponent(value.replace(/%(?![\da-f]{2})/gi, '%25'));
