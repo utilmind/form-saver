@@ -57,6 +57,8 @@ export interface FormSaverUrlHashOptions {
      */
     keyField?: string
     restore?: boolean
+    /** Merge explicit parameters into the draft or live form, or replace the complete form. */
+    restoreMode?: 'merge' | 'replace'
     historyMode?: FormSaverUrlHashHistoryMode
     /** Preserve the opaque first hash segment and synchronize FormSaver values after the first `&`. */
     keepFirstHashPart?: boolean
@@ -143,6 +145,7 @@ export interface UseFormSaverBinders<TValues extends FormSaverValuesConstraint<T
         name: K
     ) => {
         name: K
+        ref: RefCallback<HTMLElement>
         value: string
         onChange: ChangeEventHandler<HTMLInputElement>
         onBlur: FocusEventHandler<HTMLInputElement>
@@ -152,6 +155,7 @@ export interface UseFormSaverBinders<TValues extends FormSaverValuesConstraint<T
         name: K
     ) => {
         name: K
+        ref: RefCallback<HTMLElement>
         value: string
         onChange: ChangeEventHandler<HTMLTextAreaElement>
         onBlur: FocusEventHandler<HTMLTextAreaElement>
@@ -161,6 +165,7 @@ export interface UseFormSaverBinders<TValues extends FormSaverValuesConstraint<T
         name: K
     ) => {
         name: K
+        ref: RefCallback<HTMLElement>
         checked: boolean
         onChange: ChangeEventHandler<HTMLInputElement>
     }
@@ -170,6 +175,7 @@ export interface UseFormSaverBinders<TValues extends FormSaverValuesConstraint<T
         optionValue: NonNullable<TValues[K]>
     ) => {
         name: K
+        ref: RefCallback<HTMLElement>
         value: string | number | readonly string[]
         checked: boolean
         onChange: ChangeEventHandler<HTMLInputElement>
@@ -179,6 +185,7 @@ export interface UseFormSaverBinders<TValues extends FormSaverValuesConstraint<T
         name: K
     ) => {
         name: K
+        ref: RefCallback<HTMLElement>
         value: string | number | readonly string[]
         onChange: ChangeEventHandler<HTMLSelectElement>
     }
@@ -187,6 +194,7 @@ export interface UseFormSaverBinders<TValues extends FormSaverValuesConstraint<T
         name: K
     ) => {
         name: K
+        ref: RefCallback<HTMLElement>
         multiple: true
         value: readonly string[]
         onChange: ChangeEventHandler<HTMLSelectElement>

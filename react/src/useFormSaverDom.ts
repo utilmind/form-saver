@@ -18,8 +18,10 @@ import {
     collectDomFormDefaultValues,
     collectDomFormValues,
     type DomControlOptions,
+    isIgnoredControl,
     resetDomFormValues,
-    restoreDomFormValues
+    restoreDomFormValues,
+    withoutIgnoredFields
 } from './domControls.js'
 import { useFocusedControlAutosave } from './focusedControlAutosave.js'
 import { subscribeToPageUnload } from './pageUnload.js'
@@ -44,6 +46,7 @@ import {
     resolveFormRestoreSource,
     resolveUrlHashOptions,
     restoreUrlHashFromStorage as restoreStoredUrlHash,
+    subscribeToHashChanges,
     subscribeToUrlHashDefaultValues,
     writeFormValuesToUrlHash
 } from './urlHash.js'
@@ -104,6 +107,7 @@ export const useFormSaverDom = <TRoot extends HTMLElement = HTMLElement>(
     const {
         urlHashEnabled,
         restoreFromUrlHash,
+        replaceFromHash,
         urlHashHistoryMode,
         keyField,
         keepFirstHashPart,
@@ -191,7 +195,10 @@ export const useFormSaverDom = <TRoot extends HTMLElement = HTMLElement>(
             }
 
             writeFormValuesToUrlHash<FormSaverValues>(
-                hashValues,
+                withoutIgnoredFields(
+                    hashValues,
+                    root.querySelectorAll('.no-save[name], .no-save [name]')
+                ),
                 urlHashHistoryMode,
                 storage === false
                     ? collectDomFormDefaultValues(root, controlOptions)
@@ -283,7 +290,7 @@ export const useFormSaverDom = <TRoot extends HTMLElement = HTMLElement>(
     )
 
     const restoreCurrentRoot = useCallback(
-        (currentRoot: TRoot): StoredFormSaverData<FormSaverValues> | null => {
+        (currentRoot: TRoot, hashChange = false): StoredFormSaverData<FormSaverValues> | null => {
             if (!enabled || (storage !== false && !storageKey)) {
                 return null
             }
@@ -294,12 +301,20 @@ export const useFormSaverDom = <TRoot extends HTMLElement = HTMLElement>(
                     storageKey,
                     restoreFromUrlHash && typeof window !== 'undefined' ? window.location.hash : '',
                     initialValues,
-                    { storage, keyField, keepFirstHashPart, arraySeparator: urlHashArraySeparator }
+                    {
+                        storage: hashChange ? false : storage,
+                        replaceFromHash,
+                        keyField,
+                        keepFirstHashPart,
+                        arraySeparator: urlHashArraySeparator
+                    }
                 )
                 const sourceValues = restoreSource.values
 
                 if (!sourceValues) {
-                    writeValuesToHash(initialValues)
+                    if (!hashChange) {
+                        writeValuesToHash(initialValues)
+                    }
                     return null
                 }
 
@@ -364,6 +379,7 @@ export const useFormSaverDom = <TRoot extends HTMLElement = HTMLElement>(
             onRestoreRef,
             onSaveRef,
             restoreFromUrlHash,
+            replaceFromHash,
             keyField,
             keepFirstHashPart,
             storage,
@@ -479,7 +495,20 @@ export const useFormSaverDom = <TRoot extends HTMLElement = HTMLElement>(
         }
 
         setHasRestored(true)
-    }, [controlOptions, enabled, restoreCurrentRoot, restoreOnMount, root, writeValuesToHash])
+        if (restoreFromUrlHash) {
+            return subscribeToHashChanges(() => {
+                restoreCurrentRoot(root, true)
+            })
+        }
+    }, [
+        controlOptions,
+        enabled,
+        restoreCurrentRoot,
+        restoreFromUrlHash,
+        restoreOnMount,
+        root,
+        writeValuesToHash
+    ])
 
     useEffect(() => {
         if (!root || !enabled) {
@@ -487,7 +516,11 @@ export const useFormSaverDom = <TRoot extends HTMLElement = HTMLElement>(
         }
 
         const handleDomInput = (event: Event): void => {
-            if (isRestoringRef.current || !isInputControl(event.target)) {
+            if (
+                isRestoringRef.current ||
+                !isInputControl(event.target) ||
+                isIgnoredControl(event.target, ignoreSelector)
+            ) {
                 return
             }
 
@@ -499,8 +532,8 @@ export const useFormSaverDom = <TRoot extends HTMLElement = HTMLElement>(
             }
         }
 
-        const handleDomChange = (): void => {
-            if (isRestoringRef.current) {
+        const handleDomChange = (event: Event): void => {
+            if (isRestoringRef.current || isIgnoredControl(event.target, ignoreSelector)) {
                 return
             }
 
@@ -518,7 +551,15 @@ export const useFormSaverDom = <TRoot extends HTMLElement = HTMLElement>(
             cancelFocusedAutosave()
             isDirtyRef.current = false
         }
-    }, [cancelFocusedAutosave, enabled, root, saveEvent, scheduleFocusedAutosave, scheduleSave])
+    }, [
+        cancelFocusedAutosave,
+        enabled,
+        ignoreSelector,
+        root,
+        saveEvent,
+        scheduleFocusedAutosave,
+        scheduleSave
+    ])
 
     useEffect(() => {
         if (!root || !enabled) {

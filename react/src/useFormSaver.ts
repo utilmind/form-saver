@@ -20,6 +20,7 @@ import {
     DEF_FORM_SAVER_DEBOUNCE_MS,
     DEF_FORM_SAVER_SAVE_EVENT
 } from './defaults.js'
+import { withoutIgnoredFields } from './domControls.js'
 import { useFocusedControlAutosave } from './focusedControlAutosave.js'
 import { subscribeToPageUnload } from './pageUnload.js'
 import { useBrowserLayoutEffect } from './reactEffects.js'
@@ -48,6 +49,7 @@ import {
     resolveFormRestoreSource,
     resolveUrlHashOptions,
     restoreUrlHashFromStorage as restoreStoredUrlHash,
+    subscribeToHashChanges,
     subscribeToUrlHashDefaultValues,
     writeFormValuesToUrlHash
 } from './urlHash.js'
@@ -198,6 +200,7 @@ export const useFormSaver = <TValues extends FormSaverValuesConstraint<TValues>>
     const {
         urlHashEnabled,
         restoreFromUrlHash,
+        replaceFromHash,
         urlHashHistoryMode,
         keyField,
         keepFirstHashPart,
@@ -207,6 +210,7 @@ export const useFormSaver = <TValues extends FormSaverValuesConstraint<TValues>>
 
     const emptyInitialValuesRef = useRef<TValues>({} as TValues)
     const initialValuesRef = useRef<TValues>(initialValues ?? emptyInitialValuesRef.current)
+    const boundControls = useRef(new Set<HTMLElement>())
     const registeredDefaultsRef = useRef<Partial<TValues>>({})
     const initialHashSyncPendingRef = useRef(!saveOnMount)
     const pendingSaveRef = useRef(saveOnMount)
@@ -270,59 +274,73 @@ export const useFormSaver = <TValues extends FormSaverValuesConstraint<TValues>>
             return
         }
 
-        try {
-            const restoreSource = resolveFormRestoreSource<TValues>(
-                storageKey,
-                restoreFromUrlHash && typeof window !== 'undefined' ? window.location.hash : '',
-                buildResetValues<TValues>(initialValuesRef.current, registeredDefaultsRef.current),
-                {
-                    storage,
-                    restoreUnknownKeys,
-                    keyField,
-                    keepFirstHashPart,
-                    arraySeparator: urlHashArraySeparator
+        const restore = (hashChange: boolean) => {
+            try {
+                const restoreSource = resolveFormRestoreSource<TValues>(
+                    storageKey,
+                    restoreFromUrlHash && typeof window !== 'undefined' ? window.location.hash : '',
+                    buildResetValues<TValues>(
+                        initialValuesRef.current,
+                        registeredDefaultsRef.current
+                    ),
+                    {
+                        storage: hashChange ? false : storage,
+                        replaceFromHash,
+                        restoreUnknownKeys,
+                        keyField,
+                        keepFirstHashPart,
+                        arraySeparator: urlHashArraySeparator
+                    }
+                )
+                const sourceValues =
+                    restoreSource.values &&
+                    withoutIgnoredFields<TValues>(restoreSource.values, boundControls.current)
+
+                if (!sourceValues) {
+                    return
                 }
-            )
-            const sourceValues = restoreSource.values
 
-            if (!sourceValues) {
-                return
+                const meta: FormSaverMeta = restoreSource.stored?.meta ?? { savedAt: Date.now() }
+                const loadedValues = mapAfterLoadRef.current
+                    ? mapAfterLoadRef.current(sourceValues, meta)
+                    : sourceValues
+
+                if (!loadedValues) {
+                    return
+                }
+
+                const knownValues = pickKnownValues<TValues>(
+                    loadedValues,
+                    initialValuesRef.current,
+                    registeredDefaultsRef.current,
+                    restoreUnknownKeys
+                )
+
+                setValuesState((current) => {
+                    const nextValues = mergeValuesIfChanged<TValues>(current, knownValues)
+                    valuesRef.current = nextValues
+                    return nextValues
+                })
+                setRestoredAt(meta.savedAt)
+                onRestoreRef.current?.(knownValues, meta)
+
+                if (restoreSource.source === 'hash') {
+                    initialHashSyncPendingRef.current = false
+                    pendingSaveRef.current = storage !== false || saveOnMount
+                }
+            } catch (error) {
+                onErrorRef.current?.(error)
+            } finally {
+                setHasRestored(true)
             }
+        }
 
-            const meta: FormSaverMeta = restoreSource.stored?.meta ?? { savedAt: Date.now() }
-            const loadedValues = mapAfterLoadRef.current
-                ? mapAfterLoadRef.current(sourceValues, meta)
-                : sourceValues
-
-            if (!loadedValues) {
-                return
-            }
-
-            const knownValues = pickKnownValues<TValues>(
-                loadedValues,
-                initialValuesRef.current,
-                registeredDefaultsRef.current,
-                restoreUnknownKeys
-            )
-
-            setValuesState((current) => {
-                const nextValues = mergeValuesIfChanged<TValues>(current, knownValues)
-                valuesRef.current = nextValues
-                return nextValues
-            })
-            setRestoredAt(meta.savedAt)
-            onRestoreRef.current?.(knownValues, meta)
-
-            if (restoreSource.source === 'hash') {
-                initialHashSyncPendingRef.current = false
-                pendingSaveRef.current = storage !== false || saveOnMount
-            }
-        } catch (error) {
-            onErrorRef.current?.(error)
-        } finally {
-            setHasRestored(true)
+        restore(false)
+        if (restoreFromUrlHash) {
+            return subscribeToHashChanges(() => restore(true))
         }
     }, [
+        replaceFromHash,
         enabled,
         mapAfterLoadRef,
         onErrorRef,
@@ -350,7 +368,7 @@ export const useFormSaver = <TValues extends FormSaverValuesConstraint<TValues>>
 
             try {
                 const valuesToSave = prepareFormValuesForSave<TValues>(
-                    nextValues,
+                    withoutIgnoredFields<TValues>(nextValues, boundControls.current),
                     mapBeforeSaveRef.current
                 )
                 const storedBeforeSave =
@@ -380,7 +398,7 @@ export const useFormSaver = <TValues extends FormSaverValuesConstraint<TValues>>
                         mergeFormValues<TValues>(storedValues, valuesToSave, mergeUnknownKeys)
 
                     writeFormValuesToUrlHash<TValues>(
-                        hashValues,
+                        withoutIgnoredFields<TValues>(hashValues, boundControls.current),
                         urlHashHistoryMode,
                         storage === false
                             ? buildResetValues<TValues>(
@@ -668,6 +686,20 @@ export const useFormSaver = <TValues extends FormSaverValuesConstraint<TValues>>
         }
     }, [cancelFocusedAutosave, saveEvent, saveForm])
 
+    // Track the actual elements, since separate forms can share field names.
+    const bindControl = useCallback(() => {
+        let current: HTMLElement | null = null
+        return (element: HTMLElement | null) => {
+            if (current) {
+                boundControls.current.delete(current)
+            }
+            current = element
+            if (element) {
+                boundControls.current.add(element)
+            }
+        }
+    }, [])
+
     const bind = useMemo<UseFormSaverBinders<TValues>>(
         () => ({
             text: <K extends FormSaverFieldName<TValues>>(name: K) => {
@@ -675,6 +707,7 @@ export const useFormSaver = <TValues extends FormSaverValuesConstraint<TValues>>
 
                 return {
                     name,
+                    ref: bindControl(),
                     value: valueToInputString(values[name]),
                     onChange: (event: ChangeEvent<HTMLInputElement>) => {
                         const changed = setValueWithSavePolicy(
@@ -696,6 +729,7 @@ export const useFormSaver = <TValues extends FormSaverValuesConstraint<TValues>>
 
                 return {
                     name,
+                    ref: bindControl(),
                     value: valueToInputString(values[name]),
                     onChange: (event: ChangeEvent<HTMLTextAreaElement>) => {
                         const changed = setValueWithSavePolicy(
@@ -717,6 +751,7 @@ export const useFormSaver = <TValues extends FormSaverValuesConstraint<TValues>>
 
                 return {
                     name,
+                    ref: bindControl(),
                     checked: Boolean(values[name]),
                     onChange: (event: ChangeEvent<HTMLInputElement>) => {
                         setValueWithSavePolicy(name, event.target.checked as TValues[K], true)
@@ -732,6 +767,7 @@ export const useFormSaver = <TValues extends FormSaverValuesConstraint<TValues>>
 
                 return {
                     name,
+                    ref: bindControl(),
                     value: valueToSelectValue(optionValue),
                     checked: Object.is(values[name], optionValue),
                     onChange: (event: ChangeEvent<HTMLInputElement>) => {
@@ -747,6 +783,7 @@ export const useFormSaver = <TValues extends FormSaverValuesConstraint<TValues>>
 
                 return {
                     name,
+                    ref: bindControl(),
                     value: valueToSelectValue(values[name]),
                     onChange: (event: ChangeEvent<HTMLSelectElement>) => {
                         setValueWithSavePolicy(name, event.target.value as TValues[K], true)
@@ -759,6 +796,7 @@ export const useFormSaver = <TValues extends FormSaverValuesConstraint<TValues>>
 
                 return {
                     name,
+                    ref: bindControl(),
                     multiple: true,
                     value: valueToMultiSelectValue(values[name]),
                     onChange: (event: ChangeEvent<HTMLSelectElement>) => {
@@ -772,6 +810,7 @@ export const useFormSaver = <TValues extends FormSaverValuesConstraint<TValues>>
             }
         }),
         [
+            bindControl,
             handleTextBlur,
             registerDefaultValue,
             saveEvent,

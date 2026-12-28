@@ -66,7 +66,7 @@
         defaultDebounceMs = 99, // default debounce time in milliseconds
 
         STR_STATUS_IS_LOADING = 'isLoadingStorage',
-        classNoSave = '.no-save', // field with this class name will not be saved/restored. Used because we can't have unnamed "radio" groups.
+        classNoSave = '.no-save, .no-save *', // Ignore a control or a whole subtree.
                                  // And it's serve butter than "readonly" attribute. Sometimes we still want to save/restore even "readonly" fields.
         classNoReset = '.no-reset', // However if we reset entire form with native .reset() method, we can't exclude certain fields marked with .no-reset class.
 
@@ -422,11 +422,10 @@
                                             //  require to not restore the form from the localStorage.
                                             //  This event handler should return original or modified data object OR FALSE/NULL/0/{} to cancel loading from storage and use form from scratch.
 
-                            keyField) {     // the most important field which must be present in order to have data restored.
-                                            // If it's not present in hash, but present in storage, we'll use storage and completely ignore #hash. (And vice versa, if it's present in #hash, we'll ignore storage.)
-                                            // Also 'keyField' is ignored when user reloads the page (e.g. on F5 key press) when some auto-saved field is focused.
-                                            // see more info below, in the description of the plugin options.
-            var arraySeparator = getArraySeparator(storageKey);
+                            keyField, // required nonempty hash parameter
+                            hashChange) { // an in-page link updates the live form
+            var replace = storageKey && 'replace' === storageKey.restoreMode,
+                arraySeparator = getArraySeparator(storageKey);
             storageKey = normalizeHashOptions(storageKey) || defStorageKey;
             if (storageKey.storageKey) {
                 keep1stHash = storageKey.keep1stHash;
@@ -446,7 +445,7 @@
                 hashLine = noUseHash
                     ? '' // prevent using #hash
                     : location.hash.slice(1), // remove 1st character #
-                storedData = readDraft(theStorage, storageKey) || {},
+                storedData = !hashChange && readDraft(theStorage, storageKey) || {},
 
                 groups = Object.create(null),
                 $controls = getControls($form, storePasswords, groups),
@@ -471,14 +470,9 @@
                 },
 
                 loadHashOrStorage = function(name) {
-                    // A recognized link describes the entire form, including omitted empty fields.
-                    //      AK ATTN: It's important to return NULL if value just omitted.
-                    //      We make difference between specified empty strings and NULLs, when maybe default value should be used.
-                    return hasFormHash
-                        ? getHashComponent(name)
-                        : theStorage
-                                ? loadStoredItem(name)
-                                : null;
+                    // An explicit empty value clears a field. Only a missing key can use the draft.
+                    var value = hasFormHash ? getHashComponent(name) : null;
+                    return null === value && !(hasFormHash && replace) ? loadStoredItem(name) : value;
                 };
 
 
@@ -511,8 +505,8 @@
                 });
             }
 
-            // If we do use storage
-            if (theStorage) {
+            // On navigation, omitted fields retain live edits, even before debounce expires.
+            if (!hashChange && theStorage) {
                 var lastFocusedField = takeUnloadField(storageKey, noUseStorage, storedData);
                 if (storedData && onLoadStorage) {
                     storedData = onLoadStorage(storedData) || {};
@@ -555,6 +549,10 @@
                 }
             }
 
+            if (hashChange && !hasFormHash) {
+                return false;
+            }
+
             $form.data(STR_STATUS_IS_LOADING, 1);
             $controls.each(function() {
                 try {
@@ -567,7 +565,7 @@
                         storedVal = loadHashOrStorage(name), // NOTE: storedVal could be NULL if we don't have value in storage yet.
                         storedValueHandler = $el.data('load');
 
-                    if (null === storedVal && hasFormHash) {
+                    if (null === storedVal && hasFormHash && replace) {
                         if (isArrayGroup(groups[name])) {
                             storedVal = '[]';
                         }else if ('checkbox' === type) {
@@ -857,14 +855,9 @@
                 arraySeparator: literal separator for URL arrays (default comma), or false for repeated names
                 storePasswords: okay to store & load content of the password input fields. Default is FALSE = do NOT store any content of password fields in localStorage/hash, since it's critically unsecure.
 
-                keyField: require a nonempty hash parameter to restore the whole form from the link.
-                            Otherwise use storage or keep the form defaults in URL-only mode.
+                restoreMode: 'merge' (default) keeps omitted fields. 'replace' restores a complete snapshot.
+                keyField: require a nonempty hash parameter before applying any fields from the link.
                             Set to 1 or true to check the first restorable field.
-
-                                AK: if we use both #hash and localStorage, we should not mix their values on loading if some field omitted.
-                                If this key field found in #hashline, we'll keep using #hash for the rest of field, w/o restoring anything from localStorage.
-                                And wise versa, if the `keyField` omitted in #hash but found in storage, this means malformed #hash, so everything will be restored from localStorage only.
-
                             * keyField is ignored when user reloads the page (e.g. on F5 key press) when some auto-saved field is focused.
                             If field was not unfocused before page refresh, it using only localStorage and ignoring the #hash.
                             Because browser updating the storage, but not updating the address line (probably doesn't have a time to update the address line).
@@ -902,7 +895,9 @@
 
                 // save immediately w/o waiting for debounce or other delays
                 saveEdit = function(e) {
-                    saveForm($form, options, undefined, undefined, undefined, undefined, e ? e.type : 'autosave');
+                    if (!$form.data(STR_STATUS_IS_LOADING)) {
+                        saveForm($form, options, undefined, undefined, undefined, undefined, e ? e.type : 'autosave');
+                    }
                 };
 
             if (!$form.data(initPluginFnName)) { // avoid double initialization
@@ -917,9 +912,8 @@
                     loadForm($form, options);
                 }
 
-                $controls = $form.find(serveControls);
+                $controls = $form.find(serveControls).not(classNoSave);
                 if (saveOnInput || autosave) {
-                    $controls = $controls.not(classNoSave);
                     $inputControls = $controls.not(selectionControls);
                 }
 
@@ -948,6 +942,13 @@
                     });
                 }
 
+                if (!options.noUseHash) {
+                    window.addEventListener('hashchange', function(e) {
+                        if (document.documentElement.contains($form[0]) && (!e.newURL || e.newURL === location.href)) {
+                            loadForm($form, options, undefined, undefined, undefined, undefined, undefined, undefined, true);
+                        }
+                    });
+                }
                 window.addEventListener('beforeunload', saveEdit);
 
                 // automatically initialize all bonus utilities for the $form.

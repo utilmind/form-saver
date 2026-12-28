@@ -33,6 +33,7 @@ export const resolveUrlHashOptions = (urlHash: boolean | FormSaverUrlHashOptions
 
     return {
         urlHashEnabled,
+        replaceFromHash: options?.restoreMode === 'replace',
         restoreFromUrlHash: urlHashEnabled && options?.restore !== false,
         urlHashHistoryMode: options?.historyMode ?? 'replace',
         keyField: options?.keyField,
@@ -114,6 +115,18 @@ const getFirstHashPart = (hash: string): string => {
     const delimiterIndex = hashBody.indexOf('&')
 
     return delimiterIndex === -1 ? hashBody : hashBody.slice(0, delimiterIndex)
+}
+
+// History writes by FormSaver do not emit hashchange. Ignore queued events for older URLs.
+export const subscribeToHashChanges = (restore: () => void): (() => void) => {
+    const handleChange = (event: HashChangeEvent) => {
+        if (!event.newURL || event.newURL === window.location.href) {
+            restore()
+        }
+    }
+
+    window.addEventListener('hashchange', handleChange)
+    return () => window.removeEventListener('hashchange', handleChange)
 }
 
 const getHashSearchParams = (hash: string, keepFirstHashPart = false): URLSearchParams =>
@@ -259,7 +272,8 @@ export const readFormValuesFromUrlHash = <TValues extends FormSaverValuesConstra
     restoreUnknownKeys = false,
     keepFirstHashPart = false,
     arraySeparator: string | false = DEF_FORM_SAVER_HASH_ARRAY_SEPARATOR,
-    keyField?: string
+    keyField?: string,
+    fillOmitted = true
 ): Partial<TValues> | null => {
     if (!hash || hash === '#') {
         return null
@@ -314,6 +328,9 @@ export const readFormValuesFromUrlHash = <TValues extends FormSaverValuesConstra
     if (!hasOwnedValue) {
         return null
     }
+    if (!fillOmitted) {
+        return values
+    }
 
     for (const key in templateValues) {
         if (params.has(key)) {
@@ -336,6 +353,7 @@ export type FormRestoreSource<TValues extends FormSaverValuesConstraint<TValues>
 }
 
 interface ResolveFormRestoreSourceOptions {
+    replaceFromHash?: boolean
     keyField?: string
     storage?: BrowserStorageName | false
     restoreUnknownKeys?: boolean
@@ -356,7 +374,8 @@ export const resolveFormRestoreSource = <TValues extends FormSaverValuesConstrai
         options.restoreUnknownKeys,
         options.keepFirstHashPart,
         options.arraySeparator,
-        options.keyField
+        options.keyField,
+        options.replaceFromHash === true
     )
     // A link-only form has no fallback, including session markers on reload.
     if (storageName === false) {
@@ -385,7 +404,10 @@ export const resolveFormRestoreSource = <TValues extends FormSaverValuesConstrai
 
         return {
             source: 'hash',
-            values: hashValues,
+            values:
+                stored && !options.replaceFromHash
+                    ? { ...stored.values, ...hashValues }
+                    : hashValues,
             stored: null
         }
     }
@@ -406,7 +428,8 @@ export const resolveFormRestoreSource = <TValues extends FormSaverValuesConstrai
 export const serializeFormValuesToUrlHash = <TValues extends FormSaverValuesConstraint<TValues>>(
     values: Partial<TValues>,
     defaultValues: Partial<TValues> = {},
-    arraySeparator: string | false = DEF_FORM_SAVER_HASH_ARRAY_SEPARATOR
+    arraySeparator: string | false = DEF_FORM_SAVER_HASH_ARRAY_SEPARATOR,
+    includeEmpty = false
 ): string => {
     const serializedParams: string[] = []
 
@@ -423,6 +446,9 @@ export const serializeFormValuesToUrlHash = <TValues extends FormSaverValuesCons
                 .map((item) => serializePrimitive(item))
 
             if (serializedItems.length === 0) {
+                if (includeEmpty) {
+                    serializedParams.push(serializeHashParam(key, ''))
+                }
                 continue
             }
 
@@ -440,6 +466,9 @@ export const serializeFormValuesToUrlHash = <TValues extends FormSaverValuesCons
         }
 
         if (isEmptyHashPrimitive(value)) {
+            if (includeEmpty) {
+                serializedParams.push(serializeHashParam(key, serializePrimitive(value)))
+            }
             continue
         }
 
@@ -459,6 +488,28 @@ export const serializeFormValuesToUrlHash = <TValues extends FormSaverValuesCons
     return serialized ? `#${serialized}` : ''
 }
 
+const combineHash = (hash: string, prefix?: string): string => {
+    if (prefix === undefined) {
+        return hash
+    }
+    if (!hash) {
+        return prefix ? '#' + prefix : ''
+    }
+    return '#' + prefix + '&' + stripLeadingHashMarker(hash)
+}
+
+/** Build a link from just the supplied fields, without reading browser storage or changing history. */
+export const createFormUrl = <TValues extends FormSaverValuesConstraint<TValues>>(
+    baseUrl: string | URL,
+    values: TValues,
+    options: Pick<FormSaverUrlHashOptions, 'keepFirstHashPart' | 'arraySeparator'> = {}
+): string => {
+    const url = new URL(baseUrl)
+    const hash = serializeFormValuesToUrlHash<TValues>(values, {}, options.arraySeparator, true)
+    url.hash = combineHash(hash, options.keepFirstHashPart ? getFirstHashPart(url.hash) : undefined)
+    return url.href
+}
+
 const updateBrowserHash = (
     nextHash: string,
     historyMode: FormSaverUrlHashHistoryMode,
@@ -468,24 +519,10 @@ const updateBrowserHash = (
         return false
     }
 
-    const formHashBody = stripLeadingHashMarker(nextHash)
-    let normalizedHash: string
-
-    if (keepFirstHashPart) {
-        const firstHashPart = getFirstHashPart(window.location.hash)
-
-        if (formHashBody) {
-            // Keep an empty first slot as `#&...` until another hash owner (for example a map
-            // viewport tracker) writes its prefix. This lets that owner safely preserve our tail.
-            normalizedHash = firstHashPart
-                ? `#${firstHashPart}&${formHashBody}`
-                : `#&${formHashBody}`
-        } else {
-            normalizedHash = firstHashPart ? `#${firstHashPart}` : ''
-        }
-    } else {
-        normalizedHash = formHashBody ? `#${formHashBody}` : ''
-    }
+    const normalizedHash = combineHash(
+        nextHash,
+        keepFirstHashPart ? getFirstHashPart(window.location.hash) : undefined
+    )
 
     if (window.location.hash === normalizedHash) {
         return true

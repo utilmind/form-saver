@@ -1045,9 +1045,9 @@ for (const file of [pkg.main, pkg.unpkg]) {
         for (const [keyField, hash, category, country] of [
             ['country', '#category=cafes', 'shops', 'Ukraine'],
             ['country', '#country=&category=cafes', 'shops', 'Ukraine'],
-            ['country', '#country=France', '', 'France'],
-            ['country', '#&country=0', '', '0'],
-            [true, '#category=cafes', 'cafes', ''],
+            ['country', '#country=France', 'shops', 'France'],
+            ['country', '#&country=0', 'shops', '0'],
+            [true, '#category=cafes', 'cafes', 'Ukraine'],
             [true, '#country=France', 'shops', 'Ukraine']
         ]) {
             for (const storageKey of [undefined, 'filters']) {
@@ -1097,6 +1097,7 @@ for (const file of [pkg.main, pkg.unpkg]) {
                     form.initFormSaver({
                         storageKey: 'draft',
                         keep1stHash: true,
+                        restoreMode: 'replace',
                         noUseStorage: area === 'sessionStorage' ? -1 : 0
                     })
                     assert.equal(form.find('[name=notes]').val(), '')
@@ -1112,6 +1113,64 @@ for (const file of [pkg.main, pkg.unpkg]) {
             )
         }
 
+        test('a location link changes only supplied values and keeps unsaved edits on navigation', (t) => {
+            const window = loadPlugin(t, source)
+            const clock = useClock(t, window)
+            const form = window
+                .jQuery('#filters')
+                .append(
+                    '<input name="city"><input name="country"><input name="font"><input name="size">'
+                )
+            window.localStorage.setItem(
+                'poster',
+                JSON.stringify({ city: 'Berlin', country: 'Germany', font: 'Arial', size: '500' })
+            )
+            window.history.replaceState(null, '', '/#map&city=Paris&country=France')
+            form.initFormSaver({ storageKey: 'poster', keep1stHash: true })
+            assert.equal(form.find('[name=city]').val(), 'Paris')
+            assert.equal(form.find('[name=font]').val(), 'Arial')
+            clock.tick(99)
+            form.find('[name=font]').val('Inter')
+            window.history.replaceState(null, '', '/#next&city=Rome&country=Italy&size=')
+            window.dispatchEvent(new window.Event('hashchange'))
+            assert.equal(form.find('[name=city]').val(), 'Rome')
+            assert.equal(form.find('[name=country]').val(), 'Italy')
+            assert.equal(form.find('[name=font]').val(), 'Inter')
+            assert.equal(form.find('[name=size]').val(), '')
+            clock.tick(99)
+            assert.equal(JSON.parse(window.localStorage.getItem('poster')).font, 'Inter')
+            window.history.replaceState(null, '', '/#mapOnly')
+            window.dispatchEvent(new window.Event('hashchange'))
+            assert.equal(form.find('[name=city]').val(), 'Rome')
+        })
+
+        test('no-save excludes individual fields and whole blocks from events, restore and save', (t) => {
+            const window = loadPlugin(t, source)
+            const clock = useClock(t, window)
+            const form = window
+                .jQuery('#filters')
+                .append(
+                    '<input class="no-save" name="one" value="default"><fieldset class="no-save"><div><input name="two" value="default"></div></fieldset>'
+                )
+            window.history.replaceState(null, '', '/#category=active&one=bad&two=bad')
+            form.initFormSaver({ storageKey: 'draft', saveEvent: 'input', debounceMs: 0 })
+            clock.tick(99)
+            const writes = t.mock.method(window.Storage.prototype, 'setItem')
+            for (const name of ['one', 'two']) {
+                const input = form.find('[name=' + name + ']')
+                assert.equal(input.val(), 'default')
+                input[0].focus()
+                input.val('private').trigger('input').trigger('change')
+                clock.tick(30000)
+            }
+            assert.equal(writes.mock.callCount(), 0)
+            form.saveForm()
+            assert.equal(window.location.hash, '#category=active')
+            const saved = JSON.parse(window.localStorage.getItem('draft'))
+            assert.equal(saved.one, undefined)
+            assert.equal(saved.two, undefined)
+        })
+
         test('a map prefix or unrelated parameters alone do not displace a draft', (t) => {
             for (const hash of ['#category=map', '#map&other=1', '#&other=1']) {
                 const window = loadPlugin(t, source)
@@ -1125,10 +1184,10 @@ for (const file of [pkg.main, pkg.unpkg]) {
             }
         })
 
-        test('uses the entire recognized link unless keyField rejects it', (t) => {
+        test('merges recognized parameters into the draft unless keyField rejects the link', (t) => {
             for (const [keyField, category, notes] of [
-                [null, 'cafes', ''],
-                ['category', 'cafes', ''],
+                [null, 'cafes', 'stored notes'],
+                ['category', 'cafes', 'stored notes'],
                 ['notes', 'shops', 'stored notes']
             ]) {
                 const window = loadPlugin(t, source)

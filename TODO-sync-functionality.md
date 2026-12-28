@@ -11,10 +11,15 @@ Keep React 0.2.0 and jQuery 1.2.1 feature-frozen. Start this work after the firs
 - [x] **Shared URL format.** [React and jQuery links](./README.md#sharing-links-between-react-and-jquery) use form encoding and compact arrays. Repeated names and custom separators are supported. The new URL format supersedes legacy jQuery JSON links. The root test suite checks both directions against built packages. jQuery URL-only tests cover named and first-field `keyField` checks with and without a storage key.
 - [x] **jQuery browser support.** Use native storage independently of global aliases. Test blocked access, quota errors, reset and cleanup. Require `URLSearchParams` or an application-provided polyfill.
 - [x] **React metadata and storage failures.** Removed `version` while keeping old drafts readable. Tested blocked storage and quota failures in controlled and DOM forms.
-- [x] **Partial links.** Recognized hashes restore the full snapshot in both packages. Test omitted controls against existing local and session drafts, invalid keys and map-only URLs.
+- [x] **Partial links.** Merge into drafts on mount and live values on hash changes. Offer `restoreMode: 'replace'` for snapshots.
+- [x] **React links.** Build full or partial links without writing storage or navigating.
+- [x] **Exclusions.** Honor `.no-save` on individual controls and containers in both packages.
+- [x] **Save delay.** Default to 99 ms in both packages.
 - [x] **React method names.** Both hooks expose `saveForm()`. DOM mode also exposes `loadForm()`.
 
 ## Ideas awaiting a decision
+
+- **jQuery transformations.** Defer `mapBeforeSave` until a concrete use case justifies it.
 
 - **React disabled state.** Prefer deriving `disabled` from the controlling values. Revisit persistence only for a concrete DOM use case.
 - **React partial reset.** Consider a scoped reset API only if separate scopes and controlled state prove insufficient. The jQuery `.reset-fields` and `.no-reset` conventions are undecided.

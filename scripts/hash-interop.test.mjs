@@ -8,6 +8,7 @@ import { URL } from 'node:url'
 import {
     collectDomFormDefaultValues,
     collectDomFormValues,
+    createFormUrl,
     restoreDomFormValues
 } from '../react/dist/index.js'
 import { readFormValuesFromUrlHash, serializeFormValuesToUrlHash } from '../react/dist/urlHash.js'
@@ -110,6 +111,7 @@ for (const area of ['localStorage', 'sessionStorage', 'URL-only']) {
         const hash = '#visible=1'
         window.location.hash = hash
         const options = {
+            restoreMode: 'replace',
             storageKey: 'draft',
             noUseStorage: area === 'URL-only' ? 1 : area === 'sessionStorage' ? -1 : 0
         }
@@ -130,3 +132,38 @@ for (const area of ['localStorage', 'sessionStorage', 'URL-only']) {
         assert.equal(window.saveForm(window.jQuery(form), { noUseStorage: 1, noUseHash: 1 }), hash)
     })
 }
+
+test('a React location link patches a jQuery draft without sharing the other settings', (t) => {
+    const { window, form } = setup(t)
+    const base = 'https://example.org/?tab=admin#map&stale=1'
+    const url = createFormUrl(
+        base,
+        { city: 'New York', country: 'USA', notes: '', 'tags[]': [], visible: false },
+        { keepFirstHashPart: true }
+    )
+    assert.equal(
+        url,
+        'https://example.org/?tab=admin#map&city=New+York&country=USA&notes=&tags%5B%5D=&visible=0'
+    )
+    window.history.replaceState(null, '', url)
+    const $form = window
+        .jQuery(form)
+        .append('<input name="city"><input name="country"><input name="font">')
+    window.localStorage.setItem(
+        'poster',
+        JSON.stringify({
+            city: 'Berlin',
+            font: 'Arial',
+            visible: 1,
+            notes: 'draft',
+            'tags[]': '["C++"]'
+        })
+    )
+    $form.initFormSaver({ storageKey: 'poster', keep1stHash: true })
+    const values = collectDomFormValues(form)
+    assert.equal(values.city, 'New York')
+    assert.equal(values.font, 'Arial')
+    assert.equal(values.notes, '')
+    assert.equal(values.visible, false)
+    assert.deepEqual(values['tags[]'], [])
+})

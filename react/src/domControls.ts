@@ -13,7 +13,7 @@
  * from useFormSaver.ts instead; see the README examples.
  */
 
-import type { FormSaverValue, FormSaverValues } from './types.js'
+import type { FormSaverValue, FormSaverValues, FormSaverValuesConstraint } from './types.js'
 
 const DEF_DOM_CONTROL_SELECTOR = 'input[name], textarea[name], select[name]'
 const DEF_DOM_IGNORE_SELECTOR = '[data-form-saver-ignore], .no-save'
@@ -34,12 +34,32 @@ type SupportedControl = HTMLInputElement | HTMLTextAreaElement | HTMLSelectEleme
 const hasOwnValue = (values: FormSaverValues, name: string): boolean =>
     Object.prototype.hasOwnProperty.call(values, name)
 
+export const isIgnoredControl = (target: EventTarget | null, selector?: string): boolean =>
+    !!(target as Partial<Element> | null)?.closest?.(selector || DEF_DOM_IGNORE_SELECTOR)
+
+// A shared draft can still contain fields excluded by the current form.
+export const withoutIgnoredFields = <T extends FormSaverValuesConstraint<T>>(
+    values: Partial<T>,
+    controls: Iterable<Element>
+): Partial<T> => {
+    let filtered = values
+    for (const control of controls) {
+        const key = control.getAttribute('name') as keyof T | null
+        if (key && key in values && control.closest('.no-save')) {
+            if (filtered === values) {
+                filtered = { ...values }
+            }
+            delete filtered[key]
+        }
+    }
+    return filtered
+}
+
 export const getDomFormControls = (
     root: HTMLElement,
     options: DomControlOptions = {}
 ): SupportedControl[] => {
     const controlSelector = options.controlSelector || DEF_DOM_CONTROL_SELECTOR
-    const ignoreSelector = options.ignoreSelector || DEF_DOM_IGNORE_SELECTOR
     const elements = root.querySelectorAll(controlSelector)
     const result: SupportedControl[] = []
     const len = elements.length
@@ -51,7 +71,7 @@ export const getDomFormControls = (
         if (
             // Nameless elements are invalid for our purposes.
             name &&
-            (!ignoreSelector || (!ctrl.matches(ignoreSelector) && !ctrl.closest(ignoreSelector)))
+            !isIgnoredControl(ctrl, options.ignoreSelector)
         ) {
             const tag = ctrl.tagName
             if (tag === 'INPUT') {

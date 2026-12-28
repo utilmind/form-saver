@@ -33,7 +33,6 @@ export const ScopeComponentTab = ({ registerSave }: ScopeComponentTabProps) => {
     const customForm = useFormSaver<CustomAddonSettings>({
         storageKey,
         initialValues: initialCustomAddon,
-        debounceMs: 150,
         mergeUnknownKeys: true,
         urlHash: true,
         onRestore: refreshSavedJson,

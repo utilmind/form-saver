@@ -106,6 +106,7 @@ All options are optional. This example sets an explicit storage key:
       noUseStorage: 0,
       noUseHash: 0,
       keep1stHash: 0,
+      restoreMode: "merge",
       arraySeparator: ",",
       saveEvent: "change",
       debounceMs: 99,
@@ -153,10 +154,13 @@ The first edit in a focused field starts a timer for that form. Autosave uses th
 
 Leaving the field cancels the timer. Ordinary saves follow the configured `saveEvent` and `debounceMs` settings. A manual save or page unload also cancels the pending autosave. The same storage, URL and field exclusions apply as for regular changes. The example disables URL updates to keep draft text out of links.
 
+Add `.no-save` to an individual control or a container such as `<fieldset class="no-save">` to exclude its controls from saving and restoration.
+
 ## Restore order
 
-- In the development version, a link containing any recognized form parameter replaces the whole draft. For example, `#country=France` clears an omitted `city` even if the draft contains `Berlin`. Omitted lists clear and single checkboxes return to their HTML defaults. A map prefix or unrelated parameters alone leave storage as the source.
-- Set `keyField` to a field name to choose one source for the form. If the link includes a nonempty value for that field, use the hash alone. Otherwise use storage. In URL-only mode (`noUseStorage: 1`), an incomplete link leaves the form unchanged, with or without a `storageKey`. Set `keyField: true` to check the first eligible field.
+- With `restoreMode: 'merge'` (default), a link like `#48.86,2.35,12z&city=Paris&country=France` with `keep1stHash: true` overrides only those two fields. On initial load, other fields use the draft or HTML defaults. After initialization, a same-page `hashchange` keeps other live values, including unsaved edits.
+- Use `restoreMode: 'replace'` for snapshots. A recognized form link clears omitted text and lists and restores single checkboxes to their HTML defaults. Map-only links leave the form alone during navigation.
+- Set `keyField` to require a nonempty parameter before accepting a link. On failure, use storage at startup or keep the current form during navigation. In URL-only mode (`noUseStorage: 1`), an incomplete link leaves the form unchanged, with or without a `storageKey`. Set `keyField: true` to check the first eligible field.
 - `noUseHash: 1` disables URL synchronization. `noUseStorage: -1` uses session storage and `noUseStorage: 1` enables hash-only mode.
 
 **Blocked storage.** The development version uses browser storage directly and ignores `window.lStorage` and `window.sStorage`. If access is denied or a write exceeds the quota, the form remains usable. URL synchronization continues only if enabled. FormSaver never redirects the draft to another storage area. If no destination works, edits can be lost on reload. URL-only forms skip storage even on reset.
@@ -171,7 +175,7 @@ For a multi-select named `tags[]` with values `a,b`, `C++` and `New York`, the d
 
 - Multi-selects and groups of same-name checkboxes use arrays. A single checkbox uses `1` or `0` when it differs from its default. Empty strings, empty lists and empty list items are omitted.
 - `arraySeparator` defaults to `,`. Set it to `false` or `''` for repeated names, or choose a literal separator such as `';'`. Match React's `urlHash.arraySeparator`. Repeated parameters also work with the default separator. For scalar fields the last value wins.
-- When sharing links, match field names, types and defaults. Use `noUseStorage: 1` to skip storage entirely. Recognized links never borrow missing fields from storage.
+- When sharing links, match field names, types and defaults. Use `noUseStorage: 1` to skip storage entirely. Use `restoreMode: 'replace'` to ignore the draft when a recognized link omits fields.
 
 **Migrating from 1.2.1.** Regenerate links containing JSON arrays or literal unescaped plus signs. For example, replace `#tags=%5B%22a%22%2C%22b%22%5D` with `#tags=a,b`. JSON-looking text now represents one literal item. Encode field names as well as values. Existing multi-select drafts and field load callbacks still use JSON strings. Same-name checkbox groups now save their selected values together as a JSON string.
 

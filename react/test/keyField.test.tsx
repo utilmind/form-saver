@@ -9,7 +9,7 @@ import { installTestBrowserStorage } from './testStorage'
 const storageKey = 'filters'
 const draft = { country: 'Germany', city: 'Berlin' }
 const initialValues = { country: '', city: '' }
-const urlHash = { keyField: 'country', keepFirstHashPart: true }
+const urlHash = { keyField: 'country', keepFirstHashPart: true, restoreMode: 'replace' } as const
 const options = { storageKey, initialValues, urlHash, debounceMs: 0 }
 
 beforeEach(() => {
@@ -25,9 +25,9 @@ afterEach(() => {
 describe('urlHash.restore', () => {
     const cases = [
         { urlHash: false, city: 'Berlin', hash: '#city=Paris' },
-        { urlHash: true, city: 'Paris', hash: '#city=Paris' },
-        { urlHash: {}, city: 'Paris', hash: '#city=Paris' },
-        { urlHash: { restore: true }, city: 'Paris', hash: '#city=Paris' },
+        { urlHash: true, city: 'Paris', hash: '#country=Germany&city=Paris' },
+        { urlHash: {}, city: 'Paris', hash: '#country=Germany&city=Paris' },
+        { urlHash: { restore: true }, city: 'Paris', hash: '#country=Germany&city=Paris' },
         { urlHash: { restore: false }, city: 'Berlin', hash: '#country=Germany&city=Berlin' }
     ]
 
@@ -91,7 +91,7 @@ describe('urlHash.keyField', () => {
         writeStoredForm(storageKey, draft)
         window.location.hash = '#city=Paris'
         const { result } = renderHook(() => useFormSaver({ ...options, urlHash: true }))
-        expect(result.current.values).toEqual({ country: '', city: 'Paris' })
+        expect(result.current.values).toEqual({ country: 'Germany', city: 'Paris' })
     })
 
     it.each([

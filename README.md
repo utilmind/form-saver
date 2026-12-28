@@ -59,7 +59,7 @@ Each form has its own save timer. The development version supports [saving while
 
 ## Restoring a form
 
-With URL synchronization enabled, a shared link normally takes priority. In this checkout, [jQuery](./jquery/README.md#restore-order) and [React](./react/README.md) treat a recognized form hash as a snapshot and reset omitted fields according to their types and defaults.
+With URL synchronization enabled, [jQuery](./jquery/README.md#restore-order) and [React](./react/README.md#build-a-link-without-changing-the-page) apply partial links by default. `#city=Paris` keeps the other saved fields on load and current edits during same-page navigation. For snapshots use `restoreMode: 'replace'` in jQuery or `urlHash: { restoreMode: 'replace' }` in React. React's `createFormUrl()` builds a link from selected fields without changing the address bar.
 
 If the browser fires `beforeunload` while a field is still being edited, FormSaver can save the pending edit and recover it on reload without changing the address bar during unload. This requires writable storage. When navigation timing is unavailable, both implementations fall back to comparing the focused field and other form values.
 

@@ -53,7 +53,7 @@ export function SettingsForm() {
     const form = useFormSaver<SettingsForm>({
         storageKey: 'settings-form',
         initialValues,
-        debounceMs: 150,
+        debounceMs: 99,
         saveEvent: 'change',
         mergeUnknownKeys: true,
         urlHash: true
@@ -157,16 +157,27 @@ The jQuery development version after 1.2.1 uses this same format. Match field na
 
 Each array item is URL-encoded before the literal separator is inserted, so the separator can still occur inside an individual value. For example, with the default comma separator, `['lathe', 'mill, large']` becomes `tags=lathe,mill%2C+large` and restores to the original two values.
 
-With browser storage enabled, restoration follows these rules:
+By default, `urlHash: true` uses `restoreMode: 'merge'`. This changes how partial links work compared with 0.2.0.
 
-1. If the hash contains at least one known form field and passes the optional [`keyField` check](#required-link-parameter), the hash is normally the restore source and browser storage is ignored for that restore.
-2. The reload exception is a focused field that was synchronously flushed during `beforeunload` while the browser kept the previous hash for F5/reload. On a confirmed reload, if the other explicit form parameters agree with storage, FormSaver uses the matching saved state and rebuilds the hash.
-3. Omitted string, `null`, and array fields restore as empty values. Omitted booleans keep their checkbox defaults, and omitted numbers keep their runtime template values because the value model has no separate empty-number state.
-4. If no known form field is present in the hash, FormSaver falls back to `localStorage` or `sessionStorage`.
-5. When the page opens without a recognized form hash, FormSaver restores the form from browser storage and automatically rebuilds the compact hash.
-6. After restoration, FormSaver normalizes the hash so it contains non-empty values and only checkbox states that differ from their defaults.
+- On mount, recognized parameters override individual fields in the saved draft. Without a draft, omitted fields keep their initial values. A map position alone leaves the draft in charge.
+- A same-page link that fires `hashchange` updates only the supplied fields, preserving even unsaved edits. A failed [key check](#required-link-parameter) leaves the open form alone.
+- Set `urlHash: { restoreMode: 'replace' }` for a complete snapshot. A recognized link then clears missing strings and lists, restores nullable fields to null and uses checkbox defaults and numeric templates.
+- [Reload recovery](#reload-while-a-field-is-focused) can still prefer a matching draft over a stale URL. Normal saves write a compact hash, so an omitted empty field cannot clear another browser's draft in merge mode.
 
-This avoids mixing a shared URL with stale values from the current browser. The focused-field exception is deliberately narrow: if any other recognized hash value differs from storage, FormSaver treats the URL as a genuinely different shared state and keeps the hash authoritative. The hash is treated as belonging to the initialized FormSaver scope, so enabling this option replaces the existing hash content. The same restore order is used by controlled and DOM-based APIs.
+### Build a link without changing the page
+
+```ts
+import { createFormUrl } from 'form-saver-react'
+
+const paris = createFormUrl(
+    'https://example.org/?tab=admin#48.86,2.35,12z&font=Arial',
+    { city: 'Paris', country: 'France' },
+    { keepFirstHashPart: true }
+)
+// https://example.org/?tab=admin#48.86,2.35,12z&city=Paris&country=France
+```
+
+Pass an absolute URL (string or URL object) and just the values to share. This replaces the old parameter list, preserves the query and optionally keeps the map prefix. Pass `city: ''` to include `city=` explicitly. For a compact fragment alone, use `serializeFormValuesToUrlHash(values)`. Neither helper touches browser history or storage.
 
 Use `urlHash: true` or the object form with its default restore behavior for links that should reopen the same form. For example, keep the map position while sharing the filters:
 
@@ -237,13 +248,13 @@ const filters = useFormSaver({
 })
 ```
 
-Suppose the saved draft contains Germany and Berlin. Opening `#city=Paris` would normally restore Paris with an empty country. With `keyField: 'country'`, the link is incomplete, so FormSaver restores Germany and Berlin together. It also rebuilds the hash from the restored values. Each example below starts with that same draft.
+Suppose the saved draft contains Germany and Berlin. Opening `#city=Paris` would normally restore Paris with Germany. With `keyField: 'country'`, the link is incomplete, so FormSaver restores Germany and Berlin together. It also rebuilds the hash from the restored values. Each example below starts with that same draft.
 
 | Incoming hash | Country | City |
 | --- | --- | --- |
 | `#city=Paris` | Germany | Berlin |
 | `#country=&city=Paris` | Germany | Berlin |
-| `#country=France` | France | Empty |
+| `#country=France` | France | Berlin |
 | `#country=0&city=Paris` | 0 | Paris |
 
 The check uses the last occurrence of the named parameter. Only a missing or empty value fails. With `keepFirstHashPart: true`, the reserved map segment cannot satisfy the check. If the link fails and no draft is available, including in URL-only mode, the form starts with its defaults. A valid link still follows the usual [reload rules](#reload-while-a-field-is-focused).
@@ -384,7 +395,7 @@ import { useFormSaverDom } from 'form-saver-react'
 export function SettingsForm() {
     const formSaver = useFormSaverDom<HTMLFormElement>({
         storageKey: 'settings-form',
-        debounceMs: 150,
+        debounceMs: 99,
         mergeUnknownKeys: true
     })
 
@@ -531,7 +542,7 @@ useFormSaver<TValues>({
     initialValues, // optional
     storage: 'localStorage',
     enabled: true,
-    debounceMs: 150,
+    debounceMs: 99,
     saveEvent: 'change',
     autosaveMs: 30000,
     saveOnMount: false,
@@ -554,7 +565,7 @@ useFormSaver<TValues>({
 | `initialValues`      | `{}`             | Optional initial controlled state for the form. Recommended when you read `values` directly or need non-empty defaults. Bind helpers can infer simple defaults when it is omitted.                          |
 | `storage`            | `'localStorage'` | Use `'localStorage'`, `'sessionStorage'` or `false`. Enable `urlHash` separately.                                                                                                                                                                 |
 | `enabled`            | `true`           | Disable restore/save behavior when set to `false`.                                                                                                                                                          |
-| `debounceMs`         | `150`            | Delay after save-triggering changes such as `saveEvent: 'input'` or non-text control changes. Use `0` to save immediately.                                                                                   |
+| `debounceMs`         | `99`            | Delay after save-triggering changes such as `saveEvent: 'input'` or non-text control changes. Use `0` to save immediately.                                                                                   |
 | `saveEvent`          | `'change'`       | Controlled text and textarea binders save on blur by default. Set to `'input'` to persist while typing. Checkbox, radio, select, and explicit setter operations remain save-triggering changes.             |
 | `autosaveMs`         | `30000`          | Interval in milliseconds. Save a dirty focused input or textarea, including range and color inputs. Further edits do not restart the timer. Set `0` to disable.                                                       |
 | `saveOnMount`        | `false`          | When `false`, the hook does not write `initialValues` to storage immediately after the first restore cycle. Set to `true` if you want storage to be created on mount even before the user changes anything. |
@@ -643,7 +654,7 @@ useFormSaverDom({
     storageKey,
     storage: 'localStorage',
     enabled: true,
-    debounceMs: 150,
+    debounceMs: 99,
     saveEvent: 'change',
     autosaveMs: 30000,
     restoreOnMount: true,
@@ -679,6 +690,8 @@ const result = {
 ```
 
 `urlHash` has the same `true` and object forms as the controlled hook. With `urlHash: true`, DOM controls restore from a recognized hash first, otherwise from browser storage, and the compact hash is recreated automatically after mount. Native `defaultChecked` determines whether a standalone checkbox can be omitted; a non-default checked state is written as `1`, and a non-default unchecked state as `0`.
+
+Use `.no-save` on a field or an enclosing block to skip saving and restoring it. For controlled fields, spread the complete binding, including its `ref`, e.g. `<input className="no-save" {...form.bind.text('note')} />`. A state value without a bound element has no CSS context. The DOM-only attribute `data-form-saver-ignore` lets a separate controlled hook manage that field.
 
 By default, password fields, hidden inputs, file/image/button/reset/submit inputs, readonly inputs, and readonly textareas are not saved. Controls matching `[data-form-saver-ignore]` or `.no-save`, or inside an element matching those selectors, are skipped.
 

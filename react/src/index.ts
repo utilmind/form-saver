@@ -34,7 +34,11 @@ export {
     writeStoredForm
 } from './storage.js'
 //
-export { restoreUrlHashFromStorage } from './urlHash.js'
+export {
+    createFormUrl,
+    restoreUrlHashFromStorage,
+    serializeFormValuesToUrlHash
+} from './urlHash.js'
 //
 export type {
     BrowserStorageName,
