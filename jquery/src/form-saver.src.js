@@ -61,8 +61,8 @@
         // @config
     var defStorageKey = 'form',
 
-        saveTimerDataKey = 'fsTimer', // unique for each form. This is not storage key. This is jQuery.data key.
-        autosaveTimerDataKey = 'fsAutosaveTimer',
+        saveTimerDataKey = 'fsTimer', // unique for each form. This is not storage key. This is jQuery.data() key.
+        autosaveTimerDataKey = 'fsTimerAuto',
         debounceMs = 99, // default debounce time in milliseconds
 
         STR_STATUS_IS_LOADING = 'isLoadingStorage',
