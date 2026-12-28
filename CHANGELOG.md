@@ -4,6 +4,7 @@ React and jQuery have independent version numbers. Each package lists its own re
 
 ## form-saver-jquery — Unreleased
 
+- Added optional `saveEvent: 'input'` and per-form `debounceMs`. The default remains `'change'` with a 99 ms delay for storage and immediate URL-only changes. Set `debounceMs: 0` to save synchronously.
 - Added optional `autosaveMs` (milliseconds) for focused text edits. Each form saves at the interval measured from its first unsaved edit, even during continuous typing. Disabled by default. Ordinary changes retain the 99 ms delay and URL-only changes remain immediate.
 
 ## form-saver-react — Unreleased

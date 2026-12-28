@@ -63,7 +63,7 @@
 
         saveTimerDataKey = 'fsTimer', // unique for each form. This is not storage key. This is jQuery.data() key.
         autosaveTimerDataKey = 'fsTimerAuto',
-        debounceMs = 99, // default debounce time in milliseconds
+        defaultDebounceMs = 99, // default debounce time in milliseconds
 
         STR_STATUS_IS_LOADING = 'isLoadingStorage',
         classNoSave = '.no-save', // field with this class name will not be saved/restored. Used because we can't have unnamed "radio" groups.
@@ -124,6 +124,11 @@
                 clearTimeout(timer);
                 $form.removeData(autosaveTimerDataKey);
             }
+        },
+
+        // Browser timers accept at most a signed 32-bit delay.
+        validDelay = function(ms) {
+            return 'number' === typeof ms && ms >= 0 && ms <= 2147483647;
         },
 
         parseStoredData = function(value) {
@@ -220,7 +225,11 @@
                             noUseHash, // don't use #hasline in the browser address line
                             noUseStorage, // prepare and return #hashline only. Without overwriting the localStorage. -1 (or another negative value) = use sessionStorage instead of localStorage.
                             storePasswords, // by default it does not store data from password fields. But this can be enabled.
-                            isAutosave) { // internal: the interval has already elapsed
+                            trigger) { // internal: 'change', 'input' or 'autosave'
+            var delay = storageKey && storageKey.debounceMs,
+                isInput = 'input' === trigger,
+                isAutosave = 'autosave' === trigger;
+
             storageKey = normalizeHashOptions(storageKey);
             if (storageKey) {
                 // if this is object -- split into components
@@ -348,17 +357,27 @@
             if (0 > noUseStorage) {
                 noUseStorage = 0; // use it, but session, instead of permanent storage
             }
-            cancelAutosave($form);
-            // Don't let to save information more often than once per Nms. (AK: I don't remember why I did it, but okay.)
-            if (noUseStorage) { // immediately prepare hash if we don't write anything to storage
-                return doSave(); // returns #hashline
+
+            // Explicit hash requests return synchronously. A hash preview on a
+            // storage-backed form must leave that form's pending writes alone.
+            if (noUseStorage && !trigger) {
+                if (!noWait && !(0 < ($form.data(initPluginFnName) || {}).noUseStorage)) {
+                    return doSave();
+                }
+                delay = 0;
+            }else if (!validDelay(delay)) {
+                delay = noUseStorage && !isInput ? 0 : defaultDebounceMs;
             }
 
-            // A change in another form must not cancel this form's pending save.
+            // Input restarts only the debounce. The first edit's autosave deadline stays fixed.
+            if (!isInput || !delay) {
+                cancelAutosave($form);
+            }
+
             clearTimeout($form.data(saveTimerDataKey));
-            if (noWait || isAutosave) {
+            if (noWait || isAutosave || !delay) {
                 $form.removeData(saveTimerDataKey);
-                doSave(); // Flush immediately on unload or when the autosave is due.
+                return doSave();
             }else {
                 $form.data(saveTimerDataKey, setTimeout(function() {
                     $form.removeData(saveTimerDataKey);
@@ -370,7 +389,7 @@
                     try {
                         doSave();
                     }catch(err){};
-                }, debounceMs));
+                }, delay));
             }
         },
 
@@ -869,6 +888,8 @@
 
                 storageKey: the name of key in storage (either localStorage or sessionStorage)
                 noUseStorage: don't update localStorage when auto-updating. -1 = use sessionStorage (which clearing when the page is closed) instead of localStorage
+                saveEvent: 'change' (default) or 'input' to save text edits while typing.
+                debounceMs: delay after the last edit. Default 99 ms, or immediate for URL-only change. Use 0 to save immediately.
                 autosaveMs: positive number of milliseconds after the first unsaved text edit. Disabled by default.
                 noUseHash: don't update #hashline when auto-updating
                 keep1stHash: keep the string used as prefix in the #hashline
@@ -908,7 +929,12 @@
             var $form = $(this),
                 isReset = options.reset,
                 autosaveMs = options.autosaveMs,
-                $controls;
+                saveOnInput = 'input' === options.saveEvent,
+                autosave = validDelay(autosaveMs) && autosaveMs > 0,
+                $controls, $inputControls,
+                saveEdit = function(e) {
+                    saveForm($form, options, undefined, undefined, undefined, undefined, e ? e.type : 'autosave');
+                };
 
             if (!$form.data(initPluginFnName)) { // avoid double initialization
                 $form.data(initPluginFnName, options); // we don't care if `options` will be changed outside. We only checking whether such data key exists, this is enough. And `options` as value can be just useful.
@@ -924,14 +950,18 @@
                     loadForm($form, options);
                 }
 
-                // save to storage on each change
                 $controls = $form.find(serveControls);
-                $controls.on('change', function() {
-                    saveForm($form, options);
-                });
+                // Use one event per control to avoid duplicate writes on blur or selection.
+                if (saveOnInput) {
+                    $controls = $controls.not(classNoSave);
+                    $inputControls = $controls.not('select, [type="checkbox"], [type="radio"]');
+                    $inputControls.on('input', saveEdit);
+                    $controls.not($inputControls).on('change', saveEdit);
+                }else {
+                    $controls.on('change', saveEdit);
+                }
 
-                // Larger delays overflow the browser's signed 32-bit timeout.
-                if ('number' === typeof autosaveMs && autosaveMs > 0 && autosaveMs <= 2147483647) {
+                if (autosave && !(saveOnInput && 0 === options.debounceMs)) {
                     $controls.not(classNoSave).filter(function() {
                         return /^(text|textarea|search|tel|url|email|number|date|datetime-local|month|time|week)$/.test(this.type);
                     }).on('input', function() {
@@ -941,7 +971,7 @@
                             $form.data(autosaveTimerDataKey, setTimeout(function() {
                                 $form.removeData(autosaveTimerDataKey);
                                 if (document.activeElement === field) {
-                                    saveForm($form, options, undefined, undefined, undefined, undefined, true);
+                                    saveEdit();
                                 }
                             }, autosaveMs));
                         }

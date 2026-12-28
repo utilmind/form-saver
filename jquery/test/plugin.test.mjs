@@ -215,6 +215,209 @@ for (const file of [pkg.main, pkg.unpkg]) {
             assert.equal(window.location.hash, '#category=saved')
         })
 
+        test('input coalesces storage and history writes without a second save on blur', (t) => {
+            const window = loadPlugin(t, source)
+            const clock = useClock(t, window)
+            const form = window.jQuery('#filters').initFormSaver({
+                load: false,
+                storageKey: 'draft',
+                keep1stHash: true,
+                saveEvent: 'input',
+                debounceMs: 300
+            })
+            const input = form.find('input')
+            const writes = t.mock.method(window.Storage.prototype, 'setItem')
+            const history = t.mock.method(window.history, 'replaceState')
+            input[0].focus()
+            input.val('first').trigger('input')
+            clock.tick(250)
+            input.val('latest').trigger('input')
+            clock.tick(299)
+            assert.equal(writes.mock.callCount(), 0)
+            assert.equal(history.mock.callCount(), 0)
+            clock.tick(1)
+            assert.equal(JSON.parse(window.localStorage.getItem('draft')).category, 'latest')
+            assert.equal(window.location.hash, '#50.4501,30.5234,12z&category=latest')
+            input.trigger('change')
+            input[0].blur()
+            clock.tick(500)
+            assert.equal(writes.mock.callCount(), 1)
+            assert.equal(history.mock.callCount(), 1)
+        })
+
+        test('default change and input timers use 99 ms and custom form delays stay independent', (t) => {
+            const window = loadPlugin(t, source)
+            const clock = useClock(t, window)
+            const $ = window.jQuery
+            const input = $('#filters')
+                .initFormSaver({
+                    load: false,
+                    storageKey: 'first',
+                    noUseHash: 1,
+                    saveEvent: 'input'
+                })
+                .find('input')
+            const add = (key, options) =>
+                $('<form><textarea name="q"></textarea></form>')
+                    .appendTo('body')
+                    .initFormSaver({ load: false, storageKey: key, noUseHash: 1, ...options })
+                    .find('textarea')
+            const normal = add('normal', {})
+            const custom = add('custom', { debounceMs: 225, noUseStorage: -1 })
+            const invalid = add('invalid', { saveEvent: 'unexpected', debounceMs: -1 })
+            for (const field of [normal, custom, invalid]) {
+                field.val('draft').trigger('input')
+            }
+            clock.tick(500)
+            assert.equal(window.localStorage.length + window.sessionStorage.length, 0)
+            input.val('draft').trigger('input')
+            for (const field of [normal, custom, invalid]) {
+                field.trigger('change')
+            }
+            clock.tick(98)
+            assert.equal(window.localStorage.length, 0)
+            clock.tick(1)
+            assert.equal(window.localStorage.length, 3)
+            clock.tick(125)
+            assert.equal(window.sessionStorage.length, 0)
+            clock.tick(1)
+            assert.equal(JSON.parse(window.sessionStorage.getItem('custom')).q, 'draft')
+        })
+
+        test('zero delay saves text immediately and keeps selection controls on change only', (t) => {
+            const window = loadPlugin(t, source)
+            const clock = useClock(t, window)
+            const form = window.jQuery('#filters')
+            form.append(
+                '<textarea name="notes"></textarea><input class="no-save" name="skip"><input type="checkbox" name="flag"><input type="radio" name="mode" value="a"><select name="tag"><option>a</option></select>'
+            )
+            form.initFormSaver({
+                storageKey: 'draft',
+                saveEvent: 'input',
+                debounceMs: 0,
+                autosaveMs: 1000,
+                load: false
+            })
+            const writes = t.mock.method(window.Storage.prototype, 'setItem')
+            const area = form.find('textarea')
+            area[0].focus()
+            area.val('abc').trigger('input')
+            assert.equal(JSON.parse(window.localStorage.getItem('draft')).notes, 'abc')
+            area.trigger('change')
+            form.find('.no-save').trigger('input').trigger('change')
+            clock.tick(2000)
+            assert.equal(writes.mock.callCount(), 1)
+            for (const name of ['flag', 'mode', 'tag']) {
+                const field = form.find('[name="' + name + '"]')
+                const count = writes.mock.callCount()
+                field.trigger('input')
+                assert.equal(writes.mock.callCount(), count)
+                field.trigger('change')
+                assert.equal(writes.mock.callCount(), count + 1)
+            }
+        })
+
+        test('continuous input cannot postpone autosave and a normal save cancels it', (t) => {
+            const window = loadPlugin(t, source)
+            const clock = useClock(t, window)
+            const field = window
+                .jQuery('#filters')
+                .initFormSaver({
+                    load: false,
+                    storageKey: 'draft',
+                    saveEvent: 'input',
+                    debounceMs: 300,
+                    autosaveMs: 500
+                })
+                .find('input')
+            const writes = t.mock.method(window.Storage.prototype, 'setItem')
+            field[0].focus()
+            field.val('one').trigger('input')
+            clock.tick(250)
+            field.val('two').trigger('input')
+            clock.tick(249)
+            assert.equal(writes.mock.callCount(), 0)
+            clock.tick(1)
+            assert.equal(JSON.parse(window.localStorage.getItem('draft')).category, 'two')
+            clock.tick(1000)
+            assert.equal(writes.mock.callCount(), 1)
+            field.val('three').trigger('input')
+            clock.tick(300)
+            assert.equal(writes.mock.callCount(), 2)
+            clock.tick(500)
+            assert.equal(writes.mock.callCount(), 2)
+        })
+
+        test('keyless URL-only input debounces edits but manual saves and unload remain synchronous', (t) => {
+            const window = loadPlugin(t, source)
+            const clock = useClock(t, window)
+            const options = { noUseStorage: 1, saveEvent: 'input', debounceMs: 300, load: false }
+            const form = window.jQuery('#filters').initFormSaver(options)
+            const field = form.find('input')
+            const history = t.mock.method(window.history, 'replaceState')
+            field.val('a').trigger('input')
+            clock.tick(150)
+            field.val('ab').trigger('input')
+            clock.tick(299)
+            assert.equal(history.mock.callCount(), 0)
+            clock.tick(1)
+            assert.equal(window.location.hash, '#category=ab')
+            field.val('abc').trigger('input')
+            assert.equal(window.saveForm(form, options), '#category=abc')
+            clock.tick(500)
+            assert.equal(history.mock.callCount(), 2)
+            field.val('abcd').trigger('input')
+            window.dispatchEvent(new window.Event('beforeunload'))
+            assert.equal(window.location.hash, '#category=abcd')
+            clock.tick(500)
+            assert.equal(history.mock.callCount(), 3)
+            assert.equal(window.localStorage.length + window.sessionStorage.length, 0)
+        })
+
+        test('a custom URL-only change delay is optional and zero storage delay is synchronous', (t) => {
+            const window = loadPlugin(t, source)
+            const clock = useClock(t, window)
+            const $ = window.jQuery
+            const form = $('#filters').initFormSaver({
+                noUseStorage: 1,
+                debounceMs: 200,
+                load: false
+            })
+            form.find('input').val('draft').trigger('change')
+            clock.tick(199)
+            assert.notEqual(window.location.hash, '#category=draft')
+            clock.tick(1)
+            assert.equal(window.location.hash, '#category=draft')
+            const second = $('<form><input name="q"></form>').appendTo('body')
+            second.initFormSaver({ storageKey: 'other', noUseHash: 1, debounceMs: 0, load: false })
+            second.find('input').val('now').trigger('change')
+            assert.equal(JSON.parse(window.localStorage.getItem('other')).q, 'now')
+        })
+
+        test('a hash preview does not cancel pending session input, and unload flushes it once', (t) => {
+            const window = loadPlugin(t, source)
+            const clock = useClock(t, window)
+            const form = window.jQuery('#filters').initFormSaver({
+                storageKey: 'draft',
+                noUseStorage: -1,
+                load: false,
+                saveEvent: 'input',
+                debounceMs: 300
+            })
+            const field = form.find('input')
+            field.val('first').trigger('input')
+            assert.equal(window.saveForm(form, 'draft', false, true, 1), '#category=first')
+            clock.tick(300)
+            assert.equal(JSON.parse(window.sessionStorage.getItem('draft')).category, 'first')
+            const writes = t.mock.method(window.Storage.prototype, 'setItem')
+            field.val('latest').trigger('input')
+            window.dispatchEvent(new window.Event('beforeunload'))
+            assert.equal(JSON.parse(window.sessionStorage.getItem('draft')).category, 'latest')
+            clock.tick(500)
+            assert.equal(writes.mock.callCount(), 1)
+            assert.equal(window.location.hash, '#category=first')
+        })
+
         test('autosave is opt-in and ignores disabled or invalid intervals', (t) => {
             const window = loadPlugin(t, source)
             const $ = window.jQuery

@@ -6,7 +6,7 @@
 
 ## Features
 
--   Saves on `change` with a separate 99 ms delay for each form. A pending edit is saved immediately on `beforeunload`.
+-   Defaults to `change` with a separate 99 ms delay for each storage-backed form. [Save while typing](#saving-while-typing) with an optional per-form delay. A pending edit is saved immediately on `beforeunload`.
 -   Restores form content on page load, including:
     -   text inputs, textareas, selects (including `<select multiple>`)
     -   checkboxes and radio groups, with smart handling of default
@@ -104,6 +104,8 @@ All options are optional. This example sets an explicit storage key:
       noUseStorage: 0,
       noUseHash: 0,
       keep1stHash: 0,
+      saveEvent: "change",
+      debounceMs: 99,
       autosaveMs: 0,
       storePasswords: 0,
       keyField: null,
@@ -115,6 +117,22 @@ All options are optional. This example sets an explicit storage key:
 Use a unique `storageKey` for each independent draft. When omitted, the plugin keeps the historical key `[object Object]` for options objects. The flags `noUseHash`, `noUseStorage` and `keep1stHash` work with or without an explicit key. Changing from local to session storage leaves existing local drafts untouched.
 
 Each form schedules its own save. If several forms share a page, enable URL synchronization on only one of them to avoid overwriting each other's hash parameters.
+
+### Saving while typing
+
+In the development version after 1.2.1, set `saveEvent: 'input'` to save before the user leaves a field. For text input, try a delay longer than the 99 ms default, such as 300 ms. This groups rapid edits into one storage write and one URL update when both destinations are enabled.
+
+```js
+jQuery('#search').initFormSaver({
+    storageKey: 'search',
+    saveEvent: 'input',
+    debounceMs: 300
+});
+```
+
+- `saveEvent` defaults to `'change'`. In `'input'` mode, inputs and textareas save on `input` without a second write on blur. Checkboxes, radio buttons and selects still use `change`. For programmatic text edits in this mode, use `.val(value).trigger('input')` or call `.saveForm()`.
+- `debounceMs` sets the delay in milliseconds from the most recent event. Each form has its own timer. Set `0` to save synchronously. The default is 99 ms, except that URL-only `change` events remain immediate when the option is omitted. Explicit hash requests still return the hash immediately.
+- During continuous typing, `autosaveMs` can save before the debounce expires. Its timer starts with the first unsaved edit. Whichever timer saves first cancels the other. A pending edit is flushed immediately on `beforeunload`.
 
 ### Saving long edits
 
@@ -130,7 +148,7 @@ jQuery('#article').initFormSaver({
 
 The first edit in a focused text input or textarea starts a timer for that form. Even if typing continues, FormSaver saves the current form after 30 seconds. Only another edit starts the next timer. An idle form performs no periodic writes.
 
-Leaving the field cancels the timer. The usual `change` handler still saves with a 99 ms delay, or immediately in URL-only mode. A manual save or page unload also cancels the pending autosave. The same storage, URL and field exclusions apply as for regular changes. The example disables URL updates to keep draft text out of links.
+Leaving the field cancels the timer. Ordinary saves follow the configured `saveEvent` and `debounceMs` settings. A manual save or page unload also cancels the pending autosave. The same storage, URL and field exclusions apply as for regular changes. The example disables URL updates to keep draft text out of links.
 
 ## Restore order
 
