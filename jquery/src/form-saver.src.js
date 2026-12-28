@@ -111,10 +111,11 @@
                 $form.removeData(autosaveTimerDataKey);
             }
         },
-
-        // Browser timers accept at most a signed 32-bit delay.
-        validDelay = function(ms) {
-            return 'number' === typeof ms && ms >= 0 && ms <= 2147483647;
+        
+        parseNum = function(v, def) {
+            return isNaN(v = parseFloat(v))
+                ? (undefined !== def ? def : 0) // '' is good value too if set explicitly. Don't replace with 0 if string value set.
+                : v;
         },
 
         // Ignore malformed data and JSON primitives. Only objects and arrays are usable.
@@ -253,7 +254,6 @@
                             storePasswords, // by default it does not store data from password fields. But this can be enabled.
                             trigger) { // internal event type or 'autosave'
             var arraySeparator = getArraySeparator(storageKey),
-                delay = storageKey && storageKey.debounceMs,
                 isInput = 'input' === trigger,
                 unloading = 'beforeunload' === trigger;
 
@@ -266,7 +266,8 @@
                 storageKey = storageKey.storageKey;
             }
 
-            var theStorage = formStorage(noUseStorage),
+            var delay,
+                theStorage = formStorage(noUseStorage),
 
                 $form = $($form), // for sure
 
@@ -375,8 +376,8 @@
                     return doSave();
                 }
                 delay = 0;
-            }else if (!validDelay(delay)) {
-                delay = !theStorage && !isInput ? 0 : defaultDebounceMs;
+            }else {
+                delay = parseNum(storageKey && storageKey.debounceMs, !theStorage && !isInput ? 0 : defaultDebounceMs);
             }
 
             // Input restarts only the debounce. The first edit's autosave deadline stays fixed.
@@ -905,9 +906,8 @@
         return this.each(function() {
             var $form = $(this),
                 isReset = options.reset,
-                autosaveMs = undefined === options.autosaveMs ? 30000 : options.autosaveMs, // default autosave delay, 30 seconds.
+                autosaveMs = parseNum(options.autosaveMs, 30000), // default autosave delay, 30 seconds.
                 saveOnInput = 'input' === options.saveEvent,
-                autosave = validDelay(autosaveMs) && autosaveMs > 0,
 
                 $controls,
                 $inputControls,
@@ -932,7 +932,7 @@
                 }
 
                 $controls = $form.find(serveControls).not(classNoSave);
-                if (saveOnInput || autosave) {
+                if (saveOnInput || autosaveMs) {
                     $inputControls = $controls.not(selectionControls);
                 }
 
@@ -944,7 +944,7 @@
                     $controls.on('change', saveEdit);
                 }
 
-                if (autosave && !(saveOnInput && 0 === options.debounceMs)) {
+                if (autosaveMs && !(saveOnInput && 0 === options.debounceMs)) {
                     $inputControls.on('input', function() {
                         var field = this;
                         // Further typing must not postpone this form's first unsaved edit.
