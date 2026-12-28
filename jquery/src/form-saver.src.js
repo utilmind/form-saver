@@ -438,9 +438,9 @@
                 storageKey = storageKey.storageKey;
             }
 
-            var theStorage = formStorage(noUseStorage);
+            var theStorage = formStorage(noUseStorage),
 
-            var isSomethingLoaded = false, // returned value of this func
+                isSomethingLoaded = false, // returned value of this func
                 isTypeaheadSupported = $form.typeahead,
 
                 hashLine = noUseHash
