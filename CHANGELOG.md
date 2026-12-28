@@ -4,6 +4,7 @@ React and jQuery have independent version numbers. Each package lists its own re
 
 ## form-saver-react — Unreleased
 
+- Added `urlHash.keyField` to all three React APIs. A missing or empty parameter rejects the entire form hash. FormSaver restores the saved draft or starts with the form defaults when no draft is available.
 - Added URL-only mode to `useFormSaver`, `useFormSaverDom` and `FormSaverScope`. Set `storage: false` and `urlHash: true` to skip browser storage, including reload markers. The storage key is optional in this mode.
 - TypeScript: `UseFormSaverOptions` and `UseFormSaverDomOptions` now use union types to require a key only for storage-backed forms. Consumers extending these interfaces should use a type intersection instead.
 

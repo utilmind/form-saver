@@ -243,13 +243,22 @@ export const readFormValuesFromUrlHash = <TValues extends FormSaverValuesConstra
     templateValues: TValues,
     restoreUnknownKeys = false,
     keepFirstHashPart = false,
-    arraySeparator: string | false = DEF_FORM_SAVER_HASH_ARRAY_SEPARATOR
+    arraySeparator: string | false = DEF_FORM_SAVER_HASH_ARRAY_SEPARATOR,
+    keyField?: string
 ): Partial<TValues> | null => {
     if (!hash || hash === '#') {
         return null
     }
 
     const params = getHashSearchParams(hash, keepFirstHashPart)
+    // Check the link before inferring defaults. Scalar fields use the last occurrence.
+    if (keyField) {
+        const entries = params.getAll(keyField)
+        if (!entries[entries.length - 1]) {
+            return null
+        }
+    }
+
     const values: Partial<TValues> = {}
     let hasOwnedValue = false
 
@@ -312,6 +321,7 @@ export type FormRestoreSource<TValues extends FormSaverValuesConstraint<TValues>
 }
 
 interface ResolveFormRestoreSourceOptions {
+    keyField?: string
     storage?: BrowserStorageName | false
     restoreUnknownKeys?: boolean
     keepFirstHashPart?: boolean
@@ -330,7 +340,8 @@ export const resolveFormRestoreSource = <TValues extends FormSaverValuesConstrai
         templateValues,
         options.restoreUnknownKeys,
         options.keepFirstHashPart,
-        options.arraySeparator
+        options.arraySeparator,
+        options.keyField
     )
     // A link-only form has no fallback, including session markers on reload.
     if (storageName === false) {

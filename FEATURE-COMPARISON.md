@@ -26,7 +26,7 @@ A save captures the form as a whole. For example, changing a checkbox may save t
 | URL by default | Off. Enable `urlHash: true`. | On. Disable with `noUseHash: 1`. |
 | URL only, no storage | `storage: false, urlHash: true`. No key or reload marker. With both destinations off, values stay in memory. | `noUseStorage: 1`. |
 | Shared link | A recognized hash supplies a snapshot. Missing text and arrays clear, booleans and numbers use their defaults or templates. | URL first per field. Omitted fields can come from storage. |
-| Incomplete link | No required-field check. `urlHash: { restore: false }` ignores incoming hash values while retaining URL writes. | `keyField: 'country'` requires a nonempty country to accept the link as a whole. Otherwise prefer storage. `true` checks the first eligible field. |
+| Incomplete link | [`urlHash: { keyField: 'country' }`](./react/README.md#required-link-parameter) requires a nonempty parameter. Otherwise use the draft or defaults. Only explicit names are supported. `urlHash: { restore: false }` ignores incoming hash values while retaining URL writes. | `keyField: 'country'` requires a nonempty country to accept the link as a whole. Otherwise prefer storage. `true` checks the first eligible field. |
 | Reload versus new navigation | With storage, a matching pending edit can override a stale hash on reload. URL-only mode can only recover the hash the browser reloads. | Same, including recovery with `keyField`. |
 | Map prefix | `urlHash: { keepFirstHashPart: true }` | `keep1stHash: true` |
 | Browser history | `replace` by default, optional `historyMode: 'push'` inside `urlHash`. | `replaceState` only. |
@@ -36,7 +36,7 @@ A save captures the form as a whole. For example, changing a checkbox may save t
 | Fields missing from a newer form | `mergeUnknownKeys: true` preserves other stored keys on save. Controlled restore uses known fields by default (`restoreUnknownKeys: false`). | A normal save replaces the stored object with the current form's values. |
 | Cleanup | Remove stored forms, individual values, or keys by prefix. Separate helpers clear or rebuild the hash. | Remove individual JSON keys or clear storage keys by prefix. |
 
-**Example.** The saved draft has `country=Germany` and `city=Berlin`. Open `#country=France` with URL sync enabled and both fields defined as text. React restores France and an empty city. jQuery normally restores France and Berlin. With `keyField: 'country'`, jQuery accepts the link alone, so a fresh empty city field stays empty. Open `#city=Paris` instead and that same key check selects the saved Germany and Berlin.
+**Example.** The saved draft has `country=Germany` and `city=Berlin`. Open `#country=France` with URL sync enabled and both fields defined as text. React restores France and an empty city. jQuery normally restores France and Berlin. When `country` is the key field, both packages restore France and leave the city blank on a fresh form. Opening `#city=Paris` instead restores Germany and Berlin in both packages.
 
 Both packages can [share a hash with map-track-pos](./README.md#sharing-the-hash-with-map-track-pos). A form that writes first reserves the map slot with `#&category=cafes`. Keep separate storage keys across implementations. Test old links before switching implementations, especially arrays and plus signs.
 

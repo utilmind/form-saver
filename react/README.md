@@ -158,7 +158,7 @@ Each array item is URL-encoded before the literal separator is inserted, so the 
 
 With browser storage enabled, restoration follows these rules:
 
-1. If the hash contains at least one known form field, the hash is normally the restore source and browser storage is ignored for that restore.
+1. If the hash contains at least one known form field and passes the optional [`keyField` check](#required-link-parameter), the hash is normally the restore source and browser storage is ignored for that restore.
 2. The reload exception is a focused field that was synchronously flushed during `beforeunload` while the browser kept the previous hash for F5/reload. On a confirmed reload, if the other explicit form parameters agree with storage, FormSaver uses the matching saved state and rebuilds the hash.
 3. Omitted string, `null`, and array fields restore as empty values. Omitted booleans keep their checkbox defaults, and omitted numbers keep their runtime template values because the value model has no separate empty-number state.
 4. If no known form field is present in the hash, FormSaver falls back to `localStorage` or `sessionStorage`.
@@ -181,6 +181,7 @@ const form = useFormSaver<SettingsForm>({
 ```
 
 - `restore` defaults to `true`. Set it to `false` to write values to the hash without restoring from it.
+- [`keyField`](#required-link-parameter) is optional. Set it to a parameter name to use the saved draft when the link lacks a nonempty value for that parameter.
 - `historyMode` defaults to `'replace'`, which avoids adding a browser-history entry for every saved change. Use `'push'` only when each synchronized state should become a separate history entry.
 - `keepFirstHashPart` defaults to `false`. Set it to `true` when another component owns the first hash segment before the first `&`. FormSaver then reads and writes only the remaining hash parameters while leaving that first segment intact. This is the React equivalent of the jQuery `keep1stHash` option and is useful with map viewport trackers.
 - `arraySeparator` defaults to `,`, so arrays are serialized as one compact comma-separated parameter. Set another non-empty string to use a different literal separator, or set it to `false` / `''` to use repeated parameters. Individual items are encoded before joining, so an occurrence of the separator inside a value is preserved.
@@ -220,6 +221,33 @@ restoreUrlHashFromStorage<SettingsForm>('settings-form', {
 Runtime type restoration for controlled forms uses `initialValues` and defaults registered by `bind.*`, because TypeScript types do not exist at runtime. DOM mode infers the runtime value template from the native controls currently present in its scope. Passing `initialValues` is recommended when controlled URL synchronization includes numbers, booleans, or arrays.
 
 Text hash values preserve case. Empty values are intentionally absent from the hash; numeric and boolean values are parsed according to the runtime template, including compact checkbox `1` / `0` values.
+
+### Required link parameter
+
+Use `urlHash.keyField` to check whether a shared link contains the key data needed to restore the form. If the named parameter is missing or empty, FormSaver ignores the entire form hash and restores the draft from `localStorage` by default. If you selected `sessionStorage`, it uses that draft instead. The check only establishes that a value is present. It does not validate its contents or detect tampering.
+
+Available in the development version after 0.2.0 for `useFormSaver`, `useFormSaverDom` and `FormSaverScope`.
+
+```tsx
+const filters = useFormSaver({
+    storageKey: 'location',
+    initialValues: { country: '', city: '' },
+    urlHash: { keyField: 'country' }
+})
+```
+
+Suppose the saved draft contains Germany and Berlin. Opening `#city=Paris` would normally restore Paris with an empty country. With `keyField: 'country'`, the link is incomplete, so FormSaver restores Germany and Berlin together. It also rebuilds the hash from the restored values. Each example below starts with that same draft.
+
+| Incoming hash | Country | City |
+| --- | --- | --- |
+| `#city=Paris` | Germany | Berlin |
+| `#country=&city=Paris` | Germany | Berlin |
+| `#country=France` | France | Empty |
+| `#country=0&city=Paris` | 0 | Paris |
+
+The check uses the last occurrence of the named parameter. Only a missing or empty value fails. With `keepFirstHashPart: true`, the reserved map segment cannot satisfy the check. If the link fails and no draft is available, including in URL-only mode, the form starts with its defaults. A valid link still follows the usual [reload rules](#reload-while-a-field-is-focused).
+
+Use a field that will appear in every shareable link. This option only checks incoming links. It does not change serialization, so empty values and default checkbox states can still be omitted. Omit `keyField` to accept any recognized form parameter.
 
 ### URL-only mode
 
@@ -529,7 +557,7 @@ useFormSaver<TValues>({
 | `version`            | `undefined`      | Optional storage format/application version saved in metadata.                                                                                                                                              |
 | `mergeUnknownKeys`   | `true`           | Preserve stored fields that are not present in the current form state.                                                                                                                                      |
 | `restoreUnknownKeys` | `false`          | Include unknown stored fields in React state. Usually keep this `false`.                                                                                                                                    |
-| `urlHash`            | `false`          | Set to `true` to restore from and mirror a compact controlled state into readable URL hash parameters. Empty values and default checkbox state are omitted. The object form supports `restore`, `historyMode`, `keepFirstHashPart`, and `arraySeparator`. |
+| `urlHash`            | `false`          | Set to `true` to restore from and mirror a compact controlled state into readable URL hash parameters. Empty values and default checkbox state are omitted. The object form supports [`keyField`](#required-link-parameter), `restore`, `historyMode`, `keepFirstHashPart`, and `arraySeparator`. |
 | `mapBeforeSave`      | `undefined`      | Transform values before writing them to storage.                                                                                                                                                            |
 | `mapAfterLoad`       | `undefined`      | Transform or reject values after loading them from storage.                                                                                                                                                 |
 | `onRestore`          | `undefined`      | Called when values were restored.                                                                                                                                                                           |

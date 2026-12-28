@@ -120,6 +120,7 @@ export const useFormSaverDom = <TRoot extends HTMLElement = HTMLElement>(
         urlHash === true || (typeof urlHash === 'object' && urlHash.restore !== false)
     const urlHashHistoryMode =
         typeof urlHash === 'object' ? (urlHash.historyMode ?? 'replace') : 'replace'
+    const keyField = typeof urlHash === 'object' ? urlHash.keyField : undefined
     const keepFirstHashPart = typeof urlHash === 'object' && urlHash.keepFirstHashPart === true
     const urlHashArraySeparator = typeof urlHash === 'object' ? urlHash.arraySeparator : undefined
 
@@ -308,7 +309,7 @@ export const useFormSaverDom = <TRoot extends HTMLElement = HTMLElement>(
                     storageKey,
                     restoreFromUrlHash && typeof window !== 'undefined' ? window.location.hash : '',
                     initialValues,
-                    { storage, keepFirstHashPart, arraySeparator: urlHashArraySeparator }
+                    { storage, keyField, keepFirstHashPart, arraySeparator: urlHashArraySeparator }
                 )
                 const sourceValues = restoreSource.values
 
@@ -379,6 +380,7 @@ export const useFormSaverDom = <TRoot extends HTMLElement = HTMLElement>(
             onRestoreRef,
             onSaveRef,
             restoreFromUrlHash,
+            keyField,
             keepFirstHashPart,
             storage,
             storageKey,

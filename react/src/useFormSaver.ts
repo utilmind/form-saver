@@ -201,6 +201,7 @@ export const useFormSaver = <TValues extends FormSaverValuesConstraint<TValues>>
         urlHash === true || (typeof urlHash === 'object' && urlHash.restore !== false)
     const urlHashHistoryMode =
         typeof urlHash === 'object' ? (urlHash.historyMode ?? 'replace') : 'replace'
+    const keyField = typeof urlHash === 'object' ? urlHash.keyField : undefined
     const keepFirstHashPart = typeof urlHash === 'object' && urlHash.keepFirstHashPart === true
     const urlHashArraySeparator = typeof urlHash === 'object' ? urlHash.arraySeparator : undefined
 
@@ -277,6 +278,7 @@ export const useFormSaver = <TValues extends FormSaverValuesConstraint<TValues>>
                 {
                     storage,
                     restoreUnknownKeys,
+                    keyField,
                     keepFirstHashPart,
                     arraySeparator: urlHashArraySeparator
                 }
@@ -331,6 +333,7 @@ export const useFormSaver = <TValues extends FormSaverValuesConstraint<TValues>>
         restoreFromUrlHash,
         restoreUnknownKeys,
         saveOnMount,
+        keyField,
         keepFirstHashPart,
         urlHashArraySeparator,
         storage,

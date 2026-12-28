@@ -150,6 +150,22 @@ describe('URL-only persistence', () => {
         expect(render(scope).getByRole('textbox')).toHaveProperty('value', 'draft')
     })
 
+    it.each([
+        ['#map&city=Paris', ''],
+        ['#map&country=0&city=Paris', 'Paris']
+    ])('checks the required parameter without accessing storage for %s', (hash, city) => {
+        window.location.hash = hash
+        const { result } = renderHook(() =>
+            useFormSaver({
+                storage: false,
+                urlHash: { keyField: 'country', keepFirstHashPart: true },
+                initialValues: { country: '', city: '' }
+            })
+        )
+        expect(result.current.values.city).toBe(city)
+        expect(window.location.hash).toBe(city ? hash : '#map')
+    })
+
     it('requires opt-in before exposing any values in a link', () => {
         window.location.hash = '#q=public'
         const { result } = renderHook(() =>

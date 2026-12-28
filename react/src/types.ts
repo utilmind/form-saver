@@ -53,6 +53,11 @@ export interface WriteStoredFormOptions<
 }
 
 export interface FormSaverUrlHashOptions {
+    /**
+     * Require a nonempty hash parameter, e.g. 'country'. If missing or empty,
+     * ignore the whole form hash and restore the saved draft (localStorage by default).
+     */
+    keyField?: string
     restore?: boolean
     historyMode?: FormSaverUrlHashHistoryMode
     /** Preserve the opaque first hash segment and synchronize FormSaver values after the first `&`. */
