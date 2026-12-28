@@ -560,9 +560,9 @@
                     var el = this,
                         $el = $(el),
                         type = el.type,
-                        name = el.name;
+                        name = el.name,
 
-                    var prevVal,
+                        prevVal,
                         storedVal = loadHashOrStorage(name), // NOTE: storedVal could be NULL if we don't have value in storage yet.
                         storedValueHandler = $el.data('load');
 
