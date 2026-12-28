@@ -21,6 +21,13 @@ for (const path of ['/', '/jquery/', '/react/', '/react/about/']) {
         t.after(() => window.close())
         const document = window.document
         assert.equal(document.querySelectorAll('.mast').length, 1)
+        if (path === '/' || path === '/jquery/') {
+            const plugin = document.querySelectorAll('script[src^="/assets/form-saver.js"]')
+            assert.equal(plugin.length, 1)
+            const { version } = require('../jquery/package.json')
+            assert.equal(plugin[0].getAttribute('src'), '/assets/form-saver.js?v=' + version)
+        }
+
         const repo = document.querySelector('.mast .repo')
         assert.equal(repo.href, 'https://github.com/utilmind/form-saver')
         assert.equal(repo.textContent.trim(), 'GitHub')

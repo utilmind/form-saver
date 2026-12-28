@@ -1,5 +1,10 @@
 # FormSaver
 
+[![React npm version](https://img.shields.io/npm/v/form-saver-react?label=React)](https://www.npmjs.com/package/form-saver-react)
+[![React gzip 8.00 KiB](https://img.shields.io/badge/gzip-8.00%20KiB-00765f)](#bundle-size)
+[![jQuery npm version](https://img.shields.io/npm/v/form-saver-jquery?label=jQuery)](https://www.npmjs.com/package/form-saver-jquery)
+[![jQuery gzip 3.43 KiB](https://img.shields.io/badge/gzip-3.43%20KiB-00765f)](#bundle-size)
+
 FormSaver saves form drafts and settings in the browser. [Try a draft](https://form-saver.utilmind.com/), open the [React playground](https://form-saver.utilmind.com/react/) or explore the [jQuery plugin](https://form-saver.utilmind.com/jquery/).
 
 [Compare React and jQuery](./FEATURE-COMPARISON.md) for save timing, URL and storage precedence, and features specific to each package. See the [post-release plan](./TODO-sync-functionality.md) for proposed changes.
@@ -128,12 +133,16 @@ npm run build:react
 npm run test:package
 ```
 
-Use `npm run build` to rebuild both libraries. For the jQuery browser files and compressed sizes, run:
+Use `npm run build` to rebuild both libraries.
 
-```bash
-npm run build:jquery
-npm run size
-```
+### Bundle size
+
+The npm badges follow each package's `latest` tag. The gzip badges show the minified JavaScript for React 0.3.0 and jQuery 2.0.0 compressed at level 9. Both exclude the framework itself.
+
+- `npm run size:react` bundles all public exports with Vite and leaves React and its JSX runtime external. Importing fewer exports may reduce the size in your app.
+- `npm run size` measures the browser script `form-saver.js` shipped in the jQuery package.
+
+Run the corresponding command and update the gzip badge when releasing either package.
 
 ### Local npm archives
 
@@ -158,7 +167,7 @@ npm run site:build
 npm run site:preview
 ```
 
-Deploy the contents of `demo/dist/` at the web root. The build includes local scripts, styles and a separate `react/about/index.html` for direct navigation. No application server or SPA fallback is required.
+Deploy the contents of `demo/dist/` at the web root. The build adds `?v=<version>` from `jquery/package.json` to the FormSaver script URL on the home and jQuery pages so browsers fetch each new release. The build includes local scripts, styles and a separate `react/about/index.html` for direct navigation. No application server or SPA fallback is required.
 
 ## React demo development
 
@@ -172,7 +181,7 @@ The three tabs demonstrate controlled bind helpers, direct `useFormSaverDom`, an
 
 ## Release notes
 
-See the [changelog](./CHANGELOG.md) for the changes in each package.
+See the [changelog](./CHANGELOG.md) and [GitHub Releases](https://github.com/utilmind/form-saver/releases). Each package has its own tags, such as `form-saver-react@0.3.0` and `form-saver-jquery@2.0.0`.
 
 ## License
 
