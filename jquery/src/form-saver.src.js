@@ -180,8 +180,8 @@
         },
 
         isArrayGroup = function(group) {
-            return group && ('select-multiple' === group[0].type ||
-                ('checkbox' === group[0].type && group.length > 1));
+            return group && ('select-multiple' === group[0].type
+                || ('checkbox' === group[0].type && group.length > 1));
         },
 
         normalizeHashOptions = function(options) {
@@ -473,6 +473,8 @@
 
                 loadHashOrStorage = function(name) {
                     // An explicit empty value in a link takes precedence over a stored draft.
+                    // AK ATTN: It's important to return NULL if value just omitted.
+                    // We make difference between specified empty strings and NULLs, when maybe default value should be used.
                     var value = noUseHash ? null : getHashComponent(name);
                     return null === value && theStorage ? loadStoredItem(name) : value;
                 },
@@ -596,9 +598,11 @@
                         }
 
                         var selected = !radio && groups[name].length > 1 && parseJsonContainer(storedVal),
-                            checked = radio ? el.value === storedVal
-                                : Array.isArray(selected) ? selected.indexOf(el.value) !== -1
-                                : !!storedVal && 0 != storedVal;
+                            checked = radio
+                                        ? el.value === storedVal
+                                        : Array.isArray(selected)
+                                                ? selected.indexOf(el.value) !== -1
+                                                : !!storedVal && 0 != storedVal;
 
                         if (el.checked !== checked) {
                             el.checked = checked;
@@ -899,6 +903,8 @@
                 saveOnInput = 'input' === options.saveEvent,
                 autosave = validDelay(autosaveMs) && autosaveMs > 0,
                 $controls, $inputControls,
+
+                // save immediately w/o waiting for debounce or other delays
                 saveEdit = function(e) {
                     saveForm($form, options, undefined, undefined, undefined, undefined, e ? e.type : 'autosave');
                 };
