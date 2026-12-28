@@ -896,7 +896,9 @@
                 autosaveMs = undefined === options.autosaveMs ? 30000 : options.autosaveMs, // default autosave delay, 30 seconds.
                 saveOnInput = 'input' === options.saveEvent,
                 autosave = validDelay(autosaveMs) && autosaveMs > 0,
-                $controls, $inputControls,
+
+                $controls,
+                $inputControls,
 
                 // save immediately w/o waiting for debounce or other delays
                 saveEdit = function(e) {
