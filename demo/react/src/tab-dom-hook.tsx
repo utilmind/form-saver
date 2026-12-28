@@ -24,7 +24,6 @@ export const DomHookTab = ({ registerSave }: DomHookTabProps) => {
 
     const domForm = useFormSaverDom<HTMLFormElement>({
         storageKey,
-        debounceMs: 150,
         mergeUnknownKeys: true,
         urlHash: true,
         onRestore: refreshSavedJson,
@@ -37,7 +36,6 @@ export const DomHookTab = ({ registerSave }: DomHookTabProps) => {
     const customForm = useFormSaver<CustomAddonSettings>({
         storageKey,
         initialValues: initialCustomAddon,
-        debounceMs: 150,
         mergeUnknownKeys: true,
         urlHash: true,
         onRestore: refreshSavedJson,
@@ -52,8 +50,8 @@ export const DomHookTab = ({ registerSave }: DomHookTabProps) => {
     }, [])
 
     const handleSaveNow = useCallback((): void => {
-        domForm.saveNow()
-        customForm.saveNow()
+        domForm.saveForm()
+        customForm.saveForm()
         refreshSavedJson()
     }, [customForm, domForm, refreshSavedJson])
 

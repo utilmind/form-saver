@@ -31,7 +31,7 @@ export interface CustomAddonSettings {
     customReviewLevel: CustomReviewLevel
 }
 
-export type RegisterDemoTabSave = (saveNow: (() => void) | null) => void
+export type RegisterDemoTabSave = (saveForm: (() => void) | null) => void
 
 export const STORAGE_KEYS: Record<DemoTab, string> = {
     'controlled-bind': 'form-saver-demo-controlled',
@@ -115,15 +115,15 @@ export const useStorageDebug = <TValues extends FormSaverValuesConstraint<TValue
 
 export const useRegisterDemoTabSave = (
     registerSave: RegisterDemoTabSave,
-    saveNow: () => void
+    saveForm: () => void
 ): void => {
     useEffect(() => {
-        registerSave(saveNow)
+        registerSave(saveForm)
 
         return () => {
             registerSave(null)
         }
-    }, [registerSave, saveNow])
+    }, [registerSave, saveForm])
 }
 
 interface DebugPanelProps {

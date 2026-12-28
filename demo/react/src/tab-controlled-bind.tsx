@@ -23,7 +23,6 @@ export const ControlledBindTab = ({ registerSave }: ControlledBindTabProps) => {
     const form = useFormSaver<DemoSettings>({
         storageKey,
         initialValues: initialSettings,
-        debounceMs: 150,
         mergeUnknownKeys: true,
         urlHash: true,
         onRestore: refreshSavedJson,
@@ -62,7 +61,7 @@ export const ControlledBindTab = ({ registerSave }: ControlledBindTabProps) => {
     }, [form, refreshSavedJson])
 
     const handleSaveNow = useCallback((): void => {
-        form.saveNow()
+        form.saveForm()
         refreshSavedJson()
     }, [form, refreshSavedJson])
 

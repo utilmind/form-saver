@@ -149,8 +149,8 @@ export const App = () => {
         }
     }, [])
 
-    const registerActiveTabSave = useCallback<RegisterDemoTabSave>((saveNow): void => {
-        saveActiveTabRef.current = saveNow
+    const registerActiveTabSave = useCallback<RegisterDemoTabSave>((saveForm): void => {
+        saveActiveTabRef.current = saveForm
     }, [])
 
     const handleSelectTab = useCallback(

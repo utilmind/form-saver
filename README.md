@@ -10,10 +10,10 @@ Choose one package for each form. To test a local checkout, [build local archive
 
 | Package | Install from npm | Use it for |
 | --- | --- | --- |
-| [form-saver-react](./react/README.md) · [npm](https://www.npmjs.com/package/form-saver-react) | `npm install form-saver-react@0.2.0` | React 18+ and Next.js, with controlled state or native form controls |
-| [form-saver-jquery](./jquery/README.md) · [npm](https://www.npmjs.com/package/form-saver-jquery) | `npm install form-saver-jquery@1.2.1` | HTML forms on sites using jQuery 1.7 through 3.x, including WordPress and PHP sites |
+| [form-saver-react](./react/README.md) · [npm](https://www.npmjs.com/package/form-saver-react) | `npm install form-saver-react@0.3.0` | React 18+ and Next.js, with controlled state or native form controls |
+| [form-saver-jquery](./jquery/README.md) · [npm](https://www.npmjs.com/package/form-saver-jquery) | `npm install form-saver-jquery@2.0.0` | HTML forms on sites using jQuery 1.7 through 3.x, including WordPress and PHP sites |
 
-Both packages support browser storage and URL hash synchronization. They use different storage formats. Give each independent form a unique `storageKey`. Keep sensitive values out of saved forms and shared URLs.
+Both packages support browser storage and URL hash synchronization. They use different storage formats. Give each storage-backed form a unique `storageKey`. For links without browser storage, use jQuery `noUseStorage: 1` or [React URL-only mode](./react/README.md#url-only-mode) (`storage: false, urlHash: true`). Keep sensitive values out of saved forms and shared URLs.
 
 ## React example
 
@@ -55,11 +55,11 @@ Serve `form-saver.js` from the installed package as a classic script after jQuer
 </script>
 ```
 
-Each form has its own save timer. Use separate storage keys for independent drafts and enable URL synchronization on at most one form per page. See the [jQuery installation guide](./jquery/README.md#installation) for script paths and CDN examples.
+Each form has its own save timer. jQuery 2.0.0 supports [saving while typing](./jquery/README.md#saving-while-typing) with `saveEvent: 'input', debounceMs: 300` and [autosave during long edits](./jquery/README.md#saving-long-edits). Use separate storage keys for independent drafts and enable URL synchronization on at most one form per page. See the [jQuery installation guide](./jquery/README.md#installation) for script paths and CDN examples.
 
 ## Restoring a form
 
-With URL synchronization enabled, a shared link normally takes priority. [jQuery](./jquery/README.md#restore-order) can fill missing fields from storage. [React](./react/README.md) treats a recognized form hash as a snapshot and resets omitted fields according to their types and defaults.
+With URL synchronization enabled, [jQuery](./jquery/README.md#restore-order) and [React](./react/README.md#build-a-link-without-changing-the-page) apply partial links by default. `#city=Paris` keeps the other saved fields on load and current edits during same-page navigation. For snapshots use `restoreMode: 'replace'` in jQuery or `urlHash: { restoreMode: 'replace' }` in React. React's `createFormUrl()` builds a link from selected fields without changing the address bar.
 
 If the browser fires `beforeunload` while a field is still being edited, FormSaver can save the pending edit and recover it on reload without changing the address bar during unload. This requires writable storage. When navigation timing is unavailable, both implementations fall back to comparing the focused field and other form values.
 
@@ -80,13 +80,25 @@ The map updates the first segment and preserves everything from the first `&` on
 
 Either library can write first. If FormSaver starts with an empty hash, it writes `#&category=cafes`. The map can then fill the empty first segment without losing the filter.
 
-For older links, keep the original form encoding. Both implementations read `%2B` as a literal plus and `%20` as a space. A raw `+` means a plus in jQuery and a space in React. jQuery multi-selects use JSON arrays. React reads compact lists and repeated parameters.
-
 See [how map-track-pos shares the hash](https://github.com/utilmind/map-track-pos#sharing-the-hash-with-formsaver) for the map side of the integration.
+
+## Sharing links between React and jQuery
+
+FormSaver for jQuery 2.0.0 uses the React hash format and requires [URLSearchParams or a polyfill](./jquery/README.md#installation). For example, a search for `C++ tools` with two tags, `a,b` and `New York`, produces the same parameters in both packages.
+
+```text
+#query=C%2B%2B+tools&tags=a%2Cb,New+York
+```
+
+Match the field names, control types, available choices and checkbox defaults. A multi-select named `tags[]` maps to the literal React key `'tags[]'`. In controlled React forms, initialize array fields with an array. Match the map-prefix setting and any custom separator (`urlHash.arraySeparator` in React, `arraySeparator` in jQuery).
+
+Both packages write spaces as `+`, literal plus signs as `%2B` and commas inside items as `%2C`. They accept repeated array parameters and `%20` spaces. See [jQuery migration notes](./jquery/README.md#url-encoding-and-older-links) for older JSON links.
+
+The packages still have separate storage formats. To share only the link state, use `storage: false, urlHash: true` in React and `noUseStorage: 1` in jQuery. Use `keyField` to reject a link missing a required parameter and restore the entire draft instead.
 
 ## React hook package
 
-React stores values in a JSON envelope per storage key. Related forms can preserve each other's fields with `mergeUnknownKeys`. Controlled text binders and DOM scopes save on blur/change by default, with a 30-second focused-control autosave fallback. Set `saveEvent: 'input'` to save while typing.
+React stores values in a JSON envelope per storage key. React 0.3.0 [removes the `version` option](./react/README.md#storage-format) and still reads older drafts. Related forms can preserve each other's fields with `mergeUnknownKeys`. Controlled text binders and DOM scopes save on blur/change by default, with a 30-second focused-control autosave fallback. Both packages use `autosaveMs` in milliseconds and default to `30000`. Set `0` to disable focused autosave. Set `saveEvent: 'input'` to save while typing.
 
 Enable `urlHash: true` to share filters in a link. Empty values and default checkbox states are omitted. A checkbox that differs from its default is encoded as `1` or `0`.
 

@@ -47,7 +47,6 @@ test('replacement saves skip old reads and still transform and serialize values'
             {
                 mergeUnknownKeys: false,
                 now: () => 200,
-                version: 'v2',
                 mapBeforeSave(values) {
                     transforms += 1
                     return { ...values, query: values.query.trim() }
@@ -56,7 +55,7 @@ test('replacement saves skip old reads and still transform and serialize values'
         )
         assert.deepEqual(counts(), { reads: 0, writes: 1 })
         assert.equal(transforms, 1)
-        assert.deepEqual(saved, { values: { query: 'new' }, meta: { savedAt: 200, version: 'v2' } })
+        assert.deepEqual(saved, { values: { query: 'new' }, meta: { savedAt: 200 } })
         assert.deepEqual(savedData(), saved)
     })
 })

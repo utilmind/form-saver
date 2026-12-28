@@ -95,7 +95,7 @@ interface ControlledDemoProps {
     debounceMs?: number
     urlHash?: boolean | FormSaverUrlHashOptions
     saveEvent?: FormSaverSaveEvent
-    autosaveIntervalSeconds?: number
+    autosaveMs?: number
     onSave?: () => void
 }
 
@@ -104,7 +104,7 @@ const ControlledDemo = ({
     debounceMs = 0,
     urlHash = false,
     saveEvent,
-    autosaveIntervalSeconds,
+    autosaveMs,
     onSave
 }: ControlledDemoProps) => {
     const formSaver = useFormSaver<SettingsFormValues>({
@@ -112,7 +112,7 @@ const ControlledDemo = ({
         initialValues,
         debounceMs,
         saveEvent,
-        autosaveIntervalSeconds,
+        autosaveMs,
         urlHash,
         onSave
     })
@@ -143,7 +143,7 @@ const ControlledDemo = ({
             <button type="button" onClick={() => formSaver.clearStoredValues()}>
                 clear
             </button>
-            <button type="button" onClick={() => formSaver.saveNow()}>
+            <button type="button" onClick={() => formSaver.saveForm()}>
                 save
             </button>
             <button type="button" onClick={() => formSaver.clearUrlHashValues()}>
@@ -286,12 +286,10 @@ describe('useFormSaver', () => {
         })
     })
 
-    it('autosaves a dirty focused controlled text control once per configured interval', () => {
+    it('autosaves a dirty focused controlled text control after 30 seconds by default', () => {
         vi.useFakeTimers()
         const onSave = vi.fn()
-        const { container } = render(
-            <ControlledDemo autosaveIntervalSeconds={30} onSave={onSave} urlHash />
-        )
+        const { container } = render(<ControlledDemo onSave={onSave} urlHash />)
         const title = getInput(container, 'title')
 
         title.focus()
@@ -325,9 +323,36 @@ describe('useFormSaver', () => {
         expect(onSave).toHaveBeenCalledTimes(1)
     })
 
+    it.each([
+        ['range', '50', '75'],
+        ['color', '#000000', '#abcdef']
+    ])('autosaves a focused controlled %s before blur', (type, initial, value) => {
+        vi.useFakeTimers()
+        const Editor = () => {
+            const form = useFormSaver({
+                storageKey: STORAGE_KEY,
+                initialValues: { setting: initial },
+                autosaveMs: 200
+            })
+            return <input type={type} {...form.bind.text('setting')} />
+        }
+        const { container } = render(<Editor />)
+        const input = getInput(container, 'setting')
+        input.focus()
+        fireEvent.input(input, { target: { value } })
+        act(() => {
+            vi.advanceTimersByTime(199)
+        })
+        expect(readStoredForm(STORAGE_KEY)).toBeNull()
+        act(() => {
+            vi.advanceTimersByTime(1)
+        })
+        expect(readStoredForm(STORAGE_KEY)?.values.setting).toBe(value)
+    })
+
     it('can disable focused-control autosave with a zero interval', () => {
         vi.useFakeTimers()
-        const { container } = render(<ControlledDemo autosaveIntervalSeconds={0} />)
+        const { container } = render(<ControlledDemo autosaveMs={0} />)
         const title = getInput(container, 'title')
 
         title.focus()

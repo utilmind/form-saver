@@ -28,7 +28,7 @@ type PageUnloadSaveResult = {
 
 interface SubscribeToPageUnloadOptions {
     storageKey: string
-    storage: BrowserStorageName
+    storage: BrowserStorageName | false
     trackUrlHash: boolean
     save: () => PageUnloadSaveResult
     ownsField: (fieldName: string, activeElement: Element) => boolean
@@ -139,6 +139,7 @@ const getNamedActiveControl = (): { element: Element; fieldName: string } | null
 }
 
 type PageUnloadSubscription = SubscribeToPageUnloadOptions & {
+    storage: BrowserStorageName
     id: number
 }
 
@@ -240,9 +241,16 @@ export const subscribeToPageUnload = (options: SubscribeToPageUnloadOptions): ((
         return () => undefined
     }
 
+    // Link-only savers flush independently and never join storage marker groups.
+    if (options.storage === false) {
+        window.addEventListener('beforeunload', options.save)
+        return () => window.removeEventListener('beforeunload', options.save)
+    }
+
     const id = nextPageUnloadSubscriptionId++
     pageUnloadSubscriptions.set(id, {
         ...options,
+        storage: options.storage,
         id
     })
     startPageUnloadListener(window)

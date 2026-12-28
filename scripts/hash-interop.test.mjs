@@ -1,0 +1,169 @@
+// Exercise the built libraries in both directions, without a shared runtime dependency.
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { createRequire } from 'node:module'
+import test from 'node:test'
+import { URL } from 'node:url'
+
+import {
+    collectDomFormDefaultValues,
+    collectDomFormValues,
+    createFormUrl,
+    restoreDomFormValues
+} from '../react/dist/index.js'
+import { readFormValuesFromUrlHash, serializeFormValuesToUrlHash } from '../react/dist/urlHash.js'
+
+const require = createRequire(new URL('../jquery/package.json', import.meta.url))
+const { JSDOM } = require('jsdom')
+const jquery = readFileSync(require.resolve('jquery'), 'utf8')
+const plugin = readFileSync(new URL('../jquery/dist/form-saver.js', import.meta.url), 'utf8')
+
+const markup = `<form>
+    <input name="q + %">
+    <input name="enabled" type="checkbox" checked>
+    <input name="visible" type="checkbox">
+    <input name="role" type="radio" value="a">
+    <input name="role" type="radio" value="b">
+    <select name="tags[]" multiple>
+        <option value="a,b">comma</option>
+        <option value="C++">plus</option>
+        <option value="two words">space</option>
+        <option value="x;y">semicolon</option>
+        <option value='["item"]'>JSON-looking item</option>
+    </select>
+    <input name="flags" type="checkbox" value="a,b">
+    <input name="flags" type="checkbox" value="c+d">
+    <textarea name="notes"></textarea>
+</form>`
+
+function setup(t) {
+    const { window } = new JSDOM(markup, {
+        url: 'https://example.org/',
+        runScripts: 'outside-only'
+    })
+    t.after(() => window.close())
+    window.eval(jquery)
+    window.eval(plugin)
+    const form = window.document.querySelector('form')
+    return { window, form, defaults: collectDomFormDefaultValues(form) }
+}
+
+for (const [prefix, arraySeparator] of [
+    [null, undefined],
+    ['', undefined],
+    ['role=a', ';'],
+    ['map+view', false]
+]) {
+    test(
+        'React and jQuery exchange hashes with prefix ' +
+            prefix +
+            ' and separator ' +
+            arraySeparator,
+        (t) => {
+            const { window, form, defaults } = setup(t)
+            const keep = prefix !== null
+            const options = { keep1stHash: keep, noUseStorage: 1, arraySeparator }
+            const values = {
+                'q + %': "Київ, C++ / 50% & #= !'()*~ 🗺️",
+                enabled: false,
+                visible: true,
+                role: 'b',
+                'tags[]': ['a,b', 'C++', 'two words', 'x;y', '["item"]'],
+                flags: ['a,b', 'c+d'],
+                notes: 'first line\nsecond line'
+            }
+            const body = serializeFormValuesToUrlHash(values, defaults, arraySeparator)
+            const reactHash = keep ? '#' + prefix + '&' + body.slice(1) : body
+
+            window.location.hash = reactHash
+            const $form = window.jQuery(form)
+            window.loadForm($form, options)
+            assert.deepEqual(collectDomFormValues(form), values)
+            assert.equal(window.saveForm($form, options), reactHash)
+
+            // Change the DOM independently so the reverse test cannot just echo the original link.
+            form.querySelector('textarea').value = 'Wi-Fi + 5 GHz'
+            form.querySelector('select').options[1].selected = false
+            const edited = collectDomFormValues(form)
+            const jqueryHash = window.saveForm($form, options)
+            const restored = readFormValuesFromUrlHash(
+                jqueryHash,
+                defaults,
+                false,
+                keep,
+                arraySeparator
+            )
+            assert.deepEqual(restored, edited)
+            form.reset()
+            restoreDomFormValues(form, restored)
+            assert.deepEqual(collectDomFormValues(form), edited)
+        }
+    )
+}
+
+for (const area of ['localStorage', 'sessionStorage', 'URL-only']) {
+    test('partial links restore the same snapshot with ' + area, (t) => {
+        const { window, form } = setup(t)
+        form.querySelector('select').options[0].defaultSelected = true
+        form.querySelector('[name=flags]').defaultChecked = true
+        form.querySelector('textarea').defaultValue = 'previous'
+        const defaults = collectDomFormDefaultValues(form)
+        const hash = '#visible=1'
+        window.location.hash = hash
+        const options = {
+            restoreMode: 'replace',
+            storageKey: 'draft',
+            noUseStorage: area === 'URL-only' ? 1 : area === 'sessionStorage' ? -1 : 0
+        }
+        if (area !== 'URL-only') {
+            window[area].setItem(
+                'draft',
+                JSON.stringify({
+                    notes: 'old',
+                    enabled: 0,
+                    role: 'a',
+                    flags: '["a,b"]',
+                    'tags[]': '["C++"]'
+                })
+            )
+        }
+        window.loadForm(window.jQuery(form), options)
+        assert.deepEqual(collectDomFormValues(form), readFormValuesFromUrlHash(hash, defaults))
+        assert.equal(window.saveForm(window.jQuery(form), { noUseStorage: 1, noUseHash: 1 }), hash)
+    })
+}
+
+test('a React location link patches a jQuery draft without sharing the other settings', (t) => {
+    const { window, form } = setup(t)
+    const base = 'https://example.org/?tab=admin#map&stale=1'
+    const url = createFormUrl(
+        base,
+        { city: 'New York', country: 'USA', notes: '', 'tags[]': [], visible: false },
+        { keepFirstHashPart: true }
+    )
+    assert.equal(
+        url,
+        'https://example.org/?tab=admin#map&city=New+York&country=USA&notes=&tags%5B%5D=&visible=0'
+    )
+    window.history.replaceState(null, '', url)
+    const $form = window
+        .jQuery(form)
+        .append('<input name="city"><input name="country"><input name="font">')
+    window.localStorage.setItem(
+        'poster',
+        JSON.stringify({
+            city: 'Berlin',
+            font: 'Arial',
+            visible: 1,
+            notes: 'draft',
+            'tags[]': '["C++"]'
+        })
+    )
+    $form.initFormSaver({ storageKey: 'poster', keep1stHash: true })
+    const values = collectDomFormValues(form)
+    assert.equal(values.city, 'New York')
+    assert.equal(values.font, 'Arial')
+    assert.equal(values.notes, '')
+    assert.equal(values.visible, false)
+    assert.deepEqual(values['tags[]'], [])
+})
