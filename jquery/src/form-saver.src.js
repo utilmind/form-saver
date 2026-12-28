@@ -869,7 +869,7 @@
 
                 storageKey: the name of key in storage (either localStorage or sessionStorage)
                 noUseStorage: don't update localStorage when auto-updating. -1 = use sessionStorage (which clearing when the page is closed) instead of localStorage
-                autosaveIntervalS: positive number of seconds after the first unsaved text edit. Disabled by default.
+                autosaveIntervalSeconds: positive number of seconds after the first unsaved text edit. Disabled by default.
                 noUseHash: don't update #hashline when auto-updating
                 keep1stHash: keep the string used as prefix in the #hashline
                 storePasswords: okay to store & load content of the password input fields. Default is FALSE = do NOT store any content of password fields in localStorage/hash, since it's critically unsecure.
@@ -907,7 +907,7 @@
         return this.each(function() {
             var $form = $(this),
                 isReset = options.reset,
-                seconds = options.autosaveIntervalS,
+                seconds = options.autosaveIntervalSeconds,
                 $controls;
 
             if (!$form.data(initPluginFnName)) { // avoid double initialization
