@@ -457,11 +457,13 @@
                     if (!hashLine || undefined === hashFields[name]) {
                         return null;
                     }
+
                     var value = hashFields[name];
-                    if (Array.isArray(value)) {
-                        return value.length === 1 && !value[0] ? '[]' : JSON.stringify(value);
-                    }
-                    return value;
+                    return Array.isArray(value)
+                        ? 1 === value.length && !value[0]
+                                ? '[]'
+                                : JSON.stringify(value)
+                        : value;
                 },
 
                 loadStoredItem = function(name) {
