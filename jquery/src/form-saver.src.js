@@ -451,7 +451,7 @@
                 groups = Object.create(null),
                 $controls = getControls($form, storePasswords, groups),
                 hashFields = Object.create(null),
-                hasFormHash = false,
+                hasFormHash = 0, // false
 
                 getHashComponent = function(name) {
                     if (!hashLine || undefined === hashFields[name]) {
@@ -472,7 +472,13 @@
 
                 loadHashOrStorage = function(name) {
                     // A recognized link describes the entire form, including omitted empty fields.
-                    return hasFormHash ? getHashComponent(name) : (theStorage ? loadStoredItem(name) : null);
+                    //      AK ATTN: It's important to return NULL if value just omitted.
+                    //      We make difference between specified empty strings and NULLs, when maybe default value should be used.
+                    return hasFormHash
+                        ? getHashComponent(name)
+                        : theStorage
+                                ? loadStoredItem(name)
+                                : null;
                 };
 
 
@@ -490,7 +496,7 @@
                         raw = parts.join('=');
 
                     if (groups[name]) {
-                        hasFormHash = true;
+                        hasFormHash = 1; // true
                     }
                     if (isArrayGroup(groups[name])) {
                         // Split before decoding so an encoded comma stays inside its item.
@@ -534,7 +540,7 @@
                         });
 
                         if (!isDifferent) {
-                            hasFormHash = false;
+                            hasFormHash = 0; // false
                             keyField = 0; // Restore storage and rebuild the stale hash, including the key field.
                         }
                     }
@@ -545,7 +551,7 @@
             if (keyField && $controls.length) {
                 var keyValue = hashFields['string' === typeof keyField ? keyField : $controls[0].name];
                 if (!(Array.isArray(keyValue) ? keyValue[keyValue.length - 1] : keyValue)) {
-                    hasFormHash = false;
+                    hasFormHash = 0; // false
                 }
             }
 
