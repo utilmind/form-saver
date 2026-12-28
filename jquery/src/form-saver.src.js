@@ -859,12 +859,17 @@
                 storePasswords: okay to store & load content of the password input fields. Default is FALSE = do NOT store any content of password fields in localStorage/hash, since it's critically unsecure.
 
                 keyField: require a nonempty hash parameter to restore the whole form from the link.
-                                Otherwise use storage or keep the form defaults in URL-only mode.
-                                Set to 1 or true to check the first restorable field.
-                                * keyField is ignored when user reloads the page (e.g. on F5 key press) when some auto-saved field is focused.
-                                If field was not unfocused before page refresh, it using only localStorage and ignoring the #hash.
-                                Because browser updating the storage, but not updating the address line (probably doesn't have a time to update the address line).
-                                We don't want to roll back to value reflected in the address line before actual update of the input field and using only storage on page refresh.
+                            Otherwise use storage or keep the form defaults in URL-only mode.
+                            Set to 1 or true to check the first restorable field.
+
+                                AK: if we use both #hash and localStorage, we should not mix their values on loading if some field omitted.
+                                If this key field found in #hashline, we'll keep using #hash for the rest of field, w/o restoring anything from localStorage.
+                                And wise versa, if the `keyField` omitted in #hash but found in storage, this means malformed #hash, so everything will be restored from localStorage only.
+
+                            * keyField is ignored when user reloads the page (e.g. on F5 key press) when some auto-saved field is focused.
+                            If field was not unfocused before page refresh, it using only localStorage and ignoring the #hash.
+                            Because browser updating the storage, but not updating the address line (probably doesn't have a time to update the address line).
+                            We don't want to roll back to value reflected in the address line before actual update of the input field and using only storage on page refresh.
 
                 // CALLBACKS (not events)
 
