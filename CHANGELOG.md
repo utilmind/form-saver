@@ -2,7 +2,7 @@
 
 React and jQuery have independent version numbers. Each package lists its own release status.
 
-## form-saver-jquery — Unreleased
+## form-saver-jquery 2.0.0 — Unreleased
 
 - **Browser requirements.** Load a `URLSearchParams` polyfill before FormSaver on browsers without this API, including IE11. Removed the built-in fallback.
 - Removed support for `window.lStorage` and `window.sStorage`. Blocked browser storage and quota errors no longer interrupt enabled URL sync. URL-only reset leaves local drafts untouched.
@@ -11,17 +11,17 @@ React and jQuery have independent version numbers. Each package lists its own re
 - **Breaking URL change.** Adopted React form encoding for names and values. Spaces use `+` and literal plus signs use `%2B`. Regenerate old JSON-array links. Multi-selects and same-name checkbox groups use compact lists, with `arraySeparator: false` for repeated parameters. Multi-select storage remains JSON. Checkbox groups now store their selected values as a JSON string.
 - Preserved the opaque map segment on read, including prefixes that look like field names.
 - Partial links update just the supplied fields on load and on same-page hash changes. Set `restoreMode: 'replace'` for snapshots.
+- Same-page patches skip load callbacks for omitted fields and emit `restore` when replacing existing text.
 - Extended `.no-save` to exclude all controls inside a container.
 - Added optional `saveEvent: 'input'` and per-form `debounceMs`. The default remains `'change'` with a 99 ms delay for storage and immediate URL-only changes. Set `debounceMs: 0` to save synchronously.
 - Added `autosaveMs` (milliseconds) for focused fields, including range sliders and color pickers. Each form saves at the interval measured from its first unsaved edit, even during continuous typing. Defaults to 30000 ms. Set `0` to disable. Ordinary changes retain the 99 ms delay and URL-only changes remain immediate.
 
-## form-saver-react — Unreleased
+## form-saver-react 0.3.0 — Unreleased
 
 - **Changed restore default.** Partial links override individual draft fields on mount and current fields on same-page hash changes. Set `urlHash: { restoreMode: 'replace' }` for the previous snapshot behavior.
 - Added `createFormUrl()` for selected values and exported `serializeFormValuesToUrlHash()` for compact fragments.
-- Controlled bind helpers now include a ref to honor `.no-save` on fields and ancestors, as in DOM mode.
-- Reduced the default `debounceMs` from 150 to 99.
-
+- Controlled bind helpers now include a ref to honor `.no-save` on fields and ancestors, as in DOM mode. An excluded parameter alone cannot trigger snapshot replacement.
+- Reduced the default `debounceMs` from 150 to 99 ms.
 - **Breaking change.** Renamed `saveNow()` to `saveForm()` in both hooks and `restoreNow()` to `loadForm()` in `useFormSaverDom`.
 - **Breaking change.** Removed `version` from hooks, `FormSaverScope`, `writeStoredForm` and `FormSaverMeta`. Older drafts remain readable. Move any version-dependent migrations out of callbacks before upgrading.
 - Failed storage writes no longer return an older draft as a successful save. Pending edits can still update an enabled URL hash during unload when storage is blocked or full.

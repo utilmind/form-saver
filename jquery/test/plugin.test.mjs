@@ -1130,13 +1130,20 @@ for (const file of [pkg.main, pkg.unpkg]) {
             assert.equal(form.find('[name=city]').val(), 'Paris')
             assert.equal(form.find('[name=font]').val(), 'Arial')
             clock.tick(99)
-            form.find('[name=font]').val('Inter')
+            form.find('[name=font]')
+                .val('Inter')
+                .data('load', (value) => value ?? 'fallback')
+            let restored = 0
+            form.on('restore', () => {
+                ++restored
+            })
             window.history.replaceState(null, '', '/#next&city=Rome&country=Italy&size=')
             window.dispatchEvent(new window.Event('hashchange'))
             assert.equal(form.find('[name=city]').val(), 'Rome')
             assert.equal(form.find('[name=country]').val(), 'Italy')
             assert.equal(form.find('[name=font]').val(), 'Inter')
             assert.equal(form.find('[name=size]').val(), '')
+            assert.equal(restored, 1)
             clock.tick(99)
             assert.equal(JSON.parse(window.localStorage.getItem('poster')).font, 'Inter')
             window.history.replaceState(null, '', '/#mapOnly')

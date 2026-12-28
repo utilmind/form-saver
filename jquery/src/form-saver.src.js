@@ -1,5 +1,5 @@
 /*
- * FormSaver 1.2.1, jQuery plugin for saving unsubmitted form content into the browser's localStorage.
+ * FormSaver 2.0.0, jQuery plugin for saving unsubmitted form content into the browser's localStorage.
  * (c) 2008-2026 https://github.com/utilmind/form-saver/
  */
 
@@ -423,6 +423,7 @@
                                             //  This event handler should return original or modified data object OR FALSE/NULL/0/{} to cancel loading from storage and use form from scratch.
                             keyField,       // required nonempty hash parameter
                                                 // AK: we specify in `keyField` the most important field name, which must be present in order to have data restored.
+                                                // The following whole-form behavior applies to restoreMode: 'replace'.
                                                 // If it's not present in hash, but present in storage, we'll use storage and completely ignore #hash. (And vice versa, if it's present in #hash, we'll ignore storage.)
                                                 // Also `keyField` is ignored when user reloads the page (e.g. on F5 key press) when some auto-saved field is focused.
                                                 // see more info below, in the description of the plugin options.
@@ -572,6 +573,11 @@
                         storedVal = loadHashOrStorage(name), // NOTE: storedVal could be NULL if we don't have value in storage yet.
                         storedValueHandler = $el.data('load');
 
+                    // An in-page patch must not run a field's load handler for missing data.
+                    if (hashChange && !replace && null === storedVal) {
+                        return;
+                    }
+
                     if (null === storedVal && hasFormHash && replace) {
                         if (isArrayGroup(groups[name])) {
                             storedVal = '[]';
@@ -625,7 +631,7 @@
                                     $el.val(storedVal);
                                 }
                                 $el.trigger('change');
-                                if ('' === prevVal) {
+                                if (hashChange || '' === prevVal) {
                                     isSomethingLoaded = 1;
                                 }
                             }
@@ -866,14 +872,15 @@
                 keyField: require a nonempty hash parameter before applying any fields from the link.
                             Set to 1 or true to check the first restorable field.
 
+                                In restoreMode: 'replace' only:
                                 AK: if we use both #hash and localStorage, we should not mix their values on loading if some field omitted.
                                 If this key field found in #hashline, we'll keep using #hash for the rest of field, w/o restoring anything from localStorage.
                                 And wise versa, if the `keyField` omitted in #hash but found in storage, this means malformed #hash, so everything will be restored from localStorage only.
 
                             * keyField is ignored when user reloads the page (e.g. on F5 key press) when some auto-saved field is focused.
-                            If field was not unfocused before page refresh, it using only localStorage and ignoring the #hash.
-                            Because browser updating the storage, but not updating the address line (probably doesn't have a time to update the address line).
-                            We don't want to roll back to value reflected in the address line before actual update of the input field and using only storage on page refresh.
+                                If the key is missing, use the draft on startup or leave the live form alone on navigation.
+                                With a valid key, only 'replace' mode ignores omitted draft fields.
+                                Reload recovery can prefer storage if the other parameters match.
 
                 // CALLBACKS (not events)
 

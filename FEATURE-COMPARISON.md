@@ -1,6 +1,6 @@
 # FormSaver feature comparison
 
-This table describes [React development version after 0.2.0](./react/README.md) and [jQuery development version after 1.2.1](./jquery/README.md) in this checkout. For proposed changes, see the [post-release plan](./TODO-sync-functionality.md).
+This table describes [React 0.3.0](./react/README.md) and [jQuery 2.0.0](./jquery/README.md) in this checkout. For proposed changes, see the [post-release plan](./TODO-sync-functionality.md).
 
 Choose `useFormSaver` for controlled React state. For a direct comparison with `jQuery(form).initFormSaver()`, use `useFormSaverDom` or its wrapper `FormSaverScope`. Both operate on named controls in a form or a smaller DOM subtree.
 

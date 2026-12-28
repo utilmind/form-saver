@@ -20,7 +20,7 @@ import {
     DEF_FORM_SAVER_DEBOUNCE_MS,
     DEF_FORM_SAVER_SAVE_EVENT
 } from './defaults.js'
-import { withoutIgnoredFields } from './domControls.js'
+import { ignoredFieldNames, withoutIgnoredFields } from './domControls.js'
 import { useFocusedControlAutosave } from './focusedControlAutosave.js'
 import { subscribeToPageUnload } from './pageUnload.js'
 import { useBrowserLayoutEffect } from './reactEffects.js'
@@ -285,6 +285,7 @@ export const useFormSaver = <TValues extends FormSaverValuesConstraint<TValues>>
                     ),
                     {
                         storage: hashChange ? false : storage,
+                        ignoredNames: ignoredFieldNames(boundControls.current),
                         replaceFromHash,
                         restoreUnknownKeys,
                         keyField,

@@ -273,7 +273,8 @@ export const readFormValuesFromUrlHash = <TValues extends FormSaverValuesConstra
     keepFirstHashPart = false,
     arraySeparator: string | false = DEF_FORM_SAVER_HASH_ARRAY_SEPARATOR,
     keyField?: string,
-    fillOmitted = true
+    fillOmitted = true,
+    ignoredNames?: Iterable<string>
 ): Partial<TValues> | null => {
     if (!hash || hash === '#') {
         return null
@@ -285,6 +286,13 @@ export const readFormValuesFromUrlHash = <TValues extends FormSaverValuesConstra
         const entries = params.getAll(keyField)
         if (!entries[entries.length - 1]) {
             return null
+        }
+    }
+
+    // An excluded field alone must never turn a link into a replacement snapshot.
+    if (ignoredNames) {
+        for (const name of ignoredNames) {
+            params.delete(name)
         }
     }
 
@@ -353,6 +361,7 @@ export type FormRestoreSource<TValues extends FormSaverValuesConstraint<TValues>
 }
 
 interface ResolveFormRestoreSourceOptions {
+    ignoredNames?: Iterable<string>
     replaceFromHash?: boolean
     keyField?: string
     storage?: BrowserStorageName | false
@@ -375,7 +384,8 @@ export const resolveFormRestoreSource = <TValues extends FormSaverValuesConstrai
         options.keepFirstHashPart,
         options.arraySeparator,
         options.keyField,
-        options.replaceFromHash === true
+        options.replaceFromHash === true,
+        options.ignoredNames
     )
     // A link-only form has no fallback, including session markers on reload.
     if (storageName === false) {

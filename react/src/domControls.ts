@@ -37,15 +37,24 @@ const hasOwnValue = (values: FormSaverValues, name: string): boolean =>
 export const isIgnoredControl = (target: EventTarget | null, selector?: string): boolean =>
     !!(target as Partial<Element> | null)?.closest?.(selector || DEF_DOM_IGNORE_SELECTOR)
 
+export function* ignoredFieldNames(controls: Iterable<Element>): Generator<string> {
+    for (const control of controls) {
+        const name = control.getAttribute('name')
+        if (name && control.closest('.no-save')) {
+            yield name
+        }
+    }
+}
+
 // A shared draft can still contain fields excluded by the current form.
 export const withoutIgnoredFields = <T extends FormSaverValuesConstraint<T>>(
     values: Partial<T>,
     controls: Iterable<Element>
 ): Partial<T> => {
     let filtered = values
-    for (const control of controls) {
-        const key = control.getAttribute('name') as keyof T | null
-        if (key && key in values && control.closest('.no-save')) {
+    for (const name of ignoredFieldNames(controls)) {
+        const key = name as keyof T
+        if (key in values) {
             if (filtered === values) {
                 filtered = { ...values }
             }

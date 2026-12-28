@@ -17,7 +17,7 @@ The React implementation saves values in a single JSON object and restores them 
 Use React 18 or later. The package provides ES modules and TypeScript declarations. In a Next.js App Router project, put the hook in a Client Component.
 
 ```bash
-npm install form-saver-react@0.2.0
+npm install form-saver-react@0.3.0
 ```
 
 To test a local checkout, [install the local archive](#using-it-from-another-local-project).
@@ -153,7 +153,7 @@ const form = useFormSaver<SettingsForm>({
 
 Older links with repeated parameters still work with the default settings. For example, `#tags=a%2Cb&tags=C%2B%2B` restores the two items `a,b` and `C++`. Both `+` and `%20` represent spaces. Use `%2B` for a literal plus. Array field names can use either `tags[]` or `tags%5B%5D` for the same key.
 
-The jQuery development version after 1.2.1 uses this same format. Match field names (including any `[]` suffix), choices, checkbox defaults and the map-prefix option. For controlled forms, initialize lists as arrays. Set jQuery's top-level `arraySeparator` to match React's `urlHash.arraySeparator` when customizing the separator.
+FormSaver for jQuery 2.0.0 uses this same format. Match field names (including any `[]` suffix), choices, checkbox defaults and the map-prefix option. For controlled forms, initialize lists as arrays. Set jQuery's top-level `arraySeparator` to match React's `urlHash.arraySeparator` when customizing the separator.
 
 Each array item is URL-encoded before the literal separator is inserted, so the separator can still occur inside an individual value. For example, with the default comma separator, `['lathe', 'mill, large']` becomes `tags=lathe,mill%2C+large` and restores to the original two values.
 
@@ -238,7 +238,7 @@ Text hash values preserve case. Empty values are intentionally absent from the h
 
 Use `urlHash.keyField` to check whether a shared link contains the key data needed to restore the form. If the named parameter is missing or empty, FormSaver ignores the entire form hash and restores the draft from `localStorage` by default. If you selected `sessionStorage`, it uses that draft instead. The check only establishes that a value is present. It does not validate its contents or detect tampering.
 
-Available in the development version after 0.2.0 for `useFormSaver`, `useFormSaverDom` and `FormSaverScope`.
+Available in 0.3.0 for `useFormSaver`, `useFormSaverDom` and `FormSaverScope`.
 
 ```tsx
 const filters = useFormSaver({
@@ -263,7 +263,7 @@ Use a field that will appear in every shareable link. This option only checks in
 
 ### URL-only mode
 
-Available in the development branch after 0.2.0. Use this mode for shareable filters that should leave no browser storage draft.
+Available in 0.3.0. Use this mode for shareable filters that should leave no browser storage draft.
 
 ```tsx
 const filters = useFormSaver({
@@ -746,7 +746,7 @@ The React version stores a JSON envelope:
 }
 ```
 
-**Migrating from 0.2.0.** The development version removes the `version` option from the hooks, `FormSaverScope` and `writeStoredForm`. Remove the option and any references to `meta.version` in callbacks. Older drafts still load. Only `savedAt` is exposed in metadata and written on the next save. If your migration depended on a version number, migrate the old data before upgrading or inspect the field names and values in `mapAfterLoad`.
+**Migrating from 0.2.0.** Version 0.3.0 removes the `version` option from the hooks, `FormSaverScope` and `writeStoredForm`. Remove the option and any references to `meta.version` in callbacks. Older drafts still load. Only `savedAt` is exposed in metadata and written on the next save. If your migration depended on a version number, migrate the old data before upgrading or inspect the field names and values in `mapAfterLoad`.
 
 ### Blocked or full storage
 
@@ -824,7 +824,7 @@ npm run pack:react
 Install the archive in a separate React or Next.js project. Adjust the path to match your checkout.
 
 ```bash
-npm install ../form-saver/_packs/form-saver-react-0.2.0.tgz
+npm install ../form-saver/_packs/form-saver-react-0.3.0.tgz
 ```
 
 The archive contains compiled ESM, declarations and TypeScript sources for both JavaScript and declaration maps.

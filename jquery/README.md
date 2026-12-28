@@ -30,12 +30,12 @@
 
 Use jQuery 1.7 through 3.x. FormSaver is a classic ES5 browser script. It registers `jQuery.fn.initFormSaver` on the global jQuery instance, including in WordPress no-conflict mode. Load jQuery once, followed by one FormSaver script.
 
-The development version after 1.2.1 requires `URLSearchParams` even when URL updates are disabled, because saving also builds the return value. For older browsers such as IE11, load a compatible polyfill before FormSaver.
+Version 2.0.0 requires `URLSearchParams` even when URL updates are disabled, because saving also builds the return value. For older browsers such as IE11, load a compatible polyfill before FormSaver.
 
 ### npm
 
 ```bash
-npm install form-saver-jquery@1.2.1
+npm install form-saver-jquery@2.0.0
 ```
 
 To test a local checkout, [install the local archive](#local-npm-package).
@@ -54,13 +54,13 @@ Load one of the following versioned scripts after jQuery.
 **jsDelivr**
 
 ```html
-<script src="https://cdn.jsdelivr.net/npm/form-saver-jquery@1.2.1/form-saver.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/form-saver-jquery@2.0.0/form-saver.js"></script>
 ```
 
 **unpkg**
 
 ```html
-<script src="https://unpkg.com/form-saver-jquery@1.2.1/form-saver.js"></script>
+<script src="https://unpkg.com/form-saver-jquery@2.0.0/form-saver.js"></script>
 ```
 
 Replace `form-saver.js` with `form-saver.src.js` for the readable script.
@@ -124,7 +124,7 @@ Each form schedules its own save. If several forms share a page, enable URL sync
 
 ### Saving while typing
 
-In the development version after 1.2.1, set `saveEvent: 'input'` to save before the user leaves a field. For text input, try a delay longer than the 99 ms default, such as 300 ms. This groups rapid edits into one storage write and one URL update when both destinations are enabled.
+In 2.0.0, set `saveEvent: 'input'` to save before the user leaves a field. For text input, try a delay longer than the 99 ms default, such as 300 ms. This groups rapid edits into one storage write and one URL update when both destinations are enabled.
 
 ```js
 jQuery('#search').initFormSaver({
@@ -140,7 +140,7 @@ jQuery('#search').initFormSaver({
 
 ### Saving long edits
 
-In the development version after 1.2.1, focused autosave defaults to **30 seconds** (`autosaveMs: 30000`). Omitting the option or passing `undefined` uses this default. Set `0`, `false` or `null` to disable the timer.
+In 2.0.0, focused autosave defaults to **30 seconds** (`autosaveMs: 30000`). Omitting the option or passing `undefined` uses this default. Set `0`, `false` or `null` to disable the timer.
 
 ```js
 jQuery('#article').initFormSaver({
@@ -163,13 +163,13 @@ Add `.no-save` to an individual control or a container such as `<fieldset class=
 - Set `keyField` to require a nonempty parameter before accepting a link. On failure, use storage at startup or keep the current form during navigation. In URL-only mode (`noUseStorage: 1`), an incomplete link leaves the form unchanged, with or without a `storageKey`. Set `keyField: true` to check the first eligible field.
 - `noUseHash: 1` disables URL synchronization. `noUseStorage: -1` uses session storage and `noUseStorage: 1` enables hash-only mode.
 
-**Blocked storage.** The development version uses browser storage directly and ignores `window.lStorage` and `window.sStorage`. If access is denied or a write exceeds the quota, the form remains usable. URL synchronization continues only if enabled. FormSaver never redirects the draft to another storage area. If no destination works, edits can be lost on reload. URL-only forms skip storage even on reset.
+**Blocked storage.** Version 2.0.0 uses browser storage directly and ignores `window.lStorage` and `window.sStorage`. If access is denied or a write exceeds the quota, the form remains usable. URL synchronization continues only if enabled. FormSaver never redirects the draft to another storage area. If no destination works, edits can be lost on reload. URL-only forms skip storage even on reset.
 
 When a focused control is saved during `beforeunload`, a session marker identifies its field, storage area, key and save timestamp. On reload, if the hash is stale only for that field, the plugin restores the matching saved data and rebuilds the hash. A new navigation takes the usual link priority. Browsers without navigation timing use the field comparison alone. If session storage is blocked, the reload marker is unavailable and a stale hash can take precedence over a local draft. Hash-only mode has no stored copy for reload recovery.
 
 ## URL encoding and older links
 
-The development version after 1.2.1 uses the same URL format as FormSaver React. Names and values follow form encoding. A space becomes `+`, a literal plus becomes `%2B`, and `%20` still reads as a space. Both `tags[]` and `tags%5B%5D` identify the field named `tags[]`.
+Version 2.0.0 uses the same URL format as FormSaver React. Names and values follow form encoding. A space becomes `+`, a literal plus becomes `%2B`, and `%20` still reads as a space. Both `tags[]` and `tags%5B%5D` identify the field named `tags[]`.
 
 For a multi-select named `tags[]` with values `a,b`, `C++` and `New York`, the default output is `#tags%5B%5D=a%2Cb,C%2B%2B,New+York`. Only literal commas separate items. A comma in a text field remains part of the text.
 
@@ -205,7 +205,7 @@ By default, `keep1stHash` is off and FormSaver writes `#category=cafes` as befor
 From the FormSaver repository root, run `npm ci` and `npm run pack:jquery` with Node.js 24. The original `npm run pack:release` command also works. In a separate application, install the archive using its local path.
 
 ```bash
-npm install ../form-saver/_packs/form-saver-jquery-1.2.1.tgz
+npm install ../form-saver/_packs/form-saver-jquery-2.0.0.tgz
 ```
 
 ## Development

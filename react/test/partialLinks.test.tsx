@@ -95,6 +95,31 @@ for (const Component of [Controlled, Dom]) {
     })
 }
 
+it('does not replace a draft when the only hash field is excluded', () => {
+    window.history.replaceState(null, '', '/#map&one=ignored')
+    writeStoredForm(storageKey, { city: 'Berlin' })
+
+    function Snapshot() {
+        const form = useFormSaver({
+            ...options,
+            initialValues,
+            restoreUnknownKeys: true,
+            urlHash: { ...urlHash, restoreMode: 'replace' }
+        })
+        return (
+            <>
+                <input {...form.bind.text('city')} />
+                <input className="no-save" {...form.bind.text('one')} />
+            </>
+        )
+    }
+
+    const view = render(<Snapshot />)
+    expect(view.getByDisplayValue('Berlin')).toBeDefined()
+    navigate('#map&one=ignored')
+    expect(view.getByDisplayValue('Berlin')).toBeDefined()
+})
+
 it('builds links without changing the address, storage or input URL', () => {
     const before = window.location.href
     const base = new URL(before)

@@ -1,6 +1,6 @@
 # FormSaver after the first npm releases
 
-Keep React 0.2.0 and jQuery 1.2.1 feature-frozen. Start this work after the first releases. [Compare current behavior](./FEATURE-COMPARISON.md) before changing either API. Keep jQuery small and ES5-compatible. Share test cases where behavior overlaps.
+The completed items below target React 0.3.0 and jQuery 2.0.0. [Compare current behavior](./FEATURE-COMPARISON.md) before changing either API. Keep jQuery small and ES5-compatible. Share test cases where behavior overlaps.
 
 ## Agreed work
 
@@ -28,7 +28,7 @@ Keep React 0.2.0 and jQuery 1.2.1 feature-frozen. Start this work after the firs
 
 ## React API review
 
-Keep the current API for the first release. Check real consumers before deprecating options.
+Keep the current API for 0.3.0. Check real consumers before deprecating options.
 
 | Option | Current purpose | Decision to revisit |
 | --- | --- | --- |
