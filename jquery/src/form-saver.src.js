@@ -111,10 +111,10 @@
                 $form.removeData(autosaveTimerDataKey);
             }
         },
-        
+
         parseNum = function(v, def) {
-            v = parseInt(v); // but it can be parseFloat too
-            return v >= 0 // && v <= 2147483647
+            v = parseInt(v);
+            return v >= 0
                 ? v
                 : def || 0;
         },
@@ -947,7 +947,8 @@
                     $controls.on('change', saveEdit);
                 }
 
-                if (autosaveMs && !(saveOnInput && 0 === options.debounceMs)) {
+                // If autosave is enabled + either saveOnInput is NOT enabled OR a debounce time is specified
+                if (autosaveMs && (!saveOnInput || parseNum(options.debounceMs, defaultDebounceMs))) {
                     $inputControls.on('input', function() {
                         var field = this;
                         // Further typing must not postpone this form's first unsaved edit.
