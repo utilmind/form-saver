@@ -122,7 +122,7 @@
         },
 
         // Ignore malformed data and JSON primitives. Only objects and arrays are usable.
-        parseJsonContainer = function(value) {
+        parseJson = function(value) {
             try {
                 var parsed = JSON.parse(value);
                 if (null !== parsed && 'object' === typeof parsed) {
@@ -234,7 +234,7 @@
                 return legacyField;
             }
 
-            var marker = parseJsonContainer(raw);
+            var marker = parseJson(raw);
             return marker && marker.savedAt === storedData[fieldStoredDataTimestamp] ? marker.name : null;
         },
 
@@ -447,7 +447,7 @@
                 hashLine = noUseHash
                     ? '' // prevent using #hash
                     : location.hash.slice(1), // remove 1st character #
-                storedData = (theStorage && parseJsonContainer(theStorage.getItem(storageKey))) || {},
+                storedData = (theStorage && parseJson(theStorage.getItem(storageKey))) || {},
 
                 groups = Object.create(null),
                 $controls = getControls($form, storePasswords, groups),
@@ -586,7 +586,7 @@
                             return;
                         }
 
-                        var selected = !radio && groups[name].length > 1 && parseJsonContainer(storedVal),
+                        var selected = !radio && groups[name].length > 1 && parseJson(storedVal),
                             checked = radio
                                         ? el.value === storedVal
                                         : Array.isArray(selected)
@@ -604,7 +604,7 @@
                     }else if (storedVal || '' === storedVal) {
                         if ('select-multiple' === type && typeof storedVal === 'string' && '[' === storedVal[0]) {
                             // Assign values directly: quotes and backslashes are data, not selector syntax.
-                            var selectedValues = parseJsonContainer(storedVal);
+                            var selectedValues = parseJson(storedVal);
                             if (Array.isArray(selectedValues) && (selectedValues.length || $el.find('option:selected').length)) {
                                 $el.val(selectedValues);
                                 isSomethingLoaded = 1;
@@ -706,7 +706,7 @@
         // Read, Decode, Remove specific keys from the associative array, Save updated data.
         removeStoredJsonKeys = function(storageKey, keysToRemove, isSessionStorage) { // keysToRemove can be either single value or array of strings
             var theStorage = isSessionStorage ? ssStorage : llStorage,
-                value = parseJsonContainer(theStorage.getItem(storageKey)),
+                value = parseJson(theStorage.getItem(storageKey)),
                 key;
 
             if (value) {
