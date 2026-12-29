@@ -32,7 +32,7 @@ These names describe the current branch. React DOM includes `useFormSaverDom` an
 | URL sync | `urlHash` | `urlHash` | Off by default. Enable with true or an options object. |
 | Map prefix | `urlHash.keepPrefix` | `urlHash.keepPrefix` | Same behavior, both off by default. |
 | Link validation | `urlHash.keyField` | `urlHash.keyField` | Both accept only an explicit parameter name. |
-| URL format and restore | `urlHash.arraySeparator`, `urlHash.writeEmpty`, `urlHash.resetMissing` | Same | Defaults are comma, false and false. |
+| URL format and restore | `urlHash.writeEmpty`, `urlHash.resetMissing` | Same | Both default to false. |
 | Save timing | `saveEvent`, `debounceMs`, `autosaveMs` | Same names | Same defaults. jQuery also accepts numeric strings for delays. |
 | Password controls | `includePasswords` | `includePasswords` (DOM) | Off by default. Avoid exposing passwords in links. |
 | Initial restore | `restoreOnInit` | `restoreOnInit` | Defaults to true. Disabling it leaves later navigation enabled when URL sync is on. |
@@ -71,7 +71,7 @@ A save captures the form as a whole. For example, changing a checkbox may save t
 | Reload versus new navigation | With storage, a matching pending edit can override a stale hash on reload. URL-only mode can only recover the hash the browser reloads. | Same, including recovery with `keyField`. |
 | Map prefix | `urlHash: { keepPrefix: true }` | `urlHash: { keepPrefix: true }` |
 | Browser history | `replace` by default, optional `historyMode: 'push'` inside `urlHash`. Both preserve `history.state`. | `replaceState` only, preserving `history.state`. |
-| Arrays in a link | Comma-separated by default. Custom separator or repeated parameters with `arraySeparator: false`. | Same compact format. Both use `urlHash.arraySeparator`. |
+| Arrays in a link | Write comma-separated items. Read compact, repeated and mixed parameters. Literal commas use `%2C`. | Same as React and Vanilla Full. |
 | Literal plus and space | Raw `+` means space. Use `%2B` for plus. | Same. Both also accept `%20` for a space. |
 | Stored data | `{ values, meta }` with `meta.savedAt` only. Older versioned drafts remain readable. | `{ values, meta }` with `meta.savedAt` and optional `meta.disabled`. Cleared text defaults persist as `""`. Lists use JSON strings. |
 | Fields missing from a newer form | `mergeUnknownKeys: true` preserves other stored keys on save. Controlled restore uses known fields by default (`restoreUnknownKeys: false`). | A normal save replaces the stored object with the current form's values. |

@@ -151,79 +151,63 @@ for (const adapter of ['Vanilla Full', 'jQuery']) {
     })
 }
 
-for (const [prefix, arraySeparator] of [
-    [null, undefined],
-    ['', undefined],
-    ['role=a', ';'],
-    ['map+view', false]
-]) {
-    test(
-        'React, jQuery and Vanilla exchange hashes with prefix ' +
-            prefix +
-            ' and separator ' +
-            arraySeparator,
-        (t) => {
-            const { window, form, defaults } = setup(t)
-            const keep = prefix !== null
-            const options = { storage: false, urlHash: { keepPrefix: keep, arraySeparator } }
-            const values = {
-                'q + %': "Київ, C++ / 50% & #= !'()*~ 🗺️",
-                enabled: false,
-                visible: true,
-                role: 'b',
-                'tags[]': ['a,b', 'C++', 'two words', 'x;y', '["item"]'],
-                flags: ['a,b', 'c+d'],
-                notes: 'first line\nsecond line'
-            }
-            const body = serializeFormValuesToUrlHash(values, defaults, arraySeparator)
-            const reactHash = keep ? '#' + prefix + '&' + body.slice(1) : body
-
-            window.history.replaceState(null, '', reactHash)
-            const saver = window.FormSaver.init(form, options)
-            assert.deepEqual(collectDomFormValues(form), values)
-            window.history.replaceState(null, '', keep && prefix ? '#' + prefix : '/')
-            saver.saveForm()
-            assert.equal(window.location.hash, reactHash)
-            form.reset()
-            const $form = window.jQuery(form)
-            window.loadForm($form, options)
-            assert.deepEqual(collectDomFormValues(form), values)
-            assert.equal(window.saveForm($form, options), reactHash)
-
-            // Change the DOM independently so the reverse test cannot just echo the original link.
-            form.querySelector('textarea').value = 'Wi-Fi + 5 GHz'
-            form.querySelector('select').options[1].selected = false
-            const edited = collectDomFormValues(form)
-            const jqueryHash = window.saveForm($form, options)
-            form.reset()
-            window.history.replaceState(null, '', jqueryHash)
-            saver.loadForm()
-            assert.deepEqual(collectDomFormValues(form), edited)
-            form.querySelector('textarea').value = 'Vanilla + React'
-            saver.saveForm()
-            const fromVanilla = collectDomFormValues(form)
-            const vanillaHash = window.location.hash
-            saver.destroy()
-            form.reset()
-            window.loadForm($form, options)
-            assert.deepEqual(collectDomFormValues(form), fromVanilla)
-            assert.deepEqual(
-                readFormValuesFromUrlHash(vanillaHash, defaults, false, keep, arraySeparator),
-                fromVanilla
-            )
-            const restored = readFormValuesFromUrlHash(
-                jqueryHash,
-                defaults,
-                false,
-                keep,
-                arraySeparator
-            )
-            assert.deepEqual(restored, edited)
-            form.reset()
-            restoreDomFormValues(form, restored)
-            assert.deepEqual(collectDomFormValues(form), edited)
+for (const prefix of [null, '', 'role=a', 'map+view']) {
+    test('React, jQuery and Vanilla exchange hashes with prefix ' + prefix, (t) => {
+        const { window, form, defaults } = setup(t)
+        const keep = prefix !== null
+        const options = { storage: false, urlHash: { keepPrefix: keep } }
+        const values = {
+            'q + %': "Київ, C++ / 50% & #= !'()*~ 🗺️",
+            enabled: false,
+            visible: true,
+            role: 'b',
+            'tags[]': ['a,b', 'C++', 'two words', 'x;y', '["item"]'],
+            flags: ['a,b', 'c+d'],
+            notes: 'first line\nsecond line'
         }
-    )
+        const body = serializeFormValuesToUrlHash(values, defaults)
+        const reactHash = keep ? '#' + prefix + '&' + body.slice(1) : body
+
+        // Repeated names and comma lists may coexist. Each writer must normalize them.
+        const mixed = reactHash.replace('a%2Cb,C%2B%2B', 'a%2Cb&tags%5B%5D=C%2B%2B')
+        assert.notEqual(mixed, reactHash)
+        window.history.replaceState(null, '', mixed)
+        const saver = window.FormSaver.init(form, options)
+        assert.deepEqual(collectDomFormValues(form), values)
+        window.history.replaceState(null, '', keep && prefix ? '#' + prefix : '/')
+        saver.saveForm()
+        assert.equal(window.location.hash, reactHash)
+        window.history.replaceState(null, '', mixed)
+        form.reset()
+        const $form = window.jQuery(form)
+        window.loadForm($form, options)
+        assert.deepEqual(collectDomFormValues(form), values)
+        assert.equal(window.saveForm($form, options), reactHash)
+
+        // Change the DOM independently so the reverse test cannot just echo the original link.
+        form.querySelector('textarea').value = 'Wi-Fi + 5 GHz'
+        form.querySelector('select').options[1].selected = false
+        const edited = collectDomFormValues(form)
+        const jqueryHash = window.saveForm($form, options)
+        form.reset()
+        window.history.replaceState(null, '', jqueryHash)
+        saver.loadForm()
+        assert.deepEqual(collectDomFormValues(form), edited)
+        form.querySelector('textarea').value = 'Vanilla + React'
+        saver.saveForm()
+        const fromVanilla = collectDomFormValues(form)
+        const vanillaHash = window.location.hash
+        saver.destroy()
+        form.reset()
+        window.loadForm($form, options)
+        assert.deepEqual(collectDomFormValues(form), fromVanilla)
+        assert.deepEqual(readFormValuesFromUrlHash(vanillaHash, defaults, false, keep), fromVanilla)
+        const restored = readFormValuesFromUrlHash(jqueryHash, defaults, false, keep)
+        assert.deepEqual(restored, edited)
+        form.reset()
+        restoreDomFormValues(form, restored)
+        assert.deepEqual(collectDomFormValues(form), edited)
+    })
 }
 
 for (const resetMissing of [false, true]) {
@@ -250,12 +234,7 @@ for (const resetMissing of [false, true]) {
             assert.equal(window.location.hash, expected)
             const values = collectDomFormValues(form)
             assert.equal(
-                serializeFormValuesToUrlHash(
-                    values,
-                    collectDomFormDefaultValues(form),
-                    ',',
-                    writeEmpty
-                ),
+                serializeFormValuesToUrlHash(values, collectDomFormDefaultValues(form), writeEmpty),
                 expected.replace('#map&', '#')
             )
             saver.destroy()

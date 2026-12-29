@@ -2,8 +2,8 @@
  * URL hash adapter for readable form-state synchronization.
  *
  * Values are serialized as URLSearchParams-style pairs after the # character. Primitive
- * values use one name=value pair. Arrays use one comma-delimited parameter by default or
- * repeated parameters when the separator is explicitly disabled. Empty values are omitted by default,
+ * values use one name=value pair. Arrays use a single comma-delimited parameter.
+ * Repeated names are also accepted on read. Empty values are omitted by default,
  * and boolean checkbox state is encoded as compact 1/0.
  *
  * Developer notes:
@@ -12,7 +12,6 @@
  *   TypeScript generic types do not exist in the browser at runtime.
  */
 
-import { DEF_FORM_SAVER_HASH_ARRAY_SEPARATOR } from './defaults.js'
 import { fieldNames, getField, hasField, setField } from './fields.js'
 import { shouldPreferStorageAfterPageUnload } from './pageUnload.js'
 import { readStoredForm } from './storage.js'
@@ -39,8 +38,7 @@ export const resolveUrlHashOptions = (urlHash: boolean | FormSaverUrlHashOptions
         restoreFromUrlHash: urlHashEnabled && options?.restore !== false,
         urlHashHistoryMode: options?.historyMode ?? 'replace',
         keyField: options?.keyField,
-        keepPrefix: options?.keepPrefix === true,
-        urlHashArraySeparator: options?.arraySeparator
+        keepPrefix: options?.keepPrefix === true
     }
 }
 
@@ -184,19 +182,15 @@ const getRawHashParamValues = (hash: string, name: string, keepPrefix = false): 
 }
 
 /** Read one array parameter while preserving separators encoded inside individual values. */
-const getSeparatedArrayParamValues = (
-    hash: string,
-    name: string,
-    keepPrefix: boolean,
-    arraySeparator: string
-): string[] =>
+const getSeparatedArrayParamValues = (hash: string, name: string, keepPrefix: boolean): string[] =>
     getRawHashParamValues(hash, name, keepPrefix).flatMap((rawValue) =>
-        rawValue.split(arraySeparator).map(decodeHashParamComponent)
+        rawValue.split(',').map(decodeHashParamComponent)
     )
 
-export function serializeHashArray(name: string, items: string[], separator: string | false) {
-    const prefix = encodeHashParamComponent(name) + '='
-    return prefix + items.map(encodeHashParamComponent).join(separator || '&' + prefix)
+// Split raw values before decoding. URLSearchParams encodes literal commas as %2C.
+// Custom delimiters are ambiguous: '-' stays unescaped and '+' represents a space.
+export function serializeHashArray(name: string, items: string[]) {
+    return encodeHashParamComponent(name) + '=' + items.map(encodeHashParamComponent).join(',')
 }
 
 export const serializeHashParam = (name: string, value: string): string => {
@@ -296,7 +290,6 @@ export const readFormValuesFromUrlHash = <TValues extends FormSaverValuesConstra
     templateValues: TValues,
     restoreUnknownKeys = false,
     keepPrefix = false,
-    arraySeparator: string | false = DEF_FORM_SAVER_HASH_ARRAY_SEPARATOR,
     keyField?: string,
     fillOmitted = true,
     ignoredNames?: Iterable<string>
@@ -332,10 +325,9 @@ export const readFormValuesFromUrlHash = <TValues extends FormSaverValuesConstra
 
         hasOwnedValue = true
         const templateValue = templateValues[key]
-        const hashValues =
-            arraySeparator && Array.isArray(templateValue)
-                ? getSeparatedArrayParamValues(hash, key, keepPrefix, arraySeparator)
-                : params.getAll(key)
+        const hashValues = Array.isArray(templateValue)
+            ? getSeparatedArrayParamValues(hash, key, keepPrefix)
+            : params.getAll(key)
         const parsedValue = parseValueByTemplate(hashValues, templateValue)
 
         if (parsedValue !== undefined) {
@@ -396,7 +388,6 @@ interface ResolveFormRestoreSourceOptions {
     storage?: BrowserStorageName | false
     restoreUnknownKeys?: boolean
     keepPrefix?: boolean
-    arraySeparator?: string | false
 }
 
 export const resolveFormRestoreSource = <TValues extends FormSaverValuesConstraint<TValues>>(
@@ -411,7 +402,6 @@ export const resolveFormRestoreSource = <TValues extends FormSaverValuesConstrai
         templateValues,
         options.restoreUnknownKeys,
         options.keepPrefix,
-        options.arraySeparator,
         options.keyField,
         options.resetMissing === true,
         options.ignoredNames
@@ -466,7 +456,6 @@ export const resolveFormRestoreSource = <TValues extends FormSaverValuesConstrai
 export const serializeFormValuesToUrlHash = <TValues extends FormSaverValuesConstraint<TValues>>(
     values: Partial<TValues>,
     defaultValues: Partial<TValues> = {},
-    arraySeparator: string | false = DEF_FORM_SAVER_HASH_ARRAY_SEPARATOR,
     includeEmpty = false
 ): string => {
     const serializedParams: string[] = []
@@ -490,7 +479,7 @@ export const serializeFormValuesToUrlHash = <TValues extends FormSaverValuesCons
                 continue
             }
 
-            serializedParams.push(serializeHashArray(key, serializedItems, arraySeparator))
+            serializedParams.push(serializeHashArray(key, serializedItems))
             continue
         }
 
@@ -532,10 +521,10 @@ export const combineHash = (hash: string, prefix?: string): string => {
 export const createFormUrl = <TValues extends FormSaverValuesConstraint<TValues>>(
     baseUrl: string | URL,
     values: TValues,
-    options: Pick<FormSaverUrlHashOptions, 'keepPrefix' | 'arraySeparator'> = {}
+    options: Pick<FormSaverUrlHashOptions, 'keepPrefix'> = {}
 ): string => {
     const url = new URL(baseUrl)
-    const hash = serializeFormValuesToUrlHash<TValues>(values, {}, options.arraySeparator, true)
+    const hash = serializeFormValuesToUrlHash<TValues>(values, {}, true)
     url.hash = combineHash(hash, options.keepPrefix ? getFirstHashPart(url.hash) : undefined)
     return url.href
 }
@@ -588,11 +577,10 @@ export const writeFormValuesToUrlHash = <TValues extends FormSaverValuesConstrai
     historyMode: FormSaverUrlHashHistoryMode = 'replace',
     defaultValues: Partial<TValues> = {},
     keepPrefix = false,
-    arraySeparator: string | false = DEF_FORM_SAVER_HASH_ARRAY_SEPARATOR,
     writeEmpty = false
 ): boolean =>
     updateBrowserHash(
-        serializeFormValuesToUrlHash(values, defaultValues, arraySeparator, writeEmpty),
+        serializeFormValuesToUrlHash(values, defaultValues, writeEmpty),
         historyMode,
         keepPrefix
     )
@@ -629,7 +617,6 @@ export const restoreUrlHashFromStorage = <TValues extends FormSaverValuesConstra
         options.historyMode,
         defaultValues,
         options.keepPrefix,
-        options.arraySeparator,
         options.writeEmpty
     )
         ? stored

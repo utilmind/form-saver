@@ -127,8 +127,7 @@ $('#filters').initFormSaver({
         keepPrefix: true,
         keyField: 'city',
         resetMissing: false,
-        writeEmpty: false,
-        arraySeparator: ','
+        writeEmpty: false
     }
 });
 ```
@@ -185,14 +184,14 @@ When a focused control is saved during `beforeunload`, a session marker identifi
 
 Version 2.0.0 uses the same URL format as FormSaver React. Names and values follow form encoding. A space becomes `+`, a literal plus becomes `%2B`, and `%20` still reads as a space. Both `tags[]` and `tags%5B%5D` identify the field named `tags[]`.
 
-For a multi-select named `tags[]` with values `a,b`, `C++` and `New York`, the default output is `#tags%5B%5D=a%2Cb,C%2B%2B,New+York`. Only literal commas separate items. A comma in a text field remains part of the text.
+For a multi-select named `tags[]` with values `a,b`, `C++` and `New York`, the output is `#tags%5B%5D=a%2Cb,C%2B%2B,New+York`. Only literal commas separate items. A comma in a text field remains part of the text.
 
 - Multi-selects and groups of same-name checkboxes use arrays. A single checkbox uses `1` or `0` when it differs from its default. By default, empty strings, empty lists and empty list items are omitted.
 - Enable `writeEmpty: true` to emit `city=`, `tags=` and `1` or `0` for single checkboxes even at their defaults. Empty items inside lists remain omitted. This option only affects URLs. A single select with no selection stores `""`. An explicit `#color=` selects an empty option if present or clears the selection. Clearing an input or textarea with a nonempty HTML default saves `""` in storage even when `writeEmpty` is off. A native form reset still restores the HTML default. An explicit `city=` clears the field regardless of `resetMissing`. A required key must still be nonempty.
-- `arraySeparator` defaults to `,`. Set it to `false` or `''` for repeated names, or choose a literal separator such as `';'`. Match React's `urlHash.arraySeparator`. Repeated parameters also work with the default separator. For scalar fields the last value wins.
+- Repeated array parameters are accepted. For example, `#tags=a%2Cb&tags=c,d` becomes `#tags=a%2Cb,c,d` on save. For scalar fields the last value wins.
 - When sharing links, match field names, types and defaults. Use `storage: false, urlHash: true` to skip storage entirely. Use `resetMissing: true` to ignore the draft when a recognized link omits fields.
 
-**Migrating from 2.0.0.** URL synchronization is now opt-in. Replace `noUseHash: 0` with `urlHash: true`. Move `keyField` and `arraySeparator` into the options object under `urlHash`. Rename `keep1stHash` to `urlHash.keepPrefix` and replace `restoreMode: 'replace'` with `urlHash.resetMissing: true`. Replace `noUseStorage` values 0, -1 and 1 with `storage` values `'local'`, `'session'` and `false`. Rename `storePasswords` to `includePasswords` and `load` to `restoreOnInit`. Use booleans for flags. Update JavaScript callers before upgrading. Old flags are ignored, so a call with a storage key and only `noUseStorage: 1` would now write to local storage.
+**Migrating from 2.0.0.** URL synchronization is now opt-in. Replace `noUseHash: 0` with `urlHash: true`. Move `keyField` under `urlHash`. Remove `arraySeparator` and regenerate links that used a custom delimiter. Rename `keep1stHash` to `urlHash.keepPrefix` and replace `restoreMode: 'replace'` with `urlHash.resetMissing: true`. Replace `noUseStorage` values 0, -1 and 1 with `storage` values `'local'`, `'session'` and `false`. Rename `storePasswords` to `includePasswords` and `load` to `restoreOnInit`. Use booleans for flags. Update JavaScript callers before upgrading. Old flags are ignored, so a call with a storage key and only `noUseStorage: 1` would now write to local storage.
 
 Pass an options object to `initFormSaver`, `saveForm` and `loadForm`. The string shorthand, positional flags and implicit draft keys have been removed. Use a new key or migrate flat drafts before upgrading. Call `$form.saveForm()` after initialization to reuse its options.
 

@@ -137,29 +137,13 @@ is represented as readable hash parameters:
 
 Field names such as `constructor`, `toString` and `__proto__` work in both controlled and DOM forms. In a JavaScript object literal, use a computed key for `__proto__`, for example `{ ['__proto__']: '' }`. This creates an ordinary field.
 
-Primitive values use one `name=value` pair and arrays use one comma-separated parameter by default. By default, empty strings, `null`, empty arrays, and empty array items are omitted from the hash. Boolean checkbox values use compact `1` / `0`; a checkbox is omitted when its current state matches its default. Controlled forms take that default from `initialValues` or the binder default, while DOM forms use the native `defaultChecked` state (the original `checked` attribute). Browser storage still keeps the complete values.
+Primitive values use one `name=value` pair and arrays use one comma-separated parameter. By default, empty strings, `null`, empty arrays, and empty array items are omitted from the hash. Boolean checkbox values use compact `1` / `0`; a checkbox is omitted when its current state matches its default. Controlled forms take that default from `initialValues` or the binder default, while DOM forms use the native `defaultChecked` state (the original `checked` attribute). Browser storage still keeps the complete values.
 
-The default `arraySeparator` is `,`, including when you simply use `urlHash: true`. You can override it with another literal separator, or explicitly disable compact array serialization with `arraySeparator: false` (an empty string also disables it) to use repeated parameters instead:
+Repeated array parameters are accepted alongside comma-separated lists. For example, `#tags=a%2Cb&tags=C%2B%2B,New+York` restores `['a,b', 'C++', 'New York']` and saves as `#tags=a%2Cb,C%2B%2B,New+York`. Both `+` and `%20` represent spaces. Encode literal plus signs as `%2B` and commas inside items as `%2C`.
 
-```tsx
-const form = useFormSaver<SettingsForm>({
-    storageKey: 'settings-form',
-    initialValues,
-    urlHash: {
-        arraySeparator: false
-    }
-})
-```
+Match field names (including any `[]` suffix), choices, checkbox defaults and the map-prefix option across adapters. Initialize controlled lists as arrays.
 
-```text
-#query=precision+machining&enabled=1&mode=advanced&tags=lathe&tags=mill
-```
-
-Older links with repeated parameters still work with the default settings. For example, `#tags=a%2Cb&tags=C%2B%2B` restores the two items `a,b` and `C++`. Both `+` and `%20` represent spaces. Use `%2B` for a literal plus. Array field names can use either `tags[]` or `tags%5B%5D` for the same key.
-
-FormSaver for jQuery 2.0.0 uses this same format. Match field names (including any `[]` suffix), choices, checkbox defaults and the map-prefix option. For controlled forms, initialize lists as arrays. Set jQuery's top-level `arraySeparator` to match React's `urlHash.arraySeparator` when customizing the separator.
-
-Each array item is URL-encoded before the literal separator is inserted, so the separator can still occur inside an individual value. For example, with the default comma separator, `['lathe', 'mill, large']` becomes `tags=lathe,mill%2C+large` and restores to the original two values.
+**Migration.** Remove `arraySeparator` from URL options and regenerate links that used custom delimiters. Remove imports of `DEF_FORM_SAVER_HASH_ARRAY_SEPARATOR`. For direct calls, change `serializeFormValuesToUrlHash(values, defaults, ',', true)` to `serializeFormValuesToUrlHash(values, defaults, true)`. The third argument now controls whether to include empty values.
 
 In DOM forms a single select with no selection saves an empty string. For example, `#color=` selects the empty option if present or clears the selection. Native reset restores the HTML default.
 
@@ -205,7 +189,6 @@ const form = useFormSaver<SettingsForm>({
 - [`keyField`](#required-link-parameter) is optional. Set it to a parameter name to use the saved draft when the link lacks a nonempty value for that parameter.
 - `historyMode` defaults to `'replace'`, which avoids adding a browser-history entry for every saved change. Use `'push'` only when each synchronized state should become a separate history entry. Both modes preserve the current `history.state` when updating or clearing form parameters.
 - `keepPrefix` defaults to `false`. Set it to `true` when another component owns the first hash segment before the first `&`. FormSaver then reads and writes only the remaining hash parameters while leaving that first segment intact. This works the same way in jQuery and Vanilla Full.
-- `arraySeparator` defaults to `,`, so arrays are serialized as one compact comma-separated parameter. Set another non-empty string to use a different literal separator, or set it to `false` / `''` to use repeated parameters. Individual items are encoded before joining, so an occurrence of the separator inside a value is preserved.
 - `clearUrlHashValues()` removes only the synchronized FormSaver hash values. When `keepPrefix` is enabled, the preserved first segment remains unchanged.
 - `restoreUrlHashFromStorage()` explicitly rebuilds the compact hash from eligible stored fields. Normally this is unnecessary because `urlHash: true` performs the same synchronization automatically when FormSaver initializes. It is useful when a router keeps the form component mounted while hiding and showing its route.
 
@@ -464,7 +447,7 @@ Both APIs use `autosaveMs: 30000` (30 seconds) by default. Set `autosaveMs: 500`
 
 Replace `autosaveIntervalSeconds` with `autosaveMs` and multiply existing values by 1000. For example, `autosaveIntervalSeconds: 5` becomes `autosaveMs: 5000`. Zero still disables autosave. Replace imports of `DEF_FORM_SAVER_AUTOSAVE_INTERVAL_SECONDS` with `DEF_FORM_SAVER_AUTOSAVE_MS`. The new constant already contains milliseconds.
 
-The defaults are exported as `DEF_FORM_SAVER_DEBOUNCE_MS`, `DEF_FORM_SAVER_SAVE_EVENT`, `DEF_FORM_SAVER_AUTOSAVE_MS`, and `DEF_FORM_SAVER_HASH_ARRAY_SEPARATOR`.
+The defaults are exported as `DEF_FORM_SAVER_DEBOUNCE_MS`, `DEF_FORM_SAVER_SAVE_EVENT` and `DEF_FORM_SAVER_AUTOSAVE_MS`.
 
 `useFormSaverDom` scans this selector inside the scoped root:
 
@@ -582,7 +565,7 @@ useFormSaver<TValues>({
 | `saveOnMount`        | `false`          | When `false`, the hook does not write `initialValues` to storage immediately after the first restore cycle. Set to `true` if you want storage to be created on mount even before the user changes anything. |
 | `mergeUnknownKeys`   | `true`           | Preserve stored fields that are not present in the current form state.                                                                                                                                      |
 | `restoreUnknownKeys` | `false`          | Include unknown stored fields in React state. Usually keep this `false`.                                                                                                                                    |
-| `urlHash`            | `false`          | Set to `true` to restore from and mirror a compact controlled state into readable URL hash parameters. By default, empty values and default checkbox states are omitted. The object form supports `resetMissing`, `writeEmpty`, [`keyField`](#required-link-parameter), `restore`, `historyMode`, `keepPrefix`, and `arraySeparator`. |
+| `urlHash`            | `false`          | Set to `true` to restore from and mirror a compact controlled state into readable URL hash parameters. By default, empty values and default checkbox states are omitted. The object form supports `resetMissing`, `writeEmpty`, [`keyField`](#required-link-parameter), `restore`, `historyMode` and `keepPrefix`. |
 | `mapBeforeSave`      | `undefined`      | Transform values before writing them to storage.                                                                                                                                                            |
 | `mapAfterLoad`       | `undefined`      | Transform or reject values after loading them from storage.                                                                                                                                                 |
 | `onRestore`          | `undefined`      | Called when values were restored.                                                                                                                                                                           |

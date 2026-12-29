@@ -76,48 +76,13 @@ describe('URL hash form values', () => {
         ).toBe('#searchQuery=lathe+shop&enabled=1&resultsPerPage=50&tags=alpha,beta')
     })
 
-    it('allows a custom array separator while preserving that separator inside values', () => {
-        const hash = serializeFormValuesToUrlHash<HashSettings>(
-            { tags: ['alpha', 'beta|gamma'] },
-            TEMPLATE,
-            '|'
+    it('normalizes mixed array parameters without splitting encoded commas, spaces or hyphens', () => {
+        const hash = '#tags=red-blue,New+York&tags=a%2Cb&tags=C%2B%2B,x%3By'
+        const tags = readFormValuesFromUrlHash(hash, TEMPLATE)?.tags
+        expect(tags).toEqual(['red-blue', 'New York', 'a,b', 'C++', 'x;y'])
+        expect(serializeFormValuesToUrlHash({ tags })).toBe(
+            '#tags=red-blue,New+York,a%2Cb,C%2B%2B,x%3By'
         )
-
-        const restoredValues = readFormValuesFromUrlHash<HashSettings>(
-            hash,
-            TEMPLATE,
-            false,
-            false,
-            '|'
-        )
-
-        expect(hash).toBe('#tags=alpha|beta%7Cgamma')
-        expect(restoredValues).toEqual({
-            searchQuery: '',
-            enabled: false,
-            resultsPerPage: 20,
-            tags: ['alpha', 'beta|gamma'],
-            notes: ''
-        })
-    })
-
-    it('can disable compact array serialization and use repeated parameters', () => {
-        const hash = serializeFormValuesToUrlHash<HashSettings>(
-            { tags: ['alpha', 'beta'] },
-            TEMPLATE,
-            false
-        )
-
-        const restoredValues = readFormValuesFromUrlHash<HashSettings>(
-            hash,
-            TEMPLATE,
-            false,
-            false,
-            false
-        )
-
-        expect(hash).toBe('#tags=alpha&tags=beta')
-        expect(restoredValues?.tags).toEqual(['alpha', 'beta'])
     })
 
     it('reads legacy repeated parameters, encoded commas and literal plus signs', () => {
@@ -139,13 +104,9 @@ describe('URL hash form values', () => {
     it('round-trips Unicode and reserved characters in text and array items', () => {
         const text = 'Київ / C++ & чай=50% #1, $5 🗺️'
         const tags = [text, 'one,two', 'a"b', '%2C', 'a|b']
-        for (const separator of [',', '|', false] as const) {
-            const values = { searchQuery: text, tags }
-            const hash = serializeFormValuesToUrlHash(values, TEMPLATE, separator)
-            expect(
-                readFormValuesFromUrlHash(hash, TEMPLATE, false, false, separator)
-            ).toMatchObject(values)
-        }
+        const values = { searchQuery: text, tags }
+        const hash = serializeFormValuesToUrlHash(values, TEMPLATE)
+        expect(readFormValuesFromUrlHash(hash, TEMPLATE)).toMatchObject(values)
     })
 
     it('omits empty values and checkbox states that match their defaults', () => {

@@ -1,8 +1,4 @@
-import {
-    DEF_FORM_SAVER_AUTOSAVE_MS,
-    DEF_FORM_SAVER_DEBOUNCE_MS,
-    DEF_FORM_SAVER_HASH_ARRAY_SEPARATOR
-} from '../../core/defaults.js'
+import { DEF_FORM_SAVER_AUTOSAVE_MS, DEF_FORM_SAVER_DEBOUNCE_MS } from '../../core/defaults.js'
 import { createEditTimers } from '../../core/domController.js'
 import {
     DEF_DOM_CONTROL_SELECTOR,
@@ -157,11 +153,7 @@ function timers(form: JQuery) {
 function save(form: JQuery, config: FormSaverOptions, trigger?: Trigger) {
     const { storageKey = '', urlHash } = config
     const hashOptions = typeof urlHash === 'object' ? urlHash : {}
-    const {
-        arraySeparator = DEF_FORM_SAVER_HASH_ARRAY_SEPARATOR,
-        keepPrefix,
-        writeEmpty
-    } = hashOptions
+    const { keepPrefix, writeEmpty } = hashOptions
     const storage = getStorage(config.storage)
     const unloading = trigger === 'beforeunload'
 
@@ -226,7 +218,7 @@ function save(form: JQuery, config: FormSaverOptions, trigger?: Trigger) {
                 if (Array.isArray(value)) {
                     const items = value.filter(Boolean)
                     if (items.length || writeEmpty) {
-                        params.push(serializeHashArray(name, items, arraySeparator))
+                        params.push(serializeHashArray(name, items))
                     }
                 } else {
                     params.push(serializeHashParam(name, String(value)))
@@ -302,11 +294,7 @@ function save(form: JQuery, config: FormSaverOptions, trigger?: Trigger) {
 function load(form: JQuery, config: FormSaverOptions, navigation?: boolean) {
     const { storageKey = '', urlHash } = config
     const hashOptions = typeof urlHash === 'object' ? urlHash : {}
-    const {
-        arraySeparator = DEF_FORM_SAVER_HASH_ARRAY_SEPARATOR,
-        keepPrefix,
-        writeEmpty
-    } = hashOptions
+    const { keepPrefix, writeEmpty } = hashOptions
     const resetMissing = hashOptions.resetMissing
     const storage = getStorage(config.storage)
     const draft = !navigation && read(storage, storageKey)
@@ -329,7 +317,7 @@ function load(form: JQuery, config: FormSaverOptions, navigation?: boolean) {
         }
         if (multiple(groups[name])) {
             const list = (values[name] ||= []) as string[]
-            const items = arraySeparator ? raw.split(arraySeparator) : [raw]
+            const items = raw.split(',')
             items.forEach((item) => list.push(decodeHashParamComponent(item)))
         } else {
             values[name] = decodeHashParamComponent(raw)

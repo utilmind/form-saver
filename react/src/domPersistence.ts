@@ -45,7 +45,6 @@ export function connectDomPersistence(
         writeEmpty,
         keyField,
         keepPrefix,
-        urlHashArraySeparator: arraySeparator,
         urlHashHistoryMode: historyMode
     } = config
     const storageOptions = storage === false ? null : { storage, mergeUnknownKeys }
@@ -72,7 +71,6 @@ export function connectDomPersistence(
             historyMode,
             template,
             keepPrefix,
-            arraySeparator,
             writeEmpty
         )
     }
@@ -138,8 +136,7 @@ export function connectDomPersistence(
                     storage: hashChange ? false : storage,
                     resetMissing,
                     keyField,
-                    keepPrefix,
-                    arraySeparator
+                    keepPrefix
                 }
             )
             if (!source.values) {

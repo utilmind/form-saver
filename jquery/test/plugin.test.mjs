@@ -1245,7 +1245,7 @@ for (const file of [pkg.main, pkg.unpkg]) {
             assert.equal(select.selectedOptions.length, 0)
         })
 
-        test('keeps multi-select JSON in storage and rebuilds a compact or repeated URL', (t) => {
+        test('keeps multi-select JSON in storage and rebuilds a compact URL', (t) => {
             const window = loadPlugin(t, source)
             const form = window.jQuery('#filters')
             form.append(
@@ -1261,15 +1261,10 @@ for (const file of [pkg.main, pkg.unpkg]) {
                 JSON.parse(window.localStorage.getItem('draft')).values.tags,
                 JSON.stringify(tags)
             )
-            for (const [arraySeparator, expected] of [
-                [false, '#tags=a%2Cb&tags=C%2B%2B&tags=two+words'],
-                [';', '#tags=a%2Cb;C%2B%2B;two+words']
-            ]) {
-                window.history.replaceState(null, '', '/')
-                form.find('select').val([])
-                window.loadForm(form, { ...options, urlHash: { arraySeparator } })
-                assert.equal(window.location.hash, expected)
-            }
+            window.history.replaceState(null, '', '/')
+            form.find('select').val([])
+            window.loadForm(form, options)
+            assert.equal(window.location.hash, '#tags=a%2Cb,C%2B%2B,two+words')
         })
 
         test('keeps array-looking data literal and skips empty array items', (t) => {

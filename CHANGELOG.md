@@ -4,6 +4,8 @@ Vanilla, React and jQuery have independent version numbers. Each package lists i
 
 ## Unreleased
 
+- **Breaking URL API change.** Removed `arraySeparator` and the React export `DEF_FORM_SAVER_HASH_ARRAY_SEPARATOR`. Vanilla Full, React and jQuery write comma-separated lists and accept repeated names on read. Regenerate links with custom delimiters. Remove the separator argument from `serializeFormValuesToUrlHash(values, defaults, includeEmpty)` calls.
+
 - Fixed cleared single selects in Vanilla, React DOM and jQuery. Drafts retain `""` after `#color=` or `selectedIndex = -1`. Native reset still restores the default option.
 
 - **Breaking jQuery storage change.** Drafts now use `{ values, meta: { savedAt } }` with optional `meta.disabled`. [Migrate old drafts](./jquery/README.md#url-encoding-and-older-links) or change the storage key. `onLoadStorage` receives field values only.
@@ -14,7 +16,7 @@ Vanilla, React and jQuery have independent version numbers. Each package lists i
 - **Breaking jQuery API change.** Use a single options object for initialization and global save/load calls. Removed positional flags, string shorthand, legacy storage aliases, implicit draft keys and the unscoped reload marker. Supply a nonempty `storageKey` unless `storage: false`. Update URL-only and session callers before upgrading to avoid unintended local writes. Cleanup helpers now select storage by name. All jQuery versions restore in DOM order. Replace `keyField: true` with an explicit name in `urlHash.keyField`. See [migration examples](./jquery/README.md#url-encoding-and-older-links).
 
 - **Breaking changes.** Use `storage: 'local'` (default), `'session'` or `false` in React, Vanilla Full and jQuery. Lite requires storage. Rename React and Vanilla `keepFirstHashPart` and jQuery `keep1stHash` to `urlHash.keepPrefix`. React replaces `restoreOnMount` with `restoreOnInit`, now available in controlled mode too. Disabling it skips initial URL synchronization.
-- **jQuery migration.** URL sync is off by default. Enable `urlHash: true` or move hash options such as `keyField` and `arraySeparator` under `urlHash`. Replace `noUseStorage`, `storePasswords` and `load` with `storage`, `includePasswords` and `restoreOnInit`. See the [migration guide](./jquery/README.md). Removed the startup `reset` option. Disabled states now use the same JSON draft as field values. Legacy side keys are neither read nor deleted.
+- **jQuery migration.** URL sync is off by default. Enable `urlHash: true` or move hash options such as `keyField` under `urlHash`. Replace `noUseStorage`, `storePasswords` and `load` with `storage`, `includePasswords` and `restoreOnInit`. See the [migration guide](./jquery/README.md). Removed the startup `reset` option. Disabled states now use the same JSON draft as field values. Legacy side keys are neither read nor deleted.
 
 - **Breaking change.** Removed `restoreMode` without an alias. Use `urlHash.resetMissing` in all URL-enabled packages. Omit it for the former `'merge'` behavior or set it to `true` for `'replace'`.
 - Added independent `writeEmpty` in the same locations. Both flags default to `false`. Enable writing to include cleared fields, empty lists and unchanged checkbox states. Empty parameters clear matching fields even when missing parameters are preserved. React and Vanilla Full now encode explicit null values as empty parameters in `createFormUrl`. Nullable templates still accept the previous `null` spelling.

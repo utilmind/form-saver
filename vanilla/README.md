@@ -86,9 +86,10 @@ The browser equivalent is `FormSaver.createFormUrl(baseUrl, values, options)`. I
 | `keyField` | Unset | Require a nonempty parameter before accepting a link. An invalid link falls back to the draft on startup and leaves live edits alone on navigation |
 | `resetMissing` | `false` | Reset omitted text and lists and restore checkbox defaults when a recognized link passes validation. Otherwise, preserve omitted fields. |
 | `writeEmpty` | `false` | Write empty text, cleared single selects, unselected radio groups and empty lists as `name=`. Include single checkboxes as `1` or `0` even at their default. |
-| `arraySeparator` | `','` | Encode each item separately. Use `false` for repeated names. Match this setting across apps |
 | `historyMode` | `'replace'` | Use `'push'` for a new history entry on each changed hash. Both modes preserve `history.state`. |
 | `restore` | `true` | Set to `false` to keep writing the URL while ignoring incoming links |
+
+Full writes comma-separated arrays and reads repeated names too. For example, `#tags=a%2Cb&tags=c,d` restores `["a,b", "c", "d"]` and saves as `#tags=a%2Cb,c,d`. Encode commas inside an item as `%2C`.
 
 To use the URL alone, omit the storage key and disable storage explicitly.
 

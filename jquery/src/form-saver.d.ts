@@ -9,7 +9,6 @@ interface FormSaverHashOptions {
     keyField?: string
     resetMissing?: boolean
     writeEmpty?: boolean
-    arraySeparator?: string | false
 }
 
 type FormSaverOptions = (

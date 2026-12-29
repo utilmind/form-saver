@@ -12,7 +12,6 @@ test('the React entry preserves the public runtime exports after core extraction
     assert.deepEqual(Object.keys(formSaver), [
         'DEF_FORM_SAVER_AUTOSAVE_MS',
         'DEF_FORM_SAVER_DEBOUNCE_MS',
-        'DEF_FORM_SAVER_HASH_ARRAY_SEPARATOR',
         'DEF_FORM_SAVER_SAVE_EVENT',
         'FormSaverScope',
         'clearStorageKeys',
@@ -51,7 +50,6 @@ test('the built public ESM entry loads its complete module graph', () => {
         'https://example.org/?tab=admin#map&city=Paris&country=France'
     )
     assert.equal(formSaver.DEF_FORM_SAVER_AUTOSAVE_MS, 30_000)
-    assert.equal(formSaver.DEF_FORM_SAVER_HASH_ARRAY_SEPARATOR, ',')
 
     // A server-side import must not require window or browser storage.
     assert.equal(formSaver.getStorage(), null)

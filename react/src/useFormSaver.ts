@@ -179,8 +179,7 @@ export const useFormSaver = <TValues extends FormSaverValuesConstraint<TValues>>
         writeEmpty,
         urlHashHistoryMode,
         keyField,
-        keepPrefix,
-        urlHashArraySeparator
+        keepPrefix
     } = resolveUrlHashOptions(urlHash)
     const enabled = requestedEnabled && (storage !== false || urlHashEnabled)
 
@@ -279,8 +278,7 @@ export const useFormSaver = <TValues extends FormSaverValuesConstraint<TValues>>
                         writeEmpty,
                         restoreUnknownKeys,
                         keyField,
-                        keepPrefix,
-                        arraySeparator: urlHashArraySeparator
+                        keepPrefix
                     }
                 )
                 const sourceValues =
@@ -347,7 +345,6 @@ export const useFormSaver = <TValues extends FormSaverValuesConstraint<TValues>>
         saveOnMount,
         keyField,
         keepPrefix,
-        urlHashArraySeparator,
         storage,
         storageKey,
         valuesRef
@@ -405,7 +402,6 @@ export const useFormSaver = <TValues extends FormSaverValuesConstraint<TValues>>
                         urlHashHistoryMode,
                         template,
                         keepPrefix,
-                        urlHashArraySeparator,
                         writeEmpty
                     )
                 }
@@ -440,7 +436,6 @@ export const useFormSaver = <TValues extends FormSaverValuesConstraint<TValues>>
             urlHashEnabled,
             urlHashHistoryMode,
             keepPrefix,
-            urlHashArraySeparator,
             writeEmpty
         ]
     )
@@ -594,8 +589,7 @@ export const useFormSaver = <TValues extends FormSaverValuesConstraint<TValues>>
             defaultValues: enabled && urlHashEnabled ? undefined : hashDefaults(),
             historyMode: urlHashHistoryMode,
             writeEmpty,
-            keepPrefix,
-            arraySeparator: urlHashArraySeparator
+            keepPrefix
         })
     }, [
         enabled,
@@ -603,7 +597,6 @@ export const useFormSaver = <TValues extends FormSaverValuesConstraint<TValues>>
         keepPrefix,
         storage,
         storageKey,
-        urlHashArraySeparator,
         urlHashEnabled,
         urlHashHistoryMode,
         writeEmpty

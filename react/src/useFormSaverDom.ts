@@ -60,8 +60,7 @@ export const useFormSaverDom = <TRoot extends HTMLElement = HTMLElement>(
         writeEmpty,
         urlHashHistoryMode,
         keyField,
-        keepPrefix,
-        urlHashArraySeparator
+        keepPrefix
     } = resolveUrlHashOptions(urlHash)
     const enabled = requestedEnabled && (storage !== false || urlHashEnabled)
 
@@ -116,7 +115,6 @@ export const useFormSaverDom = <TRoot extends HTMLElement = HTMLElement>(
             writeEmpty,
             keyField,
             keepPrefix,
-            urlHashArraySeparator,
             urlHashHistoryMode
         }),
         [
@@ -130,7 +128,6 @@ export const useFormSaverDom = <TRoot extends HTMLElement = HTMLElement>(
             writeEmpty,
             keyField,
             keepPrefix,
-            urlHashArraySeparator,
             urlHashHistoryMode
         ]
     )
@@ -208,8 +205,7 @@ export const useFormSaverDom = <TRoot extends HTMLElement = HTMLElement>(
             defaultValues: enabled && urlHashEnabled ? undefined : hashDefaults(),
             historyMode: urlHashHistoryMode,
             writeEmpty,
-            keepPrefix,
-            arraySeparator: urlHashArraySeparator
+            keepPrefix
         })
     }, [
         enabled,
@@ -217,7 +213,6 @@ export const useFormSaverDom = <TRoot extends HTMLElement = HTMLElement>(
         keepPrefix,
         storage,
         storageKey,
-        urlHashArraySeparator,
         urlHashEnabled,
         urlHashHistoryMode,
         writeEmpty

@@ -495,18 +495,14 @@ describe('useFormSaver', () => {
         })
     })
 
-    it('can disable the default array separator for controlled array values', async () => {
-        const { container } = render(<ControlledDemo urlHash={{ arraySeparator: false }} />)
-        const tags = getSelect(container, 'tags')
-        tags.options[0].selected = true
-        tags.options[1].selected = true
+    it('reads repeated tags and writes a compact list on change', async () => {
+        window.history.replaceState(null, '', '/#tags=a&tags=b')
+        const { container } = render(<ControlledDemo urlHash />)
+        const tags = container.querySelector('select[name="tags"]') as HTMLSelectElement
+        expect(Array.from(tags.selectedOptions, (option) => option.value)).toEqual(['a', 'b'])
         fireEvent.change(tags)
-
         await waitFor(() => {
-            expect(new URLSearchParams(window.location.hash.slice(1)).getAll('tags')).toEqual([
-                'a',
-                'b'
-            ])
+            expect(window.location.hash).toMatch(/(?:#|&)tags=a,b(?:&|$)/)
         })
     })
 

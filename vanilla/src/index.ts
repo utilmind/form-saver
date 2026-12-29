@@ -52,7 +52,6 @@ export const initFormSaver: (target: HTMLElement | string, options: FormSaverOpt
             writeEmpty,
             keyField,
             keepPrefix,
-            urlHashArraySeparator: arraySeparator,
             urlHashHistoryMode: historyMode
         } = resolveUrlHashOptions(urlHash)
         if (
@@ -69,14 +68,7 @@ export const initFormSaver: (target: HTMLElement | string, options: FormSaverOpt
         // Never expose unrelated keys from a shared draft in the address bar.
         const writeHash = (values: FormSaverValues, template = defaults()) => {
             try {
-                writeFormValuesToUrlHash(
-                    values,
-                    historyMode,
-                    template,
-                    keepPrefix,
-                    arraySeparator,
-                    writeEmpty
-                )
+                writeFormValuesToUrlHash(values, historyMode, template, keepPrefix, writeEmpty)
             } catch (error) {
                 options.onError?.(error as Error)
             }
@@ -165,8 +157,7 @@ export const initFormSaver: (target: HTMLElement | string, options: FormSaverOpt
                         storage: hashChange ? false : storage,
                         keyField,
                         resetMissing,
-                        keepPrefix,
-                        arraySeparator
+                        keepPrefix
                     }
                 )
                 if (!source.values) {

@@ -10,7 +10,6 @@
 export {
     DEF_FORM_SAVER_AUTOSAVE_MS,
     DEF_FORM_SAVER_DEBOUNCE_MS,
-    DEF_FORM_SAVER_HASH_ARRAY_SEPARATOR,
     DEF_FORM_SAVER_SAVE_EVENT
 } from '../../core/defaults.js'
 export type { DomControlOptions } from '../../core/domControls.js'
