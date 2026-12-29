@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useMemo, useRef } from 'react'
 
 import { removeStoredForm } from '../../core/storage.js'
 import type {
@@ -8,6 +8,7 @@ import type {
 } from '../../core/types.js'
 import {
     clearFormValuesFromUrlHash,
+    getFormOwnedHashBody,
     resolveUrlHashOptions,
     restoreUrlHashFromStorage as restoreStoredUrlHash,
     subscribeToUrlHashDefaultValues
@@ -19,6 +20,14 @@ type Options = FormSaverDestination & {
     mergeUnknownKeys?: boolean
     urlHash?: boolean | FormSaverUrlHashOptions
 }
+
+type RecordHash = { storageKey: string; hash: string }
+
+// History API writes do not fire hashchange. Notify the other mounted scopes
+// sharing this draft so they also recognize its URL after a record switch.
+const hashObservers = new Set<
+    (record: RecordHash, storage: FormSaverDestination['storage']) => void
+>()
 
 // Inline hash options must not remount the DOM controller or restart a pending save.
 export function useDestination(options: Options) {
@@ -38,8 +47,50 @@ export function useDestination(options: Options) {
         keepPrefix,
         urlHashHistoryMode
     } = resolveUrlHashOptions(urlHash)
+
+    // An unchanged form fragment belongs to the last record that read or wrote it.
+    // A new partial link still patches the incoming record, even on a key switch.
+    const lastHash = useRef<RecordHash | null>(null)
+    const link = useMemo(
+        () => ({
+            remember() {
+                const record = { storageKey, hash: window.location.hash }
+                lastHash.current = record
+                if (storage !== false) {
+                    for (const observe of hashObservers) {
+                        observe(record, storage)
+                    }
+                }
+            },
+            observe: (record: RecordHash, area: FormSaverDestination['storage']) => {
+                if (area === storage && record.storageKey === storageKey) {
+                    lastHash.current = record
+                }
+            },
+            read() {
+                if (!restoreFromUrlHash) {
+                    return ''
+                }
+                const previous = lastHash.current
+                const hash = window.location.hash
+                if (
+                    previous &&
+                    previous.storageKey !== storageKey &&
+                    getFormOwnedHashBody(previous.hash, keepPrefix) ===
+                        getFormOwnedHashBody(hash, keepPrefix)
+                ) {
+                    return ''
+                }
+                lastHash.current = { storageKey, hash }
+                return hash
+            }
+        }),
+        [storageKey, storage, keepPrefix, restoreFromUrlHash]
+    )
+
     return useMemo(
         () => ({
+            link,
             enabled: enabled && (storage !== false || urlHashEnabled),
             storageKey,
             storage,
@@ -53,6 +104,7 @@ export function useDestination(options: Options) {
             urlHashHistoryMode
         }),
         [
+            link,
             enabled,
             storageKey,
             storage,
@@ -77,6 +129,7 @@ export function useDraftActions<T extends FormSaverValuesConstraint<T>>(
     setLastSavedAt: (time: undefined) => void
 ) {
     const {
+        link,
         storageKey,
         storage,
         enabled,
@@ -87,9 +140,14 @@ export function useDraftActions<T extends FormSaverValuesConstraint<T>>(
     } = destination
     useBrowserLayoutEffect(() => {
         if (enabled && urlHashEnabled && storage !== false && storageKey) {
-            return subscribeToUrlHashDefaultValues(storageKey, storage, hashDefaults)
+            const unsubscribe = subscribeToUrlHashDefaultValues(storageKey, storage, hashDefaults)
+            hashObservers.add(link.observe)
+            return () => {
+                hashObservers.delete(link.observe)
+                unsubscribe()
+            }
         }
-    }, [enabled, urlHashEnabled, hashDefaults, storage, storageKey])
+    }, [enabled, urlHashEnabled, hashDefaults, storage, storageKey, link])
 
     return useMemo(
         () => ({
@@ -115,17 +173,22 @@ export function useDraftActions<T extends FormSaverValuesConstraint<T>>(
                 if (storage === false) {
                     return null
                 }
-                return restoreStoredUrlHash<T>(storageKey, {
+                const restored = restoreStoredUrlHash<T>(storageKey, {
                     storage,
                     defaultValues: enabled && urlHashEnabled ? undefined : hashDefaults(),
                     historyMode: urlHashHistoryMode,
                     writeEmpty,
                     keepPrefix
                 })
+                if (restored) {
+                    link.remember()
+                }
+                return restored
             }
         }),
         [
             cancel,
+            link,
             setLastSavedAt,
             enabled,
             hashDefaults,

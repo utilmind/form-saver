@@ -4,6 +4,8 @@ Vanilla, React and jQuery have independent version numbers. Each package lists i
 
 ## Unreleased
 
+- React now isolates records when `storageKey` changes in either hook. Pending edits and unchanged URL parameters from the previous record no longer populate the new draft.
+
 - React now uses the shared edit timers in both hooks. Disabling a controlled form cancels pending timers. Single-field edits compare only the edited value.
 
 - React hooks now share draft and URL handling. Fixed a second call to `mapBeforeSave` in DOM forms when restoring a link and the storage write fails.

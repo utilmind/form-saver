@@ -728,6 +728,12 @@ interface SettingsFormValues {
 
 Each field value must still be storage-friendly: `string`, `number`, `boolean`, `null`, or an array of those primitive values.
 
+## Switching records
+
+When a mounted React form changes `storageKey`, both hooks cancel pending edits for the previous key. Call `saveForm()` before switching if you want to keep those edits. Controlled forms start from the new `initialValues`. DOM forms reset only managed controls to their HTML defaults, without firing a form reset event. A missing or partial draft cannot carry over the previous record's fields. With `restoreOnInit: false`, the reset still happens but the draft is not loaded.
+
+With URL sync enabled, the previous record's unchanged form parameters are ignored on a key switch, even if only the map prefix changes. A different incoming link still patches the new record. Within the same record, partial links continue to patch live edits.
+
 ## Storage format
 
 The React version stores a JSON envelope:

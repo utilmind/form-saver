@@ -73,7 +73,7 @@ export function connectDomPersistence(
             const initial = defaults()
             const { source, draft } = restoreDraft<FormSaverValues>(
                 storageKey,
-                restoreFromUrlHash,
+                destination.link.read(),
                 initial,
                 {
                     resetMissing,

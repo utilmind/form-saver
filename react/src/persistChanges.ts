@@ -14,7 +14,7 @@ import type { Destination } from './useDestination.js'
 // A hash change patches the live form. Only initial or manual loads consult storage.
 export function restoreDraft<T extends FormSaverValuesConstraint<T>>(
     storageKey: string,
-    restoreFromUrlHash: boolean,
+    hash: string,
     initial: T,
     options: Pick<Destination, 'storage' | 'resetMissing' | 'keyField' | 'keepPrefix'> & {
         hasNullRadio: (name: string) => boolean
@@ -25,12 +25,7 @@ export function restoreDraft<T extends FormSaverValuesConstraint<T>>(
         mapAfterLoad?: UseFormSaverOptions<T>['mapAfterLoad']
     }
 ) {
-    const source = resolveFormRestoreSource<T>(
-        storageKey,
-        restoreFromUrlHash && typeof window !== 'undefined' ? window.location.hash : '',
-        initial,
-        options
-    )
+    const source = resolveFormRestoreSource<T>(storageKey, hash, initial, options)
     // Only a missing source permits DOM defaults to populate the URL. A veto must leave it alone.
     if (!source.values) {
         return { source: null, draft: null }
@@ -93,6 +88,7 @@ export function persistChanges<T extends FormSaverValuesConstraint<T>>(
             config.keepPrefix,
             config.writeEmpty
         )
+        config.link.remember()
     }
     return { current, saved: written ?? getUrlSaveResult<T>(previousHash, values) }
 }

@@ -19,10 +19,12 @@ import {
     collectDomFormDefaultValues,
     collectDomFormValues,
     type DomControlOptions,
+    resetDomControls,
     resetDomFormValues
 } from '../../core/domControls.js'
 import type { FormSaverValues } from '../../core/types.js'
 import { connectDomPersistence } from './domPersistence.js'
+import { useBrowserLayoutEffect } from './reactEffects.js'
 import type { UseFormSaverDomOptions, UseFormSaverDomResult } from './types.js'
 import { useDestination, useDraftActions } from './useDestination.js'
 
@@ -42,7 +44,8 @@ export const useFormSaverDom = <TRoot extends HTMLElement = HTMLElement>(
     } = options
 
     const destination = useDestination(options)
-    const { enabled } = destination
+    const { enabled, storageKey } = destination
+    const previousKey = useRef(storageKey)
 
     const [root, setRoot] = useState<TRoot | null>(null)
     const rootRef = useRef<TRoot | null>(null)
@@ -61,6 +64,18 @@ export const useFormSaverDom = <TRoot extends HTMLElement = HTMLElement>(
         }),
         [controlSelector, ignoreSelector, includePasswords]
     )
+
+    // Reset only managed controls, without dispatching a form-wide reset event.
+    useBrowserLayoutEffect(() => {
+        if (previousKey.current !== storageKey) {
+            previousKey.current = storageKey
+            if (rootRef.current) {
+                resetDomControls(rootRef.current, controlOptions)
+            }
+            setRestoredAt(undefined)
+            setLastSavedAt(undefined)
+        }
+    }, [storageKey, controlOptions])
 
     const methods = useMemo(
         () => ({

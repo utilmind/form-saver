@@ -27,7 +27,7 @@ These names describe the current branch. React DOM includes `useFormSaverDom` an
 
 | Purpose | jQuery | React | Difference |
 | --- | --- | --- | --- |
-| Draft key | `storageKey` | `storageKey` | Required in both adapters unless storage is disabled. |
+| Draft key | `storageKey` | `storageKey` | Required in both adapters unless storage is disabled. Both React hooks [reset managed values when switching keys](./react/README.md#switching-records) before applying the new draft or link. |
 | Destination | `storage` | `storage` | `'local'` by default, `'session'` for one tab, `false` for no storage. |
 | URL sync | `urlHash` | `urlHash` | Off by default. Enable with true or an options object. |
 | Map prefix | `urlHash.keepPrefix` | `urlHash.keepPrefix` | Same behavior, both off by default. |

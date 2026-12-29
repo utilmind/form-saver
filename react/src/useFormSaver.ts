@@ -152,6 +152,7 @@ export const useFormSaver = <TValues extends FormSaverValuesConstraint<TValues>>
 
     const destination = useDestination(options)
     const {
+        link,
         enabled,
         storage,
         storageKey,
@@ -165,7 +166,8 @@ export const useFormSaver = <TValues extends FormSaverValuesConstraint<TValues>>
 
     const initialValuesRef = useRef<TValues>(initialValues ?? ({} as TValues))
     const boundControls = useRef(new Set<HTMLElement>())
-    const registeredDefaultsRef = useRef<Partial<TValues>>({})
+    const [record, setRecord] = useState(() => ({ storageKey, defaults: {} as Partial<TValues> }))
+    const registeredDefaults = record.defaults
     const [timers] = useState(createEditTimers)
 
     // A restore can schedule a write without user edits. Keep it flushable until the debounce expires.
@@ -174,6 +176,16 @@ export const useFormSaver = <TValues extends FormSaverValuesConstraint<TValues>>
     const [hasRestored, setHasRestored] = useState(false)
     const [restoredAt, setRestoredAt] = useState<number | undefined>()
     const [lastSavedAt, setLastSavedAt] = useState<number | undefined>()
+
+    // Reset before rendering children so a new record never sees the previous values.
+    if (record.storageKey !== storageKey) {
+        setRecord({ storageKey, defaults: {} })
+        setValuesState(initialValues ?? ({} as TValues))
+        setHasRestored(false)
+        setRestoredAt(undefined)
+        setLastSavedAt(undefined)
+    }
+
     const valuesRef = useLatestRef(values)
     const callbacks = useLatestRef(options)
 
@@ -184,10 +196,10 @@ export const useFormSaver = <TValues extends FormSaverValuesConstraint<TValues>>
     const hashDefaults = useCallback(
         () =>
             withoutIgnoredFields<TValues>(
-                buildResetValues<TValues>(initialValuesRef.current, registeredDefaultsRef.current),
+                buildResetValues<TValues>(initialValuesRef.current, registeredDefaults),
                 boundControls.current
             ),
-        []
+        [registeredDefaults]
     )
 
     const cancel = useCallback(() => {
@@ -215,11 +227,8 @@ export const useFormSaver = <TValues extends FormSaverValuesConstraint<TValues>>
             try {
                 const { source, draft } = restoreDraft<TValues>(
                     storageKey,
-                    restoreFromUrlHash,
-                    buildResetValues<TValues>(
-                        initialValuesRef.current,
-                        registeredDefaultsRef.current
-                    ),
+                    link.read(),
+                    buildResetValues<TValues>(initialValuesRef.current, registeredDefaults),
                     {
                         storage: hashChange ? false : storage,
                         resetMissing,
@@ -242,7 +251,7 @@ export const useFormSaver = <TValues extends FormSaverValuesConstraint<TValues>>
                 const knownValues = pickKnownValues<TValues>(
                     loadedValues,
                     initialValuesRef.current,
-                    registeredDefaultsRef.current,
+                    registeredDefaults,
                     restoreUnknownKeys
                 )
 
@@ -274,6 +283,8 @@ export const useFormSaver = <TValues extends FormSaverValuesConstraint<TValues>>
             return subscribeToHashChanges(() => restore(true))
         }
     }, [
+        link,
+        registeredDefaults,
         resetMissing,
         writeEmpty,
         enabled,
@@ -307,17 +318,17 @@ export const useFormSaver = <TValues extends FormSaverValuesConstraint<TValues>>
                     reason,
                     (hashValues) => {
                         // Bind-only controls can display a default before their first edit.
-                        const link =
+                        const linkValues =
                             writeEmpty && !callbacks.current.mapBeforeSave
                                 ? {
-                                      ...registeredDefaultsRef.current,
+                                      ...registeredDefaults,
                                       ...hashValues,
                                       ...valuesToSave
                                   }
                                 : hashValues
                         return storage === false
-                            ? withoutIgnoredFields<TValues>(link, boundControls.current)
-                            : link
+                            ? withoutIgnoredFields<TValues>(linkValues, boundControls.current)
+                            : linkValues
                     }
                 )
 
@@ -337,7 +348,17 @@ export const useFormSaver = <TValues extends FormSaverValuesConstraint<TValues>>
                 return null
             }
         },
-        [enabled, hashDefaults, timers, callbacks, destination, storage, storageKey, writeEmpty]
+        [
+            registeredDefaults,
+            enabled,
+            hashDefaults,
+            timers,
+            callbacks,
+            destination,
+            storage,
+            storageKey,
+            writeEmpty
+        ]
     )
 
     // Keep deadlines fixed while callbacks and URL options can change between edits.
@@ -412,16 +433,12 @@ export const useFormSaver = <TValues extends FormSaverValuesConstraint<TValues>>
 
             resetValues(next) {
                 replaceValues(
-                    next ??
-                        buildResetValues<TValues>(
-                            initialValuesRef.current,
-                            registeredDefaultsRef.current
-                        )
+                    next ?? buildResetValues<TValues>(initialValuesRef.current, registeredDefaults)
                 )
             }
         }
         return { setValueWithSavePolicy, setters }
-    }, [valuesRef])
+    }, [registeredDefaults, valuesRef])
 
     const flush = useCallback(
         (reason: 'save' | 'unload') => {
@@ -450,10 +467,18 @@ export const useFormSaver = <TValues extends FormSaverValuesConstraint<TValues>>
                 return pending.current.dirty || pending.current.debouncing ? flush('unload') : null
             },
             ownsField: (fieldName) =>
-                hasField(valuesRef.current, fieldName) ||
-                hasField(registeredDefaultsRef.current, fieldName)
+                hasField(valuesRef.current, fieldName) || hasField(registeredDefaults, fieldName)
         })
-    }, [enabled, flush, hasRestored, restoreFromUrlHash, storage, storageKey, valuesRef])
+    }, [
+        registeredDefaults,
+        enabled,
+        flush,
+        hasRestored,
+        restoreFromUrlHash,
+        storage,
+        storageKey,
+        valuesRef
+    ])
 
     const getters = useMemo<
         Pick<UseFormSaverResult<TValues>, 'getValue' | 'getString' | 'getBoolean' | 'getArray'>
@@ -482,8 +507,8 @@ export const useFormSaver = <TValues extends FormSaverValuesConstraint<TValues>>
     // Track the actual elements, since separate forms can share field names.
     const bindControl = useCallback(
         <K extends FormSaverFieldName<TValues>>(name: K, defaultValue: TValues[K]) => {
-            if (!hasField(registeredDefaultsRef.current, name)) {
-                setField(registeredDefaultsRef.current, name, defaultValue)
+            if (!hasField(registeredDefaults, name)) {
+                setField(registeredDefaults, name, defaultValue)
             }
 
             let current: HTMLElement | null = null
@@ -497,7 +522,7 @@ export const useFormSaver = <TValues extends FormSaverValuesConstraint<TValues>>
                 }
             }
         },
-        []
+        [registeredDefaults]
     )
 
     const bind = useMemo<UseFormSaverBinders<TValues>>(() => {
