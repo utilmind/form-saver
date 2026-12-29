@@ -1,34 +1,36 @@
-(function ($) {
+(function () {
     'use strict';
 
-    var key = 'form-saver-demo-note',
-        form = $('#draft'),
-        note = $('#note'),
-        status = $('#saved'),
-        timer;
+    var form = document.getElementById('draft'),
+        note = document.getElementById('note'),
+        status = document.getElementById('saved'),
+        saver = FormSaver.init(form, {
+            storageKey: 'form-saver-demo-note',
+            saveEvent: 'input',
+            onRestore: function () {
+                if (note.value) {
+                    status.textContent = 'Restored';
+                }
+            },
+            onSave: function () {
+                status.textContent = 'Saved locally';
+            },
+            onError: function () {
+                status.textContent = 'Unsaved';
+            }
+        });
 
-    form.initFormSaver({storageKey: key});
-    if (note.val()) {
-        status.text('Restored');
-    }
-
-    function save() {
-        status.text('Saving…');
-        form.saveForm();
-        clearTimeout(timer);
-        timer = setTimeout(function () {
-            var saved = JSON.parse(localStorage.getItem(key) || '{}');
-            status.text((saved.values && saved.values.note || '') === note.val() ? 'Saved locally' : 'Unsaved');
-        }, 180);
-    }
-
-    note.on('input', save);
-    $('#erase').on('click', function () {
-        note.val('').focus();
-        save();
-    });
-    form.on('submit', function (event) {
+    note.oninput = function () {
+        status.textContent = 'Saving…';
+    };
+    document.getElementById('erase').onclick = function () {
+        saver.resetValues();
+        note.focus();
+    };
+    form.onsubmit = function (event) {
         event.preventDefault();
-        window.location.reload();
-    });
-})(jQuery);
+        if (saver.saveForm()) {
+            window.location.reload();
+        }
+    };
+})();

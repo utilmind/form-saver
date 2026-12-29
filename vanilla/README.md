@@ -4,6 +4,8 @@
 [![Vanilla Full gzip 5.06 KiB](https://img.shields.io/badge/Full%20gzip-5.06%20KiB-00765f)](https://github.com/utilmind/form-saver#bundle-size)
 [![Vanilla Lite gzip 2.66 KiB](https://img.shields.io/badge/Lite%20gzip-2.66%20KiB-00765f)](https://github.com/utilmind/form-saver#bundle-size)
 
+[Try Full](https://form-saver.utilmind.com/vanilla/) · [Try Lite](https://form-saver.utilmind.com/vanilla/lite/)
+
 Full and Lite save named browser controls without runtime dependencies. Both use the same DOM controller, timers and React-compatible storage format. Full also supports URL synchronization. Choose one build per page.
 
 Field names such as `constructor`, `toString` and `__proto__` work like ordinary names. Use `Object.keys(values)` to list saved fields, since a form can also contain a field named `hasOwnProperty`.

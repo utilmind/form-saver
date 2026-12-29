@@ -3,10 +3,11 @@ import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { join } from 'node:path'
 import { test } from 'node:test'
+import { setTimeout as delay } from 'node:timers/promises'
 import { URL } from 'node:url'
 
 const require = createRequire(new URL('../jquery/package.json', import.meta.url))
-const { JSDOM } = require('jsdom')
+const { JSDOM, VirtualConsole } = require('jsdom')
 const { parse } = require('acorn')
 const base = 'https://form-saver.utilmind.com'
 
@@ -15,13 +16,21 @@ function readAsset(path) {
     return readFileSync(join('demo/dist', file), 'utf8')
 }
 
-for (const path of ['/', '/jquery/', '/react/', '/react/about/']) {
+for (const path of ['/', '/vanilla/', '/vanilla/lite/', '/jquery/', '/react/', '/react/about/']) {
     test('serves local links and assets for ' + path, (t) => {
         const { window } = new JSDOM(readAsset(path), { url: base + path })
         t.after(() => window.close())
         const document = window.document
         assert.equal(document.querySelectorAll('.mast').length, 1)
-        if (path === '/' || path === '/jquery/') {
+        assert.ok(document.querySelector('.mast a[href="/vanilla/"]'))
+        if (path === '/' || path.startsWith('/vanilla/')) {
+            const { version } = require('../vanilla/package.json')
+            const file = path === '/vanilla/' ? 'form-saver.min.js' : 'form-saver.lite.min.js'
+            const scripts = [...document.querySelectorAll('script[src]')]
+            assert.equal(scripts.length, 2)
+            assert.equal(scripts[0].getAttribute('src'), '/assets/' + file + '?v=' + version)
+        }
+        if (path === '/jquery/') {
             const plugin = document.querySelectorAll('script[src^="/assets/form-saver.js"]')
             assert.equal(plugin.length, 1)
             const { version } = require('../jquery/package.json')
@@ -73,7 +82,7 @@ for (const mode of ['local', 'session', 'url']) {
 }
 
 test('demo scripts use ES5 syntax and explicit semicolons', () => {
-    for (const file of ['draft.js', 'playground.js']) {
+    for (const file of ['draft.js', 'playground.js', 'vanilla.js']) {
         parse(readAsset('/assets/' + file), {
             ecmaVersion: 5,
             locations: true,
@@ -83,3 +92,87 @@ test('demo scripts use ES5 syntax and explicit semicolons', () => {
         })
     }
 })
+
+function openDemo(t, path, initial = {}) {
+    // jsdom reports reload as an unimplemented navigation. Check the state at that point.
+    const virtualConsole = new VirtualConsole()
+    virtualConsole.on('jsdomError', (error) => {
+        if (!error.message.includes('navigation')) {
+            throw error
+        }
+    })
+    const { window } = new JSDOM(readAsset(path.split('#')[0]), {
+        virtualConsole,
+        url: base + path,
+        runScripts: 'outside-only'
+    })
+    t.after(() => window.close())
+    for (const [key, data] of Object.entries(initial)) {
+        window.localStorage.setItem(key, JSON.stringify(data))
+    }
+    for (const script of window.document.querySelectorAll('script[src]')) {
+        window.eval(readAsset(new URL(script.src).pathname))
+    }
+    assert.equal(window.jQuery, undefined)
+    return window
+}
+
+test('Lite restores the old home draft, saves input and clears the note', async (t) => {
+    const key = 'form-saver-demo-note'
+    const { document, localStorage, Event } = openDemo(t, '/', {
+        [key]: { values: { note: 'Existing draft' }, meta: { savedAt: 1 } }
+    })
+    const note = document.querySelector('#note')
+    assert.equal(note.value, 'Existing draft')
+    assert.equal(document.querySelector('#saved').textContent, 'Restored')
+    note.value = 'New draft'
+    note.dispatchEvent(new Event('input', { bubbles: true }))
+    await delay(200)
+    assert.equal(JSON.parse(localStorage.getItem(key)).values.note, 'New draft')
+    document.querySelector('#erase').click()
+    assert.equal(note.value, '')
+    assert.equal(JSON.parse(localStorage.getItem(key)).values.note, '')
+})
+
+for (const build of ['full', 'lite']) {
+    test('Vanilla ' + build + ' saves, restores, resets and clears filters', async (t) => {
+        const full = build === 'full'
+        const path = full ? '/vanilla/' : '/vanilla/lite/#untouched'
+        const { document, location, localStorage, Event } = openDemo(t, path)
+        const key = 'form-saver-demo-' + build
+        assert.equal(document.querySelector('#sharing').hidden, !full)
+        const city = document.querySelector('#city')
+        city.value = 'C++ & São Paulo'
+        city.dispatchEvent(new Event('input', { bubbles: true }))
+        document.querySelector('[value="Parks"]').click()
+        document.querySelector('[value="Cafés"]').click()
+        await delay(200)
+        const draft = JSON.parse(localStorage.getItem(key))
+        assert.equal(draft.values.city, city.value)
+        assert.deepEqual(draft.values.places, ['Parks', 'Cafés'])
+        assert.equal(document.querySelector('#hash').textContent, location.hash)
+        if (!full) {
+            assert.equal(location.hash, '#untouched')
+        }
+        const restored = full
+            ? openDemo(t, path + location.hash)
+            : openDemo(t, path, { [key]: draft })
+        assert.equal(restored.document.querySelector('#city').value, city.value)
+        assert.ok(restored.document.querySelector('[value="Cafés"]').checked)
+        document.querySelector('#reset-values').click()
+        assert.equal(city.value, '')
+        assert.equal(document.querySelector('[value="Parks"]').checked, false)
+        city.value = 'Paris'
+        city.dispatchEvent(new Event('input', { bubbles: true }))
+        const reload = document.querySelector('button[type="submit"]')
+        reload.click()
+        assert.equal(JSON.parse(localStorage.getItem(key)).values.city, 'Paris')
+        if (full) {
+            assert.match(location.hash, /city=Paris/)
+        }
+        document.querySelector('#clear').click()
+        reload.click()
+        assert.equal(localStorage.getItem(key), null)
+        assert.equal(location.hash, full ? '' : '#untouched')
+    })
+}

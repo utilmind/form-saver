@@ -28,7 +28,7 @@
         "size": "npm run size --workspace form-saver-jquery",
         "size:react": "npm run build:react && node react/scripts/size.mjs",
         "pack:release": "npm run pack:release --workspace form-saver-jquery",
-        "site:build": "npm run build:jquery && npm run build --workspace form-saver-react-demo -- --base /react/ --outDir ../dist/react --emptyOutDir && node demo/build-site.mjs && node --test demo/site.test.mjs",
+        "site:build": "npm run build:vanilla && npm run build:jquery && npm run build --workspace form-saver-react-demo -- --base /react/ --outDir ../dist/react --emptyOutDir && node demo/build-site.mjs && node --test demo/site.test.mjs",
         "site:preview": "vite preview --outDir demo/dist",
         "pack:react": "npm run pack:release --workspace form-saver-react",
         "pack:jquery": "npm run pack:release",

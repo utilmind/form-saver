@@ -8,7 +8,7 @@
 [![jQuery npm version](https://img.shields.io/npm/v/form-saver-jquery?label=jQuery)](https://www.npmjs.com/package/form-saver-jquery)
 [![jQuery gzip 3.99 KiB](https://img.shields.io/badge/gzip-3.99%20KiB-00765f)](#bundle-size)
 
-[Live Demo](https://form-saver.utilmind.com/) · [React](https://form-saver.utilmind.com/react/) · [jQuery](https://form-saver.utilmind.com/jquery/) · [map-track-pos demo](https://map-track-pos.utilmind.com/)
+[Live Demo](https://form-saver.utilmind.com/) · [Vanilla](https://form-saver.utilmind.com/vanilla/) · [React](https://form-saver.utilmind.com/react/) · [jQuery](https://form-saver.utilmind.com/jquery/) · [map-track-pos demo](https://map-track-pos.utilmind.com/)
 
 FormSaver saves form drafts in the browser and restores them on reload. Choose Vanilla for native HTML forms, React for hooks or jQuery for existing plugin-based applications. All three packages share a TypeScript core and ship independently.
 
@@ -193,16 +193,16 @@ Run one of these commands from the repository root. Each command tests the selec
 
 ## Public demo
 
-[form-saver.utilmind.com](https://form-saver.utilmind.com/) serves three static pages. The home page saves a note locally. The jQuery playground compares local storage, session storage and URL-only mode. The React playground demonstrates all three React APIs. Use sample data in the playgrounds because field values are visible in the URL.
+[form-saver.utilmind.com](https://form-saver.utilmind.com/) uses Vanilla Lite for the note on the home page. Compare [Full](https://form-saver.utilmind.com/vanilla/) and [Lite](https://form-saver.utilmind.com/vanilla/lite/) on the same native HTML form. Each build saves its own local draft. Full also lets you share filters in the URL. The jQuery playground compares local storage, session storage and URL-only mode. The React playground demonstrates all three React APIs. Use sample data in the playgrounds because field values are visible in the URL.
 
-For changes to the home page, shared header, jQuery playground or React demo, run these commands from the repository root after `npm ci`:
+For changes to the home page, shared header, Vanilla playground, jQuery playground or React demo, run these commands from the repository root after `npm ci`:
 
 ```bash
 npm run site:build
 npm run site:preview
 ```
 
-Deploy the contents of `demo/dist/` at the web root. The build adds `?v=<version>` from `jquery/package.json` to the FormSaver script URL on the home and jQuery pages so browsers fetch each new release. The build includes local scripts, styles and a separate `react/about/index.html` for direct navigation. No application server or SPA fallback is required.
+Deploy the contents of `demo/dist/` at the web root. The build versions the Vanilla and jQuery script URLs using their package manifests. The build includes local scripts, styles and a separate `react/about/index.html` for direct navigation. No application server or SPA fallback is required.
 
 ## React demo development
 
