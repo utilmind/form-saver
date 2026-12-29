@@ -443,6 +443,8 @@ By default, DOM mode saves on browser `change` events. For text inputs and texta
 
 Set `saveEvent: 'input'` if you explicitly want save-while-typing behavior. In that mode, `debounceMs` controls the delay before writing to storage. The default is `saveEvent: 'change'` for both controlled binders and DOM scopes.
 
+Both hooks cancel pending debounce and autosave timers when disabled or unmounted. To persist pending edits before disabling a hook, call `saveForm()` first.
+
 Both APIs use `autosaveMs: 30000` (30 seconds) by default. Set `autosaveMs: 500` for half a second. The first unsaved edit in a focused input or textarea starts one timer. This includes range sliders and color pickers. For controlled fields, use `<input type="range" {...form.bind.text('level')} />` or `<input type="color" {...form.bind.text('tint')} />` with string values. Checkboxes, radio buttons and selects use `change` without a focused autosave timer. Further edits do not restart the timer. If the control is still focused and its value is still dirty when the interval expires, FormSaver saves the current values and updates the hash. A successful normal save cancels the timer; a later edit starts a new interval. Set `autosaveMs: 0` to disable this periodic focused-control autosave.
 
 **Migrating from 0.2.0.** Rename `saveNow()` to `saveForm()` in both hooks. In `useFormSaverDom`, rename `restoreNow()` to `loadForm()`. Both methods still run immediately.

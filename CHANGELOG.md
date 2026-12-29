@@ -4,6 +4,8 @@ Vanilla, React and jQuery have independent version numbers. Each package lists i
 
 ## Unreleased
 
+- React now uses the shared edit timers in both hooks. Disabling a controlled form cancels pending timers. Single-field edits compare only the edited value.
+
 - React hooks now share draft and URL handling. Fixed a second call to `mapBeforeSave` in DOM forms when restoring a link and the storage write fails.
 
 - Unified URL parsing for single checkboxes. Only the exact value `1` turns it on. Other explicit values, including `0`, `true`, `false` and an empty value, turn it off. Writes still use `1` and `0`.

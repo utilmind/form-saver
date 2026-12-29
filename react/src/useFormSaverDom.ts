@@ -62,10 +62,18 @@ export const useFormSaverDom = <TRoot extends HTMLElement = HTMLElement>(
         [controlSelector, ignoreSelector, includePasswords]
     )
 
-    const ref = useCallback((node: TRoot | null): void => {
-        rootRef.current = node
-        setRoot(node)
-    }, [])
+    const methods = useMemo(
+        () => ({
+            ref(node: TRoot | null) {
+                rootRef.current = node
+                setRoot(node)
+            },
+
+            saveForm: () => controller.current?.saveForm() ?? null,
+            loadForm: () => controller.current?.loadForm() ?? null
+        }),
+        []
+    )
 
     const hashDefaults = useCallback(() => {
         const currentRoot = rootRef.current
@@ -115,44 +123,31 @@ export const useFormSaverDom = <TRoot extends HTMLElement = HTMLElement>(
         setHasRestored(true)
     }, [root, enabled, destination, controlOptions, restoreOnInit])
 
-    const saveForm = useCallback(() => controller.current?.saveForm() ?? null, [])
-    const loadForm = useCallback(() => controller.current?.loadForm() ?? null, [])
+    const fields = useMemo(
+        () => ({
+            getValues: () => (root ? collectDomFormValues(root, controlOptions) : {}),
 
-    const resetValues = useCallback(() => {
-        if (!root) {
-            return null
-        }
-        // React's public reset uses the native form reset, including its reset event.
-        resetDomFormValues(root, controlOptions)
-        return saveForm()
-    }, [root, controlOptions, saveForm])
-
-    const getValues = useCallback((): FormSaverValues => {
-        return root ? collectDomFormValues(root, controlOptions) : {}
-    }, [controlOptions, root])
+            resetValues() {
+                if (!root) {
+                    return null
+                }
+                // Preserve the native reset event.
+                resetDomFormValues(root, controlOptions)
+                return methods.saveForm()
+            }
+        }),
+        [root, controlOptions, methods]
+    )
 
     return useMemo<UseFormSaverDomResult<TRoot>>(
         () => ({
-            ref,
-            getValues,
-            saveForm,
-            loadForm,
-            resetValues,
+            ...methods,
+            ...fields,
             ...actions,
             hasRestored,
             restoredAt,
             lastSavedAt
         }),
-        [
-            ref,
-            getValues,
-            saveForm,
-            loadForm,
-            resetValues,
-            actions,
-            hasRestored,
-            restoredAt,
-            lastSavedAt
-        ]
+        [methods, fields, actions, hasRestored, restoredAt, lastSavedAt]
     )
 }

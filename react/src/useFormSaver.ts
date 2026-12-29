@@ -20,6 +20,7 @@ import {
     DEF_FORM_SAVER_DEBOUNCE_MS,
     DEF_FORM_SAVER_SAVE_EVENT
 } from '../../core/defaults.js'
+import { createEditTimers } from '../../core/domController.js'
 import { hasNullRadio, ignoredFieldNames, withoutIgnoredFields } from '../../core/domControls.js'
 import { fieldNames, getField, hasField, setField } from '../../core/fields.js'
 import { subscribeToPageUnload } from '../../core/pageUnload.js'
@@ -32,8 +33,7 @@ import type {
     StoredFormSaverData
 } from '../../core/types.js'
 import { subscribeToHashChanges } from '../../core/urlHash.js'
-import { areFormSaverValueMapsEqual } from '../../core/valueEquality.js'
-import { useFocusedControlAutosave } from './focusedControlAutosave.js'
+import { areFormSaverValueMapsEqual, areFormSaverValuesEqual } from '../../core/valueEquality.js'
 import { persistChanges, restoreDraft, type SaveReason } from './persistChanges.js'
 import type { UseFormSaverBinders, UseFormSaverOptions, UseFormSaverResult } from './types.js'
 import { useDestination, useDraftActions } from './useDestination.js'
@@ -163,40 +163,22 @@ export const useFormSaver = <TValues extends FormSaverValuesConstraint<TValues>>
         writeEmpty
     } = destination
 
-    const emptyInitialValuesRef = useRef<TValues>({} as TValues)
-    const initialValuesRef = useRef<TValues>(initialValues ?? emptyInitialValuesRef.current)
+    const initialValuesRef = useRef<TValues>(initialValues ?? ({} as TValues))
     const boundControls = useRef(new Set<HTMLElement>())
     const registeredDefaultsRef = useRef<Partial<TValues>>({})
-    const initialHashSyncPendingRef = useRef(restoreOnInit && !saveOnMount)
-    const pendingSaveRef = useRef(saveOnMount)
-    const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
-    const isDirtyRef = useRef(false)
-    const autosaveActionRef = useRef<() => void>(() => undefined)
-    const [values, setValuesState] = useState<TValues>(
-        initialValues ?? emptyInitialValuesRef.current
-    )
+    const [timers] = useState(createEditTimers)
+
+    // A restore can schedule a write without user edits. Keep it flushable until the debounce expires.
+    const pending = useRef({ sync: false, save: false, debouncing: false, dirty: false })
+    const [values, setValuesState] = useState<TValues>(initialValuesRef.current)
     const [hasRestored, setHasRestored] = useState(false)
     const [restoredAt, setRestoredAt] = useState<number | undefined>()
     const [lastSavedAt, setLastSavedAt] = useState<number | undefined>()
     const valuesRef = useLatestRef(values)
     const callbacks = useLatestRef(options)
-    const { schedule: scheduleFocusedAutosave, cancel: cancelFocusedAutosave } =
-        useFocusedControlAutosave({
-            enabled,
-            autosaveMs,
-            isDirty: () => isDirtyRef.current,
-            save: () => autosaveActionRef.current()
-        })
-
-    const clearSaveTimer = useCallback((): void => {
-        if (saveTimerRef.current !== null) {
-            clearTimeout(saveTimerRef.current)
-            saveTimerRef.current = null
-        }
-    }, [])
 
     useEffect(() => {
-        initialValuesRef.current = initialValues ?? emptyInitialValuesRef.current
+        initialValuesRef.current = initialValues ?? ({} as TValues)
     }, [initialValues])
 
     const hashDefaults = useCallback(
@@ -209,18 +191,19 @@ export const useFormSaver = <TValues extends FormSaverValuesConstraint<TValues>>
     )
 
     const cancel = useCallback(() => {
-        clearSaveTimer()
-        cancelFocusedAutosave()
-        isDirtyRef.current = false
-        pendingSaveRef.current = false
-    }, [clearSaveTimer, cancelFocusedAutosave])
+        timers.cancel()
+        pending.current.debouncing = false
+        pending.current.save = false
+        pending.current.dirty = false
+    }, [timers])
+
     const actions = useDraftActions<TValues>(destination, hashDefaults, cancel, setLastSavedAt)
 
     useEffect(() => {
-        initialHashSyncPendingRef.current = restoreOnInit && !saveOnMount
-        pendingSaveRef.current = saveOnMount
+        pending.current.sync = restoreOnInit && !saveOnMount
+        pending.current.save = saveOnMount
         return cancel
-    }, [cancel, restoreOnInit, saveOnMount, storage, storageKey, urlHashEnabled])
+    }, [cancel, enabled, restoreOnInit, saveOnMount, storage, storageKey, urlHashEnabled])
 
     useEffect(() => {
         if (!enabled) {
@@ -272,8 +255,8 @@ export const useFormSaver = <TValues extends FormSaverValuesConstraint<TValues>>
                 callbacks.current.onRestore?.(knownValues, meta)
 
                 if (source === 'hash') {
-                    initialHashSyncPendingRef.current = false
-                    pendingSaveRef.current = storage !== false || saveOnMount
+                    pending.current.sync = false
+                    pending.current.save = storage !== false || saveOnMount
                 }
             } catch (error) {
                 callbacks.current.onError?.(error)
@@ -339,8 +322,8 @@ export const useFormSaver = <TValues extends FormSaverValuesConstraint<TValues>>
                 )
 
                 if (storage === false || (reason !== 'sync' && currentStored)) {
-                    isDirtyRef.current = false
-                    cancelFocusedAutosave()
+                    pending.current.dirty = false
+                    timers.cancelAutosave()
                 }
 
                 if (saved) {
@@ -354,129 +337,105 @@ export const useFormSaver = <TValues extends FormSaverValuesConstraint<TValues>>
                 return null
             }
         },
-        [
-            enabled,
-            hashDefaults,
-            cancelFocusedAutosave,
-            callbacks,
-            destination,
-            storage,
-            storageKey,
-            writeEmpty
-        ]
+        [enabled, hashDefaults, timers, callbacks, destination, storage, storageKey, writeEmpty]
     )
 
-    const scheduleSave = useCallback((): void => {
-        clearSaveTimer()
-
-        if (debounceMs <= 0) {
-            persistValues(valuesRef.current)
-            return
-        }
-
-        saveTimerRef.current = setTimeout(() => {
-            saveTimerRef.current = null
-            persistValues(valuesRef.current)
-        }, debounceMs)
-    }, [clearSaveTimer, debounceMs, persistValues, valuesRef])
+    // Keep deadlines fixed while callbacks and URL options can change between edits.
+    const latestPersist = useLatestRef(persistValues)
 
     useEffect(() => {
         if (!enabled || !hasRestored) {
             return
         }
 
-        if (initialHashSyncPendingRef.current) {
-            initialHashSyncPendingRef.current = false
+        if (pending.current.sync) {
+            pending.current.sync = false
             persistValues(valuesRef.current, 'sync')
             return
         }
 
-        if (!pendingSaveRef.current) {
+        if (!pending.current.save) {
             return
         }
 
-        pendingSaveRef.current = false
-        scheduleSave()
-    }, [enabled, hasRestored, persistValues, scheduleSave, values, valuesRef])
+        pending.current.save = false
+        pending.current.debouncing = true
+        timers.schedule(debounceMs, () => {
+            pending.current.debouncing = false
+            latestPersist.current(valuesRef.current)
+        })
+    }, [enabled, hasRestored, persistValues, debounceMs, latestPersist, timers, values, valuesRef])
 
-    const commitValues = useCallback(
-        (nextValues: TValues, saveAfterChange: boolean): boolean => {
-            if (areFormSaverValueMapsEqual(valuesRef.current, nextValues)) {
-                return false
-            }
+    const { setValueWithSavePolicy, setters } = useMemo(() => {
+        const commit = (next: TValues, save: boolean) => {
+            valuesRef.current = next
+            pending.current.dirty = true
+            pending.current.save = pending.current.save || save
+            setValuesState(next)
+        }
 
-            valuesRef.current = nextValues
-            isDirtyRef.current = true
-            pendingSaveRef.current = pendingSaveRef.current || saveAfterChange
-            setValuesState(nextValues)
-            return true
-        },
-        [valuesRef]
-    )
-
-    const setValueWithSavePolicy = useCallback(
-        <K extends FormSaverFieldName<TValues>>(
+        // An edit to one field needs only one comparison, even on a large form.
+        const setValueWithSavePolicy = <K extends FormSaverFieldName<TValues>>(
             name: K,
             value: TValues[K],
-            saveAfterChange: boolean
-        ): boolean => {
-            const patch: Partial<TValues> = {}
-            setField(patch, name, value)
-
-            return commitValues(
-                mergeValuesIfChanged<TValues>(valuesRef.current, patch),
-                saveAfterChange
-            )
-        },
-        [commitValues, valuesRef]
-    )
-
-    const setValue = useCallback(
-        <K extends FormSaverFieldName<TValues>>(name: K, value: TValues[K]): void => {
-            setValueWithSavePolicy(name, value, true)
-        },
-        [setValueWithSavePolicy]
-    )
-
-    const setValues = useCallback(
-        (patch: Partial<TValues> | ((current: TValues) => Partial<TValues>)): void => {
+            save: boolean
+        ) => {
             const current = valuesRef.current
-            const resolvedPatch = typeof patch === 'function' ? patch(current) : patch
+            if (areFormSaverValuesEqual(getField(current, name), value)) {
+                return false
+            }
+            commit({ ...current, [name]: value }, save)
+            return true
+        }
 
-            commitValues(mergeValuesIfChanged<TValues>(current, resolvedPatch), true)
+        const replaceValues = (next: TValues) => {
+            if (!areFormSaverValueMapsEqual(valuesRef.current, next)) {
+                commit(next, true)
+            }
+        }
+
+        const setters: Pick<
+            UseFormSaverResult<TValues>,
+            'setValue' | 'setValues' | 'replaceValues' | 'resetValues'
+        > = {
+            setValue(name, value) {
+                setValueWithSavePolicy(name, value, true)
+            },
+
+            setValues(patch) {
+                const current = valuesRef.current
+                const resolved = typeof patch === 'function' ? patch(current) : patch
+                replaceValues(mergeValuesIfChanged<TValues>(current, resolved))
+            },
+
+            replaceValues,
+
+            resetValues(next) {
+                replaceValues(
+                    next ??
+                        buildResetValues<TValues>(
+                            initialValuesRef.current,
+                            registeredDefaultsRef.current
+                        )
+                )
+            }
+        }
+        return { setValueWithSavePolicy, setters }
+    }, [valuesRef])
+
+    const flush = useCallback(
+        (reason: 'save' | 'unload') => {
+            timers.cancel()
+            pending.current.save = false
+            pending.current.debouncing = false
+            return latestPersist.current(valuesRef.current, reason)
         },
-        [commitValues, valuesRef]
+        [latestPersist, timers, valuesRef]
     )
 
-    const replaceValues = useCallback(
-        (nextValues: TValues): void => {
-            commitValues(nextValues, true)
-        },
-        [commitValues]
-    )
-
-    const resetValues = useCallback(
-        (nextValues?: TValues): void => {
-            commitValues(
-                nextValues ??
-                    buildResetValues<TValues>(
-                        initialValuesRef.current,
-                        registeredDefaultsRef.current
-                    ),
-                true
-            )
-        },
-        [commitValues]
-    )
-
-    const saveForm = useCallback((): void => {
-        clearSaveTimer()
-        cancelFocusedAutosave()
-        pendingSaveRef.current = false
-        persistValues(valuesRef.current)
-    }, [clearSaveTimer, cancelFocusedAutosave, persistValues, valuesRef])
-
-    autosaveActionRef.current = saveForm
+    const saveForm = useCallback(() => {
+        flush('save')
+    }, [flush])
 
     useEffect(() => {
         if (!enabled || !hasRestored) {
@@ -488,144 +447,91 @@ export const useFormSaver = <TValues extends FormSaverValuesConstraint<TValues>>
             storage,
             trackUrlHash: restoreFromUrlHash,
             save: () => {
-                if (!isDirtyRef.current && saveTimerRef.current === null) {
-                    return null
-                }
-
-                clearSaveTimer()
-                cancelFocusedAutosave()
-                pendingSaveRef.current = false
-                return persistValues(valuesRef.current, 'unload')
+                return pending.current.dirty || pending.current.debouncing ? flush('unload') : null
             },
             ownsField: (fieldName) =>
                 hasField(valuesRef.current, fieldName) ||
                 hasField(registeredDefaultsRef.current, fieldName)
         })
-    }, [
-        clearSaveTimer,
-        enabled,
-        cancelFocusedAutosave,
-        hasRestored,
-        persistValues,
-        restoreFromUrlHash,
-        storage,
-        storageKey,
-        valuesRef
-    ])
+    }, [enabled, flush, hasRestored, restoreFromUrlHash, storage, storageKey, valuesRef])
 
-    const getValue = useCallback(
-        <K extends FormSaverFieldName<TValues>>(
-            name: K,
-            fallbackValue?: TValues[K]
-        ): TValues[K] | undefined => {
-            const value = getField(values, name)
+    const getters = useMemo<
+        Pick<UseFormSaverResult<TValues>, 'getValue' | 'getString' | 'getBoolean' | 'getArray'>
+    >(
+        () => ({
+            getValue(name, fallback) {
+                const value = getField(values, name)
+                return value === undefined ? fallback : value
+            },
 
-            return value === undefined ? fallbackValue : value
-        },
+            getString: (name) => valueToInputString(getField(values, name)),
+            getBoolean: (name) => Boolean(getField(values, name)),
+            getArray: (name) => valueToArray(getField(values, name))
+        }),
         [values]
     )
 
-    const getString = useCallback(
-        <K extends FormSaverFieldName<TValues>>(name: K): string =>
-            valueToInputString(getField(values, name)),
-        [values]
-    )
+    const handleTextBlur = useCallback((): void => {
+        timers.cancelAutosave()
 
-    const getBoolean = useCallback(
-        <K extends FormSaverFieldName<TValues>>(name: K): boolean =>
-            Boolean(getField(values, name)),
-        [values]
-    )
+        if (saveEvent === 'change' && pending.current.dirty) {
+            saveForm()
+        }
+    }, [timers, saveEvent, saveForm])
 
-    const getArray = useCallback(
-        <K extends FormSaverFieldName<TValues>>(name: K): readonly FormSaverPrimitive[] =>
-            valueToArray(getField(values, name)),
-        [values]
-    )
-
-    const registerDefaultValue = useCallback(
-        <K extends FormSaverFieldName<TValues>>(name: K, defaultValue: TValues[K]): void => {
+    // Track the actual elements, since separate forms can share field names.
+    const bindControl = useCallback(
+        <K extends FormSaverFieldName<TValues>>(name: K, defaultValue: TValues[K]) => {
             if (!hasField(registeredDefaultsRef.current, name)) {
                 setField(registeredDefaultsRef.current, name, defaultValue)
+            }
+
+            let current: HTMLElement | null = null
+            return (element: HTMLElement | null) => {
+                if (current) {
+                    boundControls.current.delete(current)
+                }
+                current = element
+                if (element) {
+                    boundControls.current.add(element)
+                }
             }
         },
         []
     )
 
-    const handleTextBlur = useCallback((): void => {
-        cancelFocusedAutosave()
-
-        if (saveEvent === 'change' && isDirtyRef.current) {
-            saveForm()
-        }
-    }, [cancelFocusedAutosave, saveEvent, saveForm])
-
-    // Track the actual elements, since separate forms can share field names.
-    const bindControl = useCallback(() => {
-        let current: HTMLElement | null = null
-        return (element: HTMLElement | null) => {
-            if (current) {
-                boundControls.current.delete(current)
+    const bind = useMemo<UseFormSaverBinders<TValues>>(() => {
+        const text = <K extends FormSaverFieldName<TValues>>(name: K) => {
+            return {
+                name,
+                ref: bindControl(name, '' as TValues[K]),
+                value: valueToInputString(getField(values, name)),
+                onChange: (event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+                    const changed = setValueWithSavePolicy(
+                        name,
+                        event.target.value as TValues[K],
+                        saveEvent === 'input'
+                    )
+                    if (changed && enabled) {
+                        timers.scheduleAutosave(event.currentTarget, autosaveMs, () => {
+                            if (pending.current.dirty) {
+                                saveForm()
+                            }
+                        })
+                    }
+                },
+                onBlur: handleTextBlur
             }
-            current = element
-            if (element) {
-                boundControls.current.add(element)
-            }
         }
-    }, [])
 
-    const bind = useMemo<UseFormSaverBinders<TValues>>(
-        () => ({
-            text: <K extends FormSaverFieldName<TValues>>(name: K) => {
-                registerDefaultValue(name, '' as TValues[K])
-
-                return {
-                    name,
-                    ref: bindControl(),
-                    value: valueToInputString(getField(values, name)),
-                    onChange: (event: ChangeEvent<HTMLInputElement>) => {
-                        const changed = setValueWithSavePolicy(
-                            name,
-                            event.target.value as TValues[K],
-                            saveEvent === 'input'
-                        )
-
-                        if (changed) {
-                            scheduleFocusedAutosave(event.currentTarget)
-                        }
-                    },
-                    onBlur: handleTextBlur
-                }
-            },
-
-            textarea: <K extends FormSaverFieldName<TValues>>(name: K) => {
-                registerDefaultValue(name, '' as TValues[K])
-
-                return {
-                    name,
-                    ref: bindControl(),
-                    value: valueToInputString(getField(values, name)),
-                    onChange: (event: ChangeEvent<HTMLTextAreaElement>) => {
-                        const changed = setValueWithSavePolicy(
-                            name,
-                            event.target.value as TValues[K],
-                            saveEvent === 'input'
-                        )
-
-                        if (changed) {
-                            scheduleFocusedAutosave(event.currentTarget)
-                        }
-                    },
-                    onBlur: handleTextBlur
-                }
-            },
+        return {
+            text,
+            textarea: text,
 
             checkbox: <K extends FormSaverFieldName<TValues>>(name: K) => {
-                registerDefaultValue(name, false as TValues[K])
-
                 return {
                     name,
-                    ref: bindControl(),
+                    ref: bindControl(name, false as TValues[K]),
                     checked: Boolean(getField(values, name)),
                     onChange: (event: ChangeEvent<HTMLInputElement>) => {
                         setValueWithSavePolicy(name, event.target.checked as TValues[K], true)
@@ -637,11 +543,9 @@ export const useFormSaver = <TValues extends FormSaverValuesConstraint<TValues>>
                 name: K,
                 optionValue: NonNullable<TValues[K]>
             ) => {
-                registerDefaultValue(name, '' as TValues[K])
-
                 return {
                     name,
-                    ref: bindControl(),
+                    ref: bindControl(name, '' as TValues[K]),
                     value: valueToSelectValue(optionValue),
                     checked: Object.is(getField(values, name), optionValue),
                     onChange: (event: ChangeEvent<HTMLInputElement>) => {
@@ -653,11 +557,9 @@ export const useFormSaver = <TValues extends FormSaverValuesConstraint<TValues>>
             },
 
             select: <K extends FormSaverFieldName<TValues>>(name: K) => {
-                registerDefaultValue(name, '' as TValues[K])
-
                 return {
                     name,
-                    ref: bindControl(),
+                    ref: bindControl(name, '' as TValues[K]),
                     value: valueToSelectValue(getField(values, name)),
                     onChange: (event: ChangeEvent<HTMLSelectElement>) => {
                         setValueWithSavePolicy(name, event.target.value as TValues[K], true)
@@ -666,11 +568,9 @@ export const useFormSaver = <TValues extends FormSaverValuesConstraint<TValues>>
             },
 
             multiSelect: <K extends FormSaverFieldName<TValues>>(name: K) => {
-                registerDefaultValue(name, [] as unknown as TValues[K])
-
                 return {
                     name,
-                    ref: bindControl(),
+                    ref: bindControl(name, [] as unknown as TValues[K]),
                     multiple: true,
                     value: valueToMultiSelectValue(getField(values, name)),
                     onChange: (event: ChangeEvent<HTMLSelectElement>) => {
@@ -682,52 +582,31 @@ export const useFormSaver = <TValues extends FormSaverValuesConstraint<TValues>>
                     }
                 }
             }
-        }),
-        [
-            bindControl,
-            handleTextBlur,
-            registerDefaultValue,
-            saveEvent,
-            scheduleFocusedAutosave,
-            setValueWithSavePolicy,
-            values
-        ]
-    )
+        }
+    }, [
+        bindControl,
+        handleTextBlur,
+        saveEvent,
+        autosaveMs,
+        enabled,
+        timers,
+        saveForm,
+        setValueWithSavePolicy,
+        values
+    ])
 
     return useMemo<UseFormSaverResult<TValues>>(
         () => ({
             values,
-            setValue,
-            setValues,
-            replaceValues,
-            resetValues,
+            ...setters,
             ...actions,
             saveForm,
-            getValue,
-            getString,
-            getBoolean,
-            getArray,
+            ...getters,
             hasRestored,
             restoredAt,
             lastSavedAt,
             bind
         }),
-        [
-            values,
-            setValue,
-            setValues,
-            replaceValues,
-            resetValues,
-            actions,
-            saveForm,
-            getValue,
-            getString,
-            getBoolean,
-            getArray,
-            hasRestored,
-            restoredAt,
-            lastSavedAt,
-            bind
-        ]
+        [values, setters, actions, saveForm, getters, hasRestored, restoredAt, lastSavedAt, bind]
     )
 }
