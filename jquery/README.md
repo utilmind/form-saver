@@ -264,6 +264,10 @@ This adds the three jQuery methods and the four global helpers to the type syste
 
 From the repository root, run `npm test --workspace form-saver-jquery` to build and test both scripts. Run `npm run size` to compare minified, gzip and Brotli sizes.
 
+## Reset buttons
+
+A `<button type="button" class="reset-fields">Reset</button>` inside an initialized form restores its HTML defaults. FormSaver uses the optional jQuery `resetForm()` plugin when available. If a control named or identified by `reset` hides the native method, FormSaver calls the browser's reset method directly, bypassing the plugin. A `reset` handler can still cancel the native reset with `event.preventDefault()`.
+
 ## License
 
 MIT. See [LICENSE.txt](https://github.com/utilmind/form-saver/blob/master/LICENSE.txt).

@@ -95,7 +95,7 @@ Both packages can [share a hash with map-track-pos](./README.md#sharing-the-hash
 | Passwords | DOM mode excludes them unless `includePasswords` is set. Controlled mode persists the values supplied by the app. | Excluded by default. Explicit `includePasswords` option. |
 | Transformations and notifications | `mapBeforeSave`, `mapAfterLoad`, `onRestore`, `onSave`, `onError`. | `onLoadStorage`, per-field `.data('load', fn)` and the `restore` event. |
 | Disabled state | Derive it from React state. No automatic attribute persistence. | `.save-disabled-state` restores both states. `d-city=1` disables and `d-city=0` enables. Partial navigation preserves omitted flags by default. |
-| Group actions | Use React state or a separate DOM scope. | `.reset-fields`, `.no-reset` for partial resets, and `.check-all`. |
+| Group actions | Use React state or a separate DOM scope. | `.reset-fields` supports full resets even with a control named `reset`. Use `.no-reset` for partial resets and `.check-all` for checkboxes. |
 | Runtime | React 18+, ES2020 modules in this branch, TypeScript declarations, SSR-safe initial render and client-side restore. | ES5 browser scripts after global jQuery 1.7–3.x. This branch includes TypeScript declarations for the global helpers and plugins. Requires `URLSearchParams` or a polyfill. Optional Typeahead and `resetForm()` integration. JSON parsing is independent of utilmind commons. |
 
 Keep sensitive data out of browser storage and links. The DOM password defaults cannot protect arbitrary values supplied by application code.

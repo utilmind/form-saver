@@ -536,8 +536,9 @@ window.removeStoredJsonKeys = (key, names, area) => {
 }
 
 $.fn.initFormSaverUtils = function () {
-    return this.each(function () {
-        const form = $(this) as Plugins
+    return this.each(function (_, root) {
+        const isForm = root instanceof HTMLFormElement
+        const form = $(root) as Plugins
         const utils = init + 'Utils'
         if (form.data(utils)) {
             return
@@ -550,7 +551,7 @@ $.fn.initFormSaverUtils = function () {
                 ? selector[0] === '#'
                     ? $(selector)
                     : form.find(selector)
-                : form[0].tagName === 'FORM'
+                : isForm
                   ? undefined
                   : form
             let inputs: JQuery
@@ -571,7 +572,10 @@ $.fn.initFormSaverUtils = function () {
                 })
                 block.trigger('reset')
             } else {
-                if (form.resetForm) {
+                // Both jQuery and the optional resetForm plugin can call a shadowed reset.
+                if (isForm && typeof root.reset !== 'function') {
+                    HTMLFormElement.prototype.reset.call(root)
+                } else if (form.resetForm) {
                     form.resetForm()
                 } else {
                     form.trigger('reset')

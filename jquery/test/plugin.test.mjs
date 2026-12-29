@@ -404,6 +404,46 @@ for (const file of [pkg.main, pkg.unpkg]) {
             })
         }
 
+        for (const plugin of [false, true]) {
+            test('resets a field named reset with resetForm plugin = ' + plugin, (t) => {
+                const window = loadPlugin(t, source)
+                const $ = window.jQuery
+                const form = $('#filters').html(
+                    '<input name="reset" value="Paris"><input type="checkbox" name="flag" checked>' +
+                        '<button type="button" class="reset-fields">Reset</button>'
+                )
+                const root = form[0]
+                const city = form.find('[name=reset]')
+                // jsdom does not expose named form controls consistently across versions.
+                Object.defineProperty(root, 'reset', { value: city[0] })
+                if (plugin) {
+                    $.fn.resetForm = function () {
+                        return this.trigger('reset')
+                    }
+                }
+                form.initFormSaver({ storageKey: 'draft', debounceMs: 0 })
+                city.val('Berlin').trigger('change')
+                form.find(':checkbox').prop('checked', false)
+                let resets = 0
+                form.on('reset', (event) => {
+                    if (++resets === 1) {
+                        event.preventDefault()
+                    }
+                })
+                const button = form.find('.reset-fields')
+                button.trigger('click')
+                assert.equal(resets, 1)
+                assert.equal(city.val(), 'Berlin')
+                assert.equal(form.find(':checkbox').prop('checked'), false)
+                button.trigger('click')
+                assert.equal(resets, 2)
+                assert.equal(city.val(), 'Paris')
+                assert.equal(form.find(':checkbox').prop('checked'), true)
+                assert.equal(JSON.parse(window.localStorage.draft).values.reset, 'Paris')
+                assert.equal(root.reset, city[0])
+            })
+        }
+
         test('initializes standalone check-all and partial reset utilities only once', (t) => {
             const window = loadPlugin(t, source)
             const form = window
