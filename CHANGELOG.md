@@ -4,6 +4,8 @@ Vanilla, React and jQuery have independent version numbers. Each package lists i
 
 ## Unreleased
 
+- Fixed cleared single selects in Vanilla, React DOM and jQuery. Drafts retain `""` after `#color=` or `selectedIndex = -1`. Native reset still restores the default option.
+
 - **Breaking jQuery storage change.** Drafts now use `{ values, meta: { savedAt } }` with optional `meta.disabled`. [Migrate old drafts](./jquery/README.md#url-encoding-and-older-links) or change the storage key. `onLoadStorage` receives field values only.
 - Fixed jQuery restoring HTML defaults after clearing inputs and textareas. Native reset still restores the defaults.
 

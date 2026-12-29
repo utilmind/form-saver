@@ -247,6 +247,35 @@ it.each([false, true])(
     }
 )
 
+it.each([false, true])('keeps an explicit single-select clear with writeEmpty=%s', (writeEmpty) => {
+    window.history.replaceState(null, '', '#map&color=')
+    const { result } = renderHook(() =>
+        useFormSaverDom({ ...options, urlHash: { ...urlHash, writeEmpty } })
+    )
+    const { container } = render(
+        <form ref={result.current.ref}>
+            <select name="color">
+                <option>Red</option>
+                <option>Green</option>
+            </select>
+        </form>
+    )
+    const color = container.querySelector('select') as HTMLSelectElement
+    expect(color.selectedIndex).toBe(-1)
+    act(() => {
+        result.current.saveForm()
+    })
+    expect(readStoredForm(storageKey)?.values.color).toBe('')
+    expect(window.location.hash).toBe(writeEmpty ? '#map&color=' : '#map')
+    window.history.replaceState(null, '', '#map')
+    color.form?.reset()
+    expect(color.value).toBe('Red')
+    act(() => {
+        result.current.loadForm()
+    })
+    expect(color.selectedIndex).toBe(-1)
+})
+
 it('applies writeEmpty during DOM saves and manual hash restoration without sharing excluded fields', () => {
     const { result } = renderHook(() =>
         useFormSaverDom({ ...options, urlHash: { ...urlHash, writeEmpty: true } })

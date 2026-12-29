@@ -170,6 +170,11 @@ const collectDomControlValues = (
             setField(values, name, useDefaultValues ? textarea.defaultValue : textarea.value)
         } else if (tag === 'SELECT') {
             const select = ctrl as HTMLSelectElement
+            // Only HTML defaults fall back to the first option. A cleared select has value ''.
+            if (!select.multiple && !useDefaultValues) {
+                setField(values, name, select.value)
+                continue
+            }
             const selected: string[] = []
             const opts = select.options
 

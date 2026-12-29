@@ -85,7 +85,7 @@ The browser equivalent is `FormSaver.createFormUrl(baseUrl, values, options)`. I
 | `keepPrefix` | `false` | Reserve the first segment for a map or router, including the empty slot in `#&city=Paris` |
 | `keyField` | Unset | Require a nonempty parameter before accepting a link. An invalid link falls back to the draft on startup and leaves live edits alone on navigation |
 | `resetMissing` | `false` | Reset omitted text and lists and restore checkbox defaults when a recognized link passes validation. Otherwise, preserve omitted fields. |
-| `writeEmpty` | `false` | Write empty text, unselected radio groups and empty lists as `name=`. Include single checkboxes as `1` or `0` even at their default. |
+| `writeEmpty` | `false` | Write empty text, cleared single selects, unselected radio groups and empty lists as `name=`. Include single checkboxes as `1` or `0` even at their default. |
 | `arraySeparator` | `','` | Encode each item separately. Use `false` for repeated names. Match this setting across apps |
 | `historyMode` | `'replace'` | Use `'push'` for a new history entry on each changed hash. Both modes preserve `history.state`. |
 | `restore` | `true` | Set to `false` to keep writing the URL while ignoring incoming links |
@@ -106,6 +106,8 @@ This mode never touches localStorage or sessionStorage. A browser can reload the
 ### Partial links and explicit values
 
 Disabling storage changes where edits are saved. By default, the automatic hash omits empty text, empty lists and checkboxes at their default state. In the default merge mode a missing parameter leaves that field alone. A fresh form starts with its markup defaults, while navigation within the page keeps live edits.
+
+Full and Lite store an empty string for a single select with no selected option. An empty URL value such as `#color=` selects the option with `value=""` if present, otherwise it clears the selection. Native reset restores the HTML default.
 
 Suppose the form starts with Paris selected and tag A checked. Clear the city, deselect all tags and set the country to France. The compact address can end in `#map&country=France`. Opening it in a new tab brings back Paris and tag A. To preserve those clear actions, set `urlHash: { keepPrefix: true, writeEmpty: true }`. The address will include `city=&tags=`. Empty items inside a list are still skipped.
 

@@ -161,6 +161,8 @@ FormSaver for jQuery 2.0.0 uses this same format. Match field names (including a
 
 Each array item is URL-encoded before the literal separator is inserted, so the separator can still occur inside an individual value. For example, with the default comma separator, `['lathe', 'mill, large']` becomes `tags=lathe,mill%2C+large` and restores to the original two values.
 
+In DOM forms a single select with no selection saves an empty string. For example, `#color=` selects the empty option if present or clears the selection. Native reset restores the HTML default.
+
 Both `urlHash.resetMissing` and `urlHash.writeEmpty` default to `false`. They work independently in controlled and DOM forms.
 
 **Migrating from 0.3.0.** Remove `restoreMode: 'merge'` or replace `restoreMode: 'replace'` with `resetMissing: true` inside `urlHash`. The old option is ignored.

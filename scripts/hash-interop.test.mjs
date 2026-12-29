@@ -53,6 +53,39 @@ function setup(t) {
     return { window, form, defaults: collectDomFormDefaultValues(form) }
 }
 
+for (const writeEmpty of [false, true]) {
+    for (const adapter of ['jquery', 'vanilla']) {
+        test(adapter + ' keeps a cleared single select with writeEmpty=' + writeEmpty, (t) => {
+            const { window, form } = setup(t)
+            form.innerHTML =
+                '<select name="color"><option>Red</option><option>Green</option></select>'
+            const color = form.elements.color
+            assert.equal(collectDomFormDefaultValues(form).color, 'Red')
+            window.history.replaceState(null, '', '#color=')
+            const options = { storageKey: 'draft', debounceMs: 0, urlHash: { writeEmpty } }
+            const saver =
+                adapter === 'jquery'
+                    ? window.jQuery(form).initFormSaver(options)
+                    : window.FormSaver.init(form, options)
+            assert.equal(color.selectedIndex, -1)
+            saver.saveForm()
+            assert.equal(JSON.parse(window.localStorage.getItem('draft')).values.color, '')
+            assert.equal(window.location.hash, writeEmpty ? '#color=' : '')
+            assert.equal(collectDomFormValues(form).color, '')
+            assert.equal(collectDomFormDefaultValues(form).color, 'Red')
+            window.history.replaceState(null, '', '/')
+            form.reset()
+            assert.equal(color.value, 'Red')
+            if (adapter === 'jquery') {
+                window.loadForm(form, options)
+            } else {
+                saver.loadForm()
+            }
+            assert.equal(color.selectedIndex, -1)
+        })
+    }
+}
+
 test('special text and checkbox names round-trip between jQuery, Vanilla Full and React', (t) => {
     const { window, form } = setup(t)
     form.innerHTML = `<input name="constructor"><input name="toString">

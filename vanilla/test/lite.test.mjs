@@ -34,6 +34,21 @@ function setup(t, html = '<input name="city" value="Paris">') {
     return { window, form, field, saves, init, fire, tick }
 }
 
+test('distinguishes a cleared single select from its selected HTML default', (t) => {
+    const { form, field, init } = setup(
+        t,
+        '<select name="color"><option>Red</option><option selected>Green</option></select>'
+    )
+    const saver = init()
+    field.selectedIndex = -1
+    assert.equal(saver.saveForm().values.color, '')
+    saver.destroy()
+    form.reset()
+    assert.equal(field.value, 'Green')
+    init()
+    assert.equal(field.selectedIndex, -1)
+})
+
 test('restores an empty draft over the HTML default without changing native reset', (t) => {
     const { form, field, init, fire, tick } = setup(t)
     const saver = init()

@@ -1889,6 +1889,29 @@ for (const file of [pkg.main, pkg.unpkg]) {
             })
         })
 
+        test('persists a cleared single select and honors an explicit empty option', (t) => {
+            const window = loadPlugin(t, source)
+            const form = window
+                .jQuery('#filters')
+                .html(
+                    '<select name="color"><option>Red</option><option selected>Green</option></select>'
+                )
+            const color = form[0].elements.color
+            const options = { storageKey: 'draft', debounceMs: 0 }
+            form.initFormSaver(options)
+            color.selectedIndex = -1
+            form.find('select').trigger('change')
+            assert.equal(JSON.parse(window.localStorage.getItem('draft')).values.color, '')
+            form[0].reset()
+            assert.equal(color.value, 'Green')
+            window.loadForm(form, options)
+            assert.equal(color.selectedIndex, -1)
+            color.add(new window.Option('None', ''))
+            form[0].reset()
+            window.loadForm(form, options)
+            assert.equal(color.selectedIndex, 2)
+        })
+
         test('keeps metadata separate from control names and onLoadStorage values', (t) => {
             const window = loadPlugin(t, source)
             const form = window.jQuery('#filters')

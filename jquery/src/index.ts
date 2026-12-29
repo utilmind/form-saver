@@ -211,6 +211,8 @@ function save(form: JQuery, config: FormSaverOptions, trigger?: Trigger) {
                     value = raw
                 } else if (type === 'select-multiple') {
                     value = []
+                } else if (type === 'select-one') {
+                    value = ''
                 }
             }
             if (storage) {
@@ -466,7 +468,10 @@ function load(form: JQuery, config: FormSaverOptions, navigation?: boolean) {
                 }
                 const previous = el.val()
                 if (previous !== value) {
-                    if (el.typeahead && el.hasClass('tt-input')) {
+                    // jQuery 1.7 can reselect the first option when no empty option exists.
+                    if (type === 'select-one' && value === '') {
+                        field.value = ''
+                    } else if (el.typeahead && el.hasClass('tt-input')) {
                         el.typeahead('val', value)
                     } else {
                         el.val(value as string)

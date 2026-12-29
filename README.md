@@ -115,7 +115,7 @@ Match the field names, control types, available choices and checkbox defaults. A
 
 Both packages write spaces as `+`, literal plus signs as `%2B` and commas inside items as `%2C`. They accept repeated array parameters and `%20` spaces. See [jQuery migration notes](./jquery/README.md#url-encoding-and-older-links) for older JSON links.
 
-To share only the link state, use `storage: false, urlHash: true` in both packages. Use `urlHash.keyField` to reject a link missing a required parameter and restore the entire draft instead.
+An explicit `#color=` clears a single select with no empty option. All three adapters save that empty string in the draft. To share only the link state, use `storage: false, urlHash: true` in both packages. Use `urlHash.keyField` to reject a link missing a required parameter and restore the entire draft instead.
 
 ## React hook package
 
