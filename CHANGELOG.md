@@ -1,60 +1,52 @@
 # Changelog
 
-Vanilla, React and jQuery have independent version numbers. Each package lists its own release status.
+Vanilla, React and jQuery have independent version numbers. Each entry lists its own release status.
 
-## Unreleased
+## form-saver-vanilla 0.1.0 — Unreleased
 
-- jQuery now writes `d-city=0` for an enabled `.save-disabled-state` field named `city` when `urlHash.writeEmpty` is enabled. This lets a shared link override a disabled HTML default. Compact links and draft metadata keep their existing format.
+- First release for native HTML forms. [Full and Lite](./vanilla/README.md) ship in one package with ES modules, standalone browser scripts and TypeScript declarations. Neither build needs a runtime dependency.
+- Import `form-saver-vanilla/lite` for local or session drafts. The DOM controller handles dynamically added fields, debounced changes, focused autosave and pending edits on unload. The default delays are 99 ms and 30 seconds.
+- Import `form-saver-vanilla` for Full. Enable `urlHash` for partial links, map prefixes, URL-only forms and recovery of focused edits on reload. Use `createFormUrl()` to generate a link without changing the address.
+- Both builds share the React DOM draft format. Scoped resets leave excluded fields alone. Run `npm run pack:vanilla` to verify the installed archive or `npm run pack:all` to prepare all three packages.
 
-- Fixed radio groups with an empty option and a checked default. Across Vanilla Full, React and jQuery, `#status=` clears the selection, as does omitting the group from a recognized link with `resetMissing: true`. Storage can still distinguish a selected empty option from no selection.
+## form-saver-react 0.4.0 — Unreleased
 
-- Fixed jQuery `includePasswords: true` for password-only edits, focused autosave and reload recovery. Password fields remain excluded by default.
+### Upgrading from 0.3.0
 
-- Fixed jQuery `.reset-fields` when a control named `reset` hides the native form method, including pages with the optional `resetForm()` plugin.
+- Use `storage: 'local'` (default), `'session'` or `false`. Rename `urlHash.keepFirstHashPart` to `urlHash.keepPrefix` and `restoreOnMount` to `restoreOnInit`. Both hooks support skipping the initial restore and URL sync. `getStorage(false)` avoids browser storage entirely.
+- Replace `urlHash.restoreMode: 'replace'` with `urlHash.resetMissing: true`. Omit the option for partial updates. Remove `arraySeparator` and imports of `DEF_FORM_SAVER_HASH_ARRAY_SEPARATOR`. The third argument of `serializeFormValuesToUrlHash(values, defaults, includeEmpty)` now controls empty values.
+- Standalone `restoreUrlHashFromStorage` requires `defaultValues` when no active URL form supplies a field list. This keeps excluded and stale fields out of links while preserving drafts shared by multiple forms.
+- The package targets ES2020. See the [React guide](./react/README.md) for browser requirements and examples.
 
-- Fixed React DOM `resetValues()` and `resetDomFormValues()` when a control named `reset` shadows the native form method.
+### Changes and fixes
 
-- jQuery now restores enabled and disabled states for `.save-disabled-state` controls, including flag-only links such as `#d-city=0`. Disabled flags no longer prevent recovery of a focused edit on reload.
+- Both hooks share persistence and edit timers. `useFormSaverDom` and `FormSaverScope` use the Vanilla DOM controller. Single-field edits compare only the edited value. Disabling a controlled form cancels pending timers.
+- Changing `storageKey` isolates pending edits and URL parameters from the previous record. Save before switching if you need to retain pending changes.
+- Fixed duplicate `mapBeforeSave` calls when a storage write fails during DOM link restoration. Fixed native reset with a control named `reset`.
+- React and Vanilla preserve special field names such as `constructor`, `toString` and `__proto__`. Their link helpers serialize explicit nulls as empty values and still read legacy nullable links.
 
-- jQuery now stores a cleared radio group as JSON `null`. Reloading a draft preserves the cleared selection even when `writeEmpty` omits it from the URL. Native reset still restores the HTML default.
+## form-saver-jquery 3.0.0 — Unreleased
 
-- React now isolates records when `storageKey` changes in either hook. Pending edits and unchanged URL parameters from the previous record no longer populate the new draft.
+### Upgrading from 2.0.0
 
-- React now uses the shared edit timers in both hooks. Disabling a controlled form cancels pending timers. Single-field edits compare only the edited value.
+- **URL sync is off by default.** Enable `urlHash: true` or pass an options object. Move `keyField` under `urlHash` and use an explicit name instead of `true`. Replace `keep1stHash` with `urlHash.keepPrefix`. All supported jQuery versions now process controls in DOM order.
+- Pass one options object to initialization and global save/load helpers. String shorthand, positional flags and implicit keys were removed. Supply a nonempty `storageKey` unless `storage: false`. Replace `noUseStorage` with `storage` using `'local'`, `'session'` or `false`. Update URL-only callers before upgrading to avoid unintended local writes. Cleanup helpers also select storage by name.
+- Rename `storePasswords` to `includePasswords` and `load` to `restoreOnInit`. Remove the startup `reset` option and `arraySeparator`. Replace `restoreMode: 'replace'` with `urlHash: { resetMissing: true }`.
+- **Migrate drafts or choose a new key.** Drafts now use `{ values, meta: { savedAt } }` with an optional `meta.disabled` list. Move `_fs_ts` and `_fs_disabled` into metadata. `onLoadStorage` receives field values only. Older flat drafts are ignored and overwritten on the next save. Legacy side keys are left untouched. See the [migration guide](./jquery/README.md#url-encoding-and-older-links).
 
-- React hooks now share draft and URL handling. Fixed a second call to `mapBeforeSave` in DOM forms when restoring a link and the storage write fails.
+### Changes and fixes
 
-- Unified URL parsing for single checkboxes. Only the exact value `1` turns it on. Other explicit values, including `0`, `true`, `false` and an empty value, turn it off. Writes still use `1` and `0`.
-- Fixed empty radio links and stored nulls selecting a radio with the literal value `"null"`. Explicit `#status=null` still selects that option.
+- The TypeScript adapter shares DOM filters, edit timers, storage and URL helpers with Vanilla. Both classic ES5 scripts retain their npm paths. Declarations cover plugins and global helpers. From a checkout, run `npm run build:jquery` and load `jquery/dist/form-saver.src.js`.
+- Cleared text and textarea defaults persist as `""`. A cleared radio group persists as JSON `null`. Native reset still restores the HTML defaults.
+- Fixed whole-form `.reset-fields` with the optional `resetForm()` plugin and controls named `reset`. Passwords stay excluded by default. Opting in enables password-only edits, focused autosave and reload recovery.
+- `.save-disabled-state` restores both states, including flag-only links. With `writeEmpty: true` an enabled field writes `d-city=0`. Disabled flags no longer mask focused edits on reload.
 
-- **Breaking URL API change.** Removed `arraySeparator` and the React export `DEF_FORM_SAVER_HASH_ARRAY_SEPARATOR`. Vanilla Full, React and jQuery write comma-separated lists and accept repeated names on read. Regenerate links with custom delimiters. Remove the separator argument from `serializeFormValuesToUrlHash(values, defaults, includeEmpty)` calls.
+## Shared behavior in Vanilla Full 0.1.0, React 0.4.0 and jQuery 3.0.0
 
-- Fixed cleared single selects in Vanilla, React DOM and jQuery. Drafts retain `""` after `#color=` or `selectedIndex = -1`. Native reset still restores the default option.
-
-- **Breaking jQuery storage change.** Drafts now use `{ values, meta: { savedAt } }` with optional `meta.disabled`. [Migrate old drafts](./jquery/README.md#url-encoding-and-older-links) or change the storage key. `onLoadStorage` receives field values only.
-- Fixed jQuery restoring HTML defaults after clearing inputs and textareas. Native reset still restores the defaults.
-
-- Consolidated storage selection across all adapters. The React `getStorage(false)` helper returns `null` without touching browser storage.
-
-- **Breaking jQuery API change.** Use a single options object for initialization and global save/load calls. Removed positional flags, string shorthand, legacy storage aliases, implicit draft keys and the unscoped reload marker. Supply a nonempty `storageKey` unless `storage: false`. Update URL-only and session callers before upgrading to avoid unintended local writes. Cleanup helpers now select storage by name. All jQuery versions restore in DOM order. Replace `keyField: true` with an explicit name in `urlHash.keyField`. See [migration examples](./jquery/README.md#url-encoding-and-older-links).
-
-- **Breaking changes.** Use `storage: 'local'` (default), `'session'` or `false` in React, Vanilla Full and jQuery. Lite requires storage. Rename React and Vanilla `keepFirstHashPart` and jQuery `keep1stHash` to `urlHash.keepPrefix`. React replaces `restoreOnMount` with `restoreOnInit`, now available in controlled mode too. Disabling it skips initial URL synchronization.
-- **jQuery migration.** URL sync is off by default. Enable `urlHash: true` or move hash options such as `keyField` under `urlHash`. Replace `noUseStorage`, `storePasswords` and `load` with `storage`, `includePasswords` and `restoreOnInit`. See the [migration guide](./jquery/README.md). Removed the startup `reset` option. Disabled states now use the same JSON draft as field values. Legacy side keys are neither read nor deleted.
-
-- **Breaking change.** Removed `restoreMode` without an alias. Use `urlHash.resetMissing` in all URL-enabled packages. Omit it for the former `'merge'` behavior or set it to `true` for `'replace'`.
-- Added independent `writeEmpty` in the same locations. Both flags default to `false`. Enable writing to include cleared fields, empty lists and unchanged checkbox states. Empty parameters clear matching fields even when missing parameters are preserved. React and Vanilla Full now encode explicit null values as empty parameters in `createFormUrl`. Nullable templates still accept the previous `null` spelling.
-
-- Added `npm run pack:vanilla` and included Vanilla in `npm run pack:all`. The Vanilla archive contains Full and Lite ES modules, standalone scripts and declarations. Packaging checks the installed archive in an isolated project.
-- Fixed Vanilla and React handling of field names such as `constructor`, `toString` and `__proto__` in partial drafts, checkbox groups and URL parameters. Returned value maps keep their normal object prototype.
-- Preserved the current `history.state` when React, Vanilla Full or jQuery updates or clears form parameters in the URL.
-- Fixed React hash synchronization and manual restoration exposing excluded or stale draft fields. Forms sharing a storage key retain their drafts. Outside active URL forms, standalone `restoreUrlHashFromStorage` now requires `defaultValues` to identify shareable fields.
-- Migrated jQuery to a TypeScript adapter with shared edit timers, DOM filters, URL and storage helpers. Both classic ES5 scripts retain their package paths. TypeScript declarations now cover the plugins and global helpers. From a source checkout, run `npm run build:jquery` and load `jquery/dist/form-saver.src.js` instead of `jquery/src/form-saver.src.js`.
-- Kept the legacy jQuery 1.7 restore order for `keyField: true` and events. New links can reorder parameters on mixed forms to match the DOM order used by React and Vanilla.
-- Fixed whole-form `.reset-fields` buttons without a target block, including the optional `resetForm()` integration.
-- Moved React DOM and FormSaverScope to the Vanilla DOM controller. Both React hooks reuse the storage read for change detection when merging a draft. The public API is unchanged.
-- Added Vanilla Full with optional URL sync, URL-only mode, partial links, map prefixes, shared link generation and reload recovery. Full and Lite share one DOM controller.
-- Added Vanilla Lite for native DOM controls with local or session drafts, debounced saves, focused autosave and pending edits on reload. ESM and standalone browser builds share the React storage format.
-- Extracted the common TypeScript modules without changing the React public API.
+- `urlHash.resetMissing` and `urlHash.writeEmpty` default to `false`. The first resets omitted fields on recognized links. The second writes empty fields, empty lists and default checkbox states. Explicit empty parameters clear their fields independently of either option.
+- Arrays use comma-separated items. Readers accept repeated names and mixed lists. Regenerate links using custom separators. Hash changes preserve `history.state`.
+- Only `1` checks a single checkbox. Groups keep literal values. `#status=` clears a radio group even with an empty option. `#status=null` selects the literal `null` option when present.
+- A cleared single select stores `""` even if the first option is nonempty. Vanilla Lite shares this draft behavior.
 
 ## form-saver-jquery 2.0.0 — 2026-12-28
 

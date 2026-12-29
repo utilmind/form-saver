@@ -1,6 +1,9 @@
 # FormSaver React
 
-**Migration from 0.3.0.** Use `storage: 'local'` (the default) or `storage: 'session'`. Rename `urlHash.keepFirstHashPart` to `urlHash.keepPrefix` and `restoreOnMount` to `restoreOnInit`. Both hooks support the latter.
+[![React 0.4.0](https://img.shields.io/badge/React-v0.4.0-blue)](https://www.npmjs.com/package/form-saver-react)
+[![React gzip 8.47 KiB](https://img.shields.io/badge/gzip-8.47%20KiB-00765f)](https://github.com/utilmind/form-saver#bundle-size)
+
+**Migration from 0.3.0.** Use `storage: 'local'` (the default) or `storage: 'session'`. Rename `urlHash.keepFirstHashPart` to `urlHash.keepPrefix` and `restoreOnMount` to `restoreOnInit`. Both hooks support `restoreOnInit`. Replace `urlHash.restoreMode` with `urlHash.resetMissing` and remove `arraySeparator`. See [URL encoding](#url-hash-synchronization) for the new serializer signature.
 
 [Try the React playground](https://form-saver.utilmind.com/react/) · [All demos](https://form-saver.utilmind.com/)
 
@@ -16,10 +19,10 @@ The React implementation saves values in a single JSON object and restores them 
 
 ## Installation
 
-Use React 18 or later. This branch ships ES2020 modules and TypeScript declarations. For older browsers, transpile the package in your application build. In a Next.js App Router project, put the hook in a Client Component.
+Use React 18 or later. The package ships ES2020 modules and TypeScript declarations. For older browsers, transpile the package in your application build. In a Next.js App Router project, put the hook in a Client Component.
 
 ```bash
-npm install form-saver-react@0.3.0
+npm install form-saver-react@0.4.0
 ```
 
 To test a local checkout, [install the local archive](#using-it-from-another-local-project).
@@ -234,7 +237,7 @@ Text hash values preserve case. Empty values are intentionally absent from the h
 
 Use `urlHash.keyField` to check whether a shared link contains the key data needed to restore the form. If the named parameter is missing or empty, FormSaver ignores the entire form hash and restores the draft from `localStorage` by default. If you selected `sessionStorage`, it uses that draft instead. The check only establishes that a value is present. It does not validate its contents or detect tampering.
 
-Available in 0.3.0 for `useFormSaver`, `useFormSaverDom` and `FormSaverScope`.
+Available for `useFormSaver`, `useFormSaverDom` and `FormSaverScope`.
 
 ```tsx
 const filters = useFormSaver({
@@ -259,7 +262,7 @@ Use a field that will appear in every shareable link. This option only checks in
 
 ### URL-only mode
 
-Available in 0.3.0. Use this mode for shareable filters that should leave no browser storage draft.
+Use this mode for shareable filters that should leave no browser storage draft.
 
 ```tsx
 const filters = useFormSaver({
@@ -764,7 +767,7 @@ The exported `getStorage()` helper defaults to local storage. Pass `'session'` f
 
 When restoring a link, both hooks reuse the result of `mapBeforeSave` for the URL if the browser blocks the storage write. A failed storage write does not trigger `onSave` or advance `lastSavedAt`, even if the URL changed. Storage helpers catch browser errors internally. The DOM hook's `saveForm()` returns `null` on a failed write. If a pending write fails during `beforeunload`, FormSaver tries to update the enabled hash. Browsers may reload the old address or skip the event, so this cannot guarantee recovery.
 
-React and jQuery share the draft envelope but encode checkbox and list values differently. Use separate storage keys if both implementations run on the same origin.
+Vanilla uses the same draft format as React DOM. jQuery shares the draft envelope but encodes checkbox and list values differently. Give jQuery forms their own storage keys when running on the same origin.
 
 ## Multiple related forms
 
@@ -836,7 +839,7 @@ npm run pack:react
 Install the archive in a separate React or Next.js project. Adjust the path to match your checkout.
 
 ```bash
-npm install ../form-saver/_packs/form-saver-react-0.3.0.tgz
+npm install ../form-saver/_packs/form-saver-react-0.4.0.tgz
 ```
 
 The archive contains compiled ESM, declarations and TypeScript sources for both JavaScript and declaration maps.

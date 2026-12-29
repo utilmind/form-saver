@@ -1,5 +1,9 @@
 # FormSaver Vanilla
 
+[![Vanilla 0.1.0](https://img.shields.io/badge/Vanilla-v0.1.0-blue)](https://www.npmjs.com/package/form-saver-vanilla)
+[![Vanilla Full gzip 5.06 KiB](https://img.shields.io/badge/Full%20gzip-5.06%20KiB-00765f)](https://github.com/utilmind/form-saver#bundle-size)
+[![Vanilla Lite gzip 2.66 KiB](https://img.shields.io/badge/Lite%20gzip-2.66%20KiB-00765f)](https://github.com/utilmind/form-saver#bundle-size)
+
 Full and Lite save named browser controls without runtime dependencies. Both use the same DOM controller, timers and React-compatible storage format. Full also supports URL synchronization. Choose one build per page.
 
 Field names such as `constructor`, `toString` and `__proto__` work like ordinary names. Use `Object.keys(values)` to list saved fields, since a form can also contain a field named `hasOwnProperty`.
@@ -9,7 +13,15 @@ Field names such as `constructor`, `toString` and `__proto__` work like ordinary
 | Full | `form-saver-vanilla` | `dist/form-saver.min.js` | `dist/form-saver.js` |
 | Lite | `form-saver-vanilla/lite` | `dist/form-saver.lite.min.js` | `dist/form-saver.lite.js` |
 
-## Local installation before release
+## Installation
+
+```sh
+npm install form-saver-vanilla@0.1.0
+```
+
+Import `initFormSaver` from `form-saver-vanilla` for Full or `form-saver-vanilla/lite` for Lite. For a classic browser script, choose one of the [standalone files](#browser-script-full). To test a local checkout, install the archive below.
+
+### Local archive
 
 Full and Lite ship together in one package. From the repository root with Node.js 24, run `npm ci` and then `npm run pack:vanilla`. This builds both variants, runs their tests and installs the archive in a temporary project to verify the entry points, types and browser scripts. The workspace stays private.
 
@@ -23,7 +35,7 @@ For a local build without packing, run `npm run build:vanilla` in the repository
 
 ## Browser script (Full)
 
-Serve the selected browser file from the package’s `dist/` directory and initialize after the form exists. The example assumes you copied the Full script to `/js/`. Both scripts expose `FormSaver.init`.
+Initialize after the form exists. Both scripts expose `FormSaver.init`. This example uses the versioned Full build from jsDelivr. To self-host it, copy `dist/form-saver.min.js` from the package and update the script URL. For storage only, use `dist/form-saver.lite.min.js` and omit `urlHash`.
 
 ```html
 <form id="settings">
@@ -31,7 +43,7 @@ Serve the selected browser file from the package’s `dist/` directory and initi
     <label><input type="checkbox" name="rotate"> Rotate</label>
 </form>
 
-<script src="/js/form-saver.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/form-saver-vanilla@0.1.0/dist/form-saver.min.js"></script>
 <script>
     const settings = FormSaver.init('#settings', {
         storageKey: 'map-settings',

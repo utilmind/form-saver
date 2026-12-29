@@ -1,6 +1,6 @@
 {
     "name": "form-saver-jquery",
-    "version": "2.0.0",
+    "version": "3.0.0",
     "private": true,
     "description": "jQuery plugin for saving and restoring form fields in browser storage and the URL hash.",
     "license": "MIT",

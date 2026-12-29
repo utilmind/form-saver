@@ -34,7 +34,7 @@ The completed items below include changes since React 0.3.0 and jQuery 2.0.0. [C
 
 ## React API review
 
-Keep the current API for 0.3.0. Check real consumers before deprecating options.
+Keep the current API for React 0.4.0. Check real consumers before deprecating options.
 
 | Option | Current purpose | Decision to revisit |
 | --- | --- | --- |

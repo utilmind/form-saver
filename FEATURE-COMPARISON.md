@@ -1,12 +1,12 @@
 # FormSaver feature comparison
 
-This table describes [React 0.3.0](./react/README.md) and [jQuery 2.0.0](./jquery/README.md) in this checkout. For proposed changes, see the [post-release plan](./TODO-sync-functionality.md).
+This comparison covers [Vanilla 0.1.0](./vanilla/README.md), [React 0.4.0](./react/README.md) and [jQuery 3.0.0](./jquery/README.md). For proposed changes, see the [post-release plan](./TODO-sync-functionality.md).
 
 Choose `useFormSaver` for controlled React state. For a direct comparison with `jQuery(form).initFormSaver()`, use `useFormSaverDom` or its wrapper `FormSaverScope`. Both operate on named controls in a form or a smaller DOM subtree. All implementations support field names such as `constructor`, `toString` and `__proto__`, including checkbox groups.
 
-## Vanilla Full and Lite (unreleased)
+## Vanilla Full and Lite
 
-[Both Vanilla builds](./vanilla/README.md) share one npm archive. Import `form-saver-vanilla` for Full or `form-saver-vanilla/lite` for Lite. Both run without a framework. Vanilla, both React hooks and jQuery share the same debounce and focused autosave timers. `useFormSaverDom` and `FormSaverScope` also use the Vanilla DOM controller. Controlled forms keep their React state lifecycle. The jQuery adapter shares input filtering, storage access and URL helpers with Vanilla. Direct jQuery handlers preserve synthetic edits and custom value hooks. The tables below compare the two published packages.
+[Both Vanilla builds](./vanilla/README.md) share one npm archive. Import `form-saver-vanilla` for Full or `form-saver-vanilla/lite` for Lite. Both run without a framework. Vanilla, both React hooks and jQuery share the same debounce and focused autosave timers. `useFormSaverDom` and `FormSaverScope` also use the Vanilla DOM controller. Controlled forms keep their React state lifecycle. The jQuery adapter shares input filtering, storage access and URL helpers with Vanilla. Direct jQuery handlers preserve synthetic edits and custom value hooks. The tables below compare the React and jQuery adapters.
 
 | Behavior | Vanilla | Comparison |
 | --- | --- | --- |
@@ -96,6 +96,6 @@ Both packages can [share a hash with map-track-pos](./README.md#sharing-the-hash
 | Transformations and notifications | `mapBeforeSave`, `mapAfterLoad`, `onRestore`, `onSave`, `onError`. | `onLoadStorage`, per-field `.data('load', fn)` and the `restore` event. |
 | Disabled state | Derive it from React state. No automatic attribute persistence. | `.save-disabled-state` writes `d-city=1` for disabled fields and, with `writeEmpty: true`, `d-city=0` for enabled fields. Both flags restore regardless of `writeEmpty`. Partial navigation preserves omitted flags by default. |
 | Group actions | Use React state or a separate DOM scope. | `.reset-fields` supports full resets even with a control named `reset`. Use `.no-reset` for partial resets and `.check-all` for checkboxes. |
-| Runtime | React 18+, ES2020 modules in this branch, TypeScript declarations, SSR-safe initial render and client-side restore. | ES5 browser scripts after global jQuery 1.7–3.x. This branch includes TypeScript declarations for the global helpers and plugins. Requires `URLSearchParams` or a polyfill. Optional Typeahead and `resetForm()` integration. JSON parsing is independent of utilmind commons. |
+| Runtime | React 18+, ES2020 modules, TypeScript declarations, SSR-safe initial render and client-side restore. | ES5 browser scripts after global jQuery 1.7–3.x. Includes TypeScript declarations for the global helpers and plugins. Requires `URLSearchParams` or a polyfill. Optional Typeahead and `resetForm()` integration. JSON parsing is independent of utilmind commons. |
 
 Keep sensitive data out of browser storage and links. The DOM password defaults cannot protect arbitrary values supplied by application code.
