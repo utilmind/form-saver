@@ -2,9 +2,9 @@
 
 [![Vanilla npm version](https://img.shields.io/npm/v/form-saver-vanilla?label=Vanilla)](https://www.npmjs.com/package/form-saver-vanilla)
 [![Vanilla Full gzip 5.06 KiB](https://img.shields.io/badge/Full%20gzip-5.06%20KiB-00765f)](#bundle-size)
-[![Vanilla Lite gzip 2.66 KiB](https://img.shields.io/badge/Lite%20gzip-2.66%20KiB-00765f)](#bundle-size)
+[![Vanilla Lite gzip 2.66 KiB](https://img.shields.io/badge/Lite%20gzip-2.66%20KiB-00765f)](#bundle-size)<br>
 [![React npm version](https://img.shields.io/npm/v/form-saver-react?label=React)](https://www.npmjs.com/package/form-saver-react)
-[![React gzip 8.47 KiB](https://img.shields.io/badge/gzip-8.47%20KiB-00765f)](#bundle-size)
+[![React gzip 8.47 KiB](https://img.shields.io/badge/gzip-8.47%20KiB-00765f)](#bundle-size)<br>
 [![jQuery npm version](https://img.shields.io/npm/v/form-saver-jquery?label=jQuery)](https://www.npmjs.com/package/form-saver-jquery)
 [![jQuery gzip 3.99 KiB](https://img.shields.io/badge/gzip-3.99%20KiB-00765f)](#bundle-size)
 
