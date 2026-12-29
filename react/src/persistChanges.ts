@@ -17,7 +17,7 @@ export function restoreDraft<T extends FormSaverValuesConstraint<T>>(
     hash: string,
     initial: T,
     options: Pick<Destination, 'storage' | 'resetMissing' | 'keyField' | 'keepPrefix'> & {
-        hasNullRadio: (name: string) => boolean
+        getRadioGroups: () => Map<string, boolean>
         ignoredNames?: Iterable<string>
         restoreUnknownKeys?: boolean
         writeEmpty?: boolean

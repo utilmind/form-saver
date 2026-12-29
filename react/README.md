@@ -145,7 +145,9 @@ Match field names (including any `[]` suffix), choices, checkbox defaults and th
 
 **Migration.** Remove `arraySeparator` from URL options and regenerate links that used custom delimiters. Remove imports of `DEF_FORM_SAVER_HASH_ARRAY_SEPARATOR`. For direct calls, change `serializeFormValuesToUrlHash(values, defaults, ',', true)` to `serializeFormValuesToUrlHash(values, defaults, true)`. The third argument now controls whether to include empty values.
 
-A single checkbox writes `1` or `0` when included in the URL. Only the exact value `1` turns it on. Other explicit values, including `0`, `true`, `false` and an empty value, turn it off. Same-name checkbox groups keep literal option values. For radios, `#status=` clears the selection and `#status=null` selects the option with `value="null"` if present.
+A single checkbox writes `1` or `0` when included in the URL. Only the exact value `1` turns it on. Other explicit values, including `0`, `true`, `false` and an empty value, turn it off. Same-name checkbox groups keep literal option values.
+
+For radios, `#status=` clears the selection even when an option has `value=""`. Use nonempty values for shared links. `#status=null` selects the option with `value="null"` if present. With `bind.radio`, allow `null` in the field type (for example, `status: string | null`) to represent a cleared selection.
 
 In DOM forms a single select with no selection saves an empty string. For example, `#color=` selects the empty option if present or clears the selection. Native reset restores the HTML default.
 

@@ -54,6 +54,48 @@ function setup(t) {
 }
 
 for (const adapter of ['jquery', 'vanilla']) {
+    test(adapter + ' resets an omitted radio group without selecting its empty option', (t) => {
+        const { window, form } = setup(t)
+        form.innerHTML = `<input name="status" type="radio" value="yes" checked>
+            <input name="status" type="radio" value="">
+            <input name="city">`
+        window.history.replaceState(null, '', '#city=Rome')
+        const options = { storage: false, urlHash: { resetMissing: true } }
+        if (adapter === 'vanilla') {
+            window.FormSaver.init(form, options)
+        } else {
+            window.jQuery(form).initFormSaver(options)
+        }
+        assert.equal(form.querySelector(':checked'), null)
+    })
+
+    test(adapter + ' clears radio links even with an empty option and a checked default', (t) => {
+        const { window, form } = setup(t)
+        form.innerHTML = `<input name="status" type="radio" value="yes" checked>
+            <input name="status" type="radio" value="">
+            <input name="status" type="radio" value="null">
+            <input name="city" value="Paris">`
+        window.history.replaceState(null, '', '#status=&city=')
+        const options = { storage: false, urlHash: true }
+        if (adapter === 'vanilla') {
+            window.FormSaver.init(form, options)
+        } else {
+            window.jQuery(form).initFormSaver(options)
+        }
+        const selected = () => form.querySelector(':checked')?.value ?? null
+        assert.equal(selected(), null)
+        assert.equal(form.elements.city.value, '')
+        for (const [hash, expected] of [
+            ['#status=null', 'null'],
+            ['#city=Rome', 'null'],
+            ['#status=yes&status=', null]
+        ]) {
+            window.history.replaceState(null, '', hash)
+            window.dispatchEvent(new window.HashChangeEvent('hashchange'))
+            assert.equal(selected(), expected, hash)
+        }
+    })
+
     test(
         adapter + ' distinguishes boolean URL tokens from radio and checkbox option values',
         (t) => {

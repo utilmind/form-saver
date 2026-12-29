@@ -292,7 +292,7 @@ export const readFormValuesFromUrlHash = <TValues extends FormSaverValuesConstra
     keyField?: string,
     fillOmitted = true,
     ignoredNames?: Iterable<string>,
-    hasNullRadio?: (name: string) => boolean
+    getRadioGroups?: () => Map<string, boolean>
 ): Partial<TValues> | null => {
     if (!hash || hash === '#') {
         return null
@@ -316,6 +316,9 @@ export const readFormValuesFromUrlHash = <TValues extends FormSaverValuesConstra
 
     const values: Partial<TValues> = {}
     let hasOwnedValue = false
+    // Only ambiguous tokens need DOM information. Reuse it for the entire link.
+    let groups: Map<string, boolean> | undefined
+    const radioGroups = () => (groups ??= getRadioGroups?.())
 
     const names = fieldNames(templateValues)
     for (const key of names) {
@@ -330,11 +333,13 @@ export const readFormValuesFromUrlHash = <TValues extends FormSaverValuesConstra
             parsed = parseHashArray(entries, template)
         } else {
             const last = decodeHashParamComponent(entries[entries.length - 1])
-            // Preserve older nullable links unless a radio offers the literal string "null".
-            parsed =
-                template === null && last === 'null' && hasNullRadio?.(key)
-                    ? 'null'
-                    : parsePrimitiveByTemplate(last, template)
+            if (last === '' && radioGroups()?.has(key)) {
+                parsed = null
+            } else if (template === null && last === 'null' && radioGroups()?.get(key)) {
+                parsed = 'null'
+            } else {
+                parsed = parsePrimitiveByTemplate(last, template)
+            }
         }
         if (parsed !== undefined) {
             setField(values, key, parsed as TValues[typeof key])
@@ -367,7 +372,9 @@ export const readFormValuesFromUrlHash = <TValues extends FormSaverValuesConstra
             continue
         }
 
-        const omittedValue = getOmittedHashValue(templateValues[key])
+        const omittedValue = radioGroups()?.has(key)
+            ? null
+            : getOmittedHashValue(templateValues[key])
         if (omittedValue !== undefined) {
             setField(values, key, omittedValue as TValues[typeof key])
         }
@@ -383,7 +390,7 @@ export type FormRestoreSource<TValues extends FormSaverValuesConstraint<TValues>
 }
 
 interface ResolveFormRestoreSourceOptions {
-    hasNullRadio?: (name: string) => boolean
+    getRadioGroups?: () => Map<string, boolean>
     ignoredNames?: Iterable<string>
     resetMissing?: boolean
     writeEmpty?: boolean
@@ -408,7 +415,7 @@ export const resolveFormRestoreSource = <TValues extends FormSaverValuesConstrai
         options.keyField,
         options.resetMissing === true,
         options.ignoredNames,
-        options.hasNullRadio
+        options.getRadioGroups
     )
     // A link-only form has no fallback, including session markers on reload.
     if (storageName === false) {

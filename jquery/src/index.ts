@@ -340,6 +340,9 @@ function load(form: JQuery, config: FormSaverOptions, navigation?: boolean) {
         if (multiple(group)) {
             return '[]'
         }
+        if (field.type === 'radio') {
+            return null
+        }
         return field.type === 'checkbox' ? Number(field.defaultChecked) : ''
     }
 

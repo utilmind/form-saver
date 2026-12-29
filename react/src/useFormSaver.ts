@@ -21,7 +21,11 @@ import {
     DEF_FORM_SAVER_SAVE_EVENT
 } from '../../core/defaults.js'
 import { createEditTimers } from '../../core/domController.js'
-import { hasNullRadio, ignoredFieldNames, withoutIgnoredFields } from '../../core/domControls.js'
+import {
+    ignoredFieldNames,
+    indexRadioGroups,
+    withoutIgnoredFields
+} from '../../core/domControls.js'
 import { fieldNames, getField, hasField, setField } from '../../core/fields.js'
 import { subscribeToPageUnload } from '../../core/pageUnload.js'
 import { prepareFormValuesForSave } from '../../core/storage.js'
@@ -235,7 +239,7 @@ export const useFormSaver = <TValues extends FormSaverValuesConstraint<TValues>>
                         keyField,
                         keepPrefix,
                         ignoredNames: ignoredFieldNames(boundControls.current),
-                        hasNullRadio: (name) => hasNullRadio(boundControls.current, name),
+                        getRadioGroups: () => indexRadioGroups(boundControls.current),
                         filter: (values) =>
                             withoutIgnoredFields<TValues>(values, boundControls.current),
                         mapAfterLoad: callbacks.current.mapAfterLoad,

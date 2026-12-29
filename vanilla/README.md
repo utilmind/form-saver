@@ -122,6 +122,8 @@ const snapshot = createFormUrl(location.href, saver.getValues(), options)
 
 A null value such as an unselected radio group is written as an empty parameter. The preset changes just two fields. The snapshot includes eligible fields, even empty strings, empty lists and explicit checkbox states. Both calls leave the address bar untouched. Use matching controls on the receiving form and include a nonempty key if it requires `keyField`.
 
+For a radio group, `#status=` clears the selection even when an option has `value=""`. Use nonempty option values for shared links. A draft can distinguish a selected empty option (`""`) from no selection (`null`).
+
 `resetMissing: true` changes how a recognized link is read. It does not change how fields are written. A map prefix alone contains no form parameters, so it cannot reset the form.
 
 ## Common options

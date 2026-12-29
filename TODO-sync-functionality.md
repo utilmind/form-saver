@@ -19,6 +19,10 @@ The completed items below include changes since React 0.3.0 and jQuery 2.0.0. [C
 - [x] **Save delay.** Default to 99 ms in both packages.
 - [x] **React method names.** Both hooks expose `saveForm()`. DOM mode also exposes `loadForm()`.
 
+## Planned for the release after the upcoming Vanilla launch
+
+- [ ] **Form clearing.** Add `clearValues()` for Vanilla, React and jQuery. Keep `resetValues()` for restoring defaults and `clearStoredValues()` for deleting drafts. Compare with the jQuery `resetForm()` plugin, including its reset and clear modes, before choosing the final API. Specify behavior for checkbox and radio groups, selects, excluded fields, Typeahead, notifications, storage and URL updates. Decide separately whether to support `data-def`. Test forms with nonempty defaults so resetting and clearing stay distinct.
+
 ## Ideas awaiting a decision
 
 - **jQuery transformations.** Defer `mapBeforeSave` until a concrete use case justifies it.

@@ -1,7 +1,7 @@
 import {
     collectDomFormDefaultValues,
     getDomFormControls,
-    hasNullRadio
+    indexRadioGroups
 } from '../../core/domControls.js'
 import { getField, setField } from '../../core/fields.js'
 import { writePageUnloadMarker } from '../../core/pageUnload.js'
@@ -159,8 +159,7 @@ export const initFormSaver: (target: HTMLElement | string, options: FormSaverOpt
                     template,
                     {
                         storage: hashChange ? false : storage,
-                        hasNullRadio: (name) =>
-                            hasNullRadio(getDomFormControls(root, options), name),
+                        getRadioGroups: () => indexRadioGroups(getDomFormControls(root, options)),
                         keyField,
                         resetMissing,
                         keepPrefix

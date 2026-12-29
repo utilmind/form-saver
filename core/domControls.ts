@@ -31,15 +31,17 @@ export type SupportedControl = HTMLInputElement | HTMLTextAreaElement | HTMLSele
 export const isIgnoredControl = (target: EventTarget | null, selector?: string): boolean =>
     !!(target as Partial<Element> | null)?.closest?.(selector || DEF_DOM_IGNORE_SELECTOR)
 
-// Only inspect controls for the ambiguous legacy URL token "null".
-export function hasNullRadio(controls: Iterable<HTMLElement>, name: string): boolean {
+// Index each radio group once. The flag distinguishes a literal "null" option
+// from the legacy URL spelling for an unselected nullable field.
+export function indexRadioGroups(controls: Iterable<HTMLElement>) {
+    const groups = new Map<string, boolean>()
     for (const control of controls) {
         const input = control as HTMLInputElement
-        if (input.type === 'radio' && input.name === name && input.value === 'null') {
-            return true
+        if (input.type === 'radio') {
+            groups.set(input.name, input.value === 'null' || !!groups.get(input.name))
         }
     }
-    return false
+    return groups
 }
 
 export function* ignoredFieldNames(controls: Iterable<Element>): Generator<string> {

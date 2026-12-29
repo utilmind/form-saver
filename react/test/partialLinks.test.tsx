@@ -276,6 +276,55 @@ it.each([false, true])('keeps an explicit single-select clear with writeEmpty=%s
     expect(color.selectedIndex).toBe(-1)
 })
 
+it.each(['controlled', 'dom'])(
+    'clears radio links even with an empty option in %s forms',
+    (mode) => {
+        window.history.replaceState(null, '', '#map&status=&city=')
+        const values = ['yes', '', 'null']
+        function ControlledFields() {
+            const saver = useFormSaver<{ status: string | null; city: string }>({
+                ...options,
+                initialValues: { status: 'yes', city: 'Paris' }
+            })
+            return (
+                <>
+                    {values.map((value) => (
+                        <input key={value} type="radio" {...saver.bind.radio('status', value)} />
+                    ))}
+                    <input {...saver.bind.text('city')} />
+                </>
+            )
+        }
+        const { container } = render(
+            mode === 'controlled' ? (
+                <ControlledFields />
+            ) : (
+                <FormSaverScope {...options}>
+                    {values.map((value) => (
+                        <input
+                            key={value}
+                            type="radio"
+                            name="status"
+                            value={value}
+                            defaultChecked={value === 'yes'}
+                        />
+                    ))}
+                    <input name="city" defaultValue="Paris" />
+                </FormSaverScope>
+            )
+        )
+        const selected = () => container.querySelector<HTMLInputElement>(':checked')?.value ?? null
+        expect(selected()).toBeNull()
+        expect(readStoredForm(storageKey)?.values).toEqual({ status: null, city: '' })
+        navigate('#map&status=null')
+        expect(selected()).toBe('null')
+        navigate('#map&city=Rome')
+        expect(selected()).toBe('null')
+        navigate('#map&status=yes&status=')
+        expect(selected()).toBeNull()
+    }
+)
+
 it('keeps legacy null tokens for nullable fields without a literal radio option', () => {
     window.history.replaceState(null, '', '#map&other=null')
     const { result } = renderHook(() =>

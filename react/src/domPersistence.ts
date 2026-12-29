@@ -3,7 +3,7 @@ import {
     collectDomFormDefaultValues,
     type DomControlOptions,
     getDomFormControls,
-    hasNullRadio
+    indexRadioGroups
 } from '../../core/domControls.js'
 import { subscribeToPageUnload } from '../../core/pageUnload.js'
 import { prepareFormValuesForSave } from '../../core/storage.js'
@@ -80,8 +80,8 @@ export function connectDomPersistence(
                     keyField,
                     keepPrefix,
                     storage: hashChange ? false : storage,
-                    hasNullRadio: (name) =>
-                        hasNullRadio(getDomFormControls(root, controlOptions), name),
+                    getRadioGroups: () =>
+                        indexRadioGroups(getDomFormControls(root, controlOptions)),
                     mapAfterLoad: callbacks.current.mapAfterLoad
                 }
             )

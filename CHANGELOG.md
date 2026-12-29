@@ -4,6 +4,8 @@ Vanilla, React and jQuery have independent version numbers. Each package lists i
 
 ## Unreleased
 
+- Fixed radio groups with an empty option and a checked default. Across Vanilla Full, React and jQuery, `#status=` clears the selection, as does omitting the group from a recognized link with `resetMissing: true`. Storage can still distinguish a selected empty option from no selection.
+
 - Fixed jQuery `includePasswords: true` for password-only edits, focused autosave and reload recovery. Password fields remain excluded by default.
 
 - Fixed jQuery `.reset-fields` when a control named `reset` hides the native form method, including pages with the optional `resetForm()` plugin.
