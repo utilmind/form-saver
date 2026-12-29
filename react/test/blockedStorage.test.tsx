@@ -8,6 +8,7 @@ import {
     readStoredForm,
     useFormSaver,
     useFormSaverDom,
+    type UseFormSaverDomOptions,
     writeStoredForm
 } from '../src/index'
 
@@ -30,9 +31,12 @@ afterEach(() => {
 })
 
 describe.each(['controlled', 'DOM'])('%s storage failures', (mode) => {
-    const renderSearch = (urlHash: boolean) => {
+    const renderSearch = (
+        urlHash: boolean,
+        callbacks: Pick<UseFormSaverDomOptions, 'mapAfterLoad' | 'mapBeforeSave' | 'onRestore'> = {}
+    ) => {
         const onSave = vi.fn()
-        const options = { storageKey, urlHash, debounceMs: 0, onSave }
+        const options = { storageKey, urlHash, debounceMs: 0, onSave, ...callbacks }
         const Search = () => {
             const form = useFormSaver({ ...options, initialValues: { q: '' } })
             return <input {...form.bind.text('q')} />
@@ -88,6 +92,21 @@ describe.each(['controlled', 'DOM'])('%s storage failures', (mode) => {
         expect(window.location.hash).toBe('#q=New+York')
         expect(onSave).not.toHaveBeenCalled()
         expect(readStoredForm(storageKey, { storage: 'session' })).toBeNull()
+    })
+
+    it('transforms a restored link once when the draft cannot be written', () => {
+        blockLocalStorage()
+        window.history.replaceState(null, '', '/#q=Paris')
+        const onRestore = vi.fn()
+        const mapAfterLoad = vi.fn(() => ({ q: 'PARIS' }))
+        const mapBeforeSave = vi.fn(() => ({ q: 'Paris 1' }))
+        const { input, onSave } = renderSearch(true, { mapAfterLoad, mapBeforeSave, onRestore })
+        expect(input.value).toBe('PARIS')
+        expect(mapAfterLoad).toHaveBeenCalledTimes(1)
+        expect(onRestore).toHaveBeenCalledTimes(1)
+        expect(mapBeforeSave).toHaveBeenCalledExactlyOnceWith({ q: 'PARIS' })
+        expect(window.location.hash).toBe('#q=Paris+1')
+        expect(onSave).not.toHaveBeenCalled()
     })
 
     it('keeps storage-only edits out of the URL when access is blocked', () => {

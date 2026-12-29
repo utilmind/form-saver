@@ -6,24 +6,15 @@ import {
     hasNullRadio
 } from '../../core/domControls.js'
 import { subscribeToPageUnload } from '../../core/pageUnload.js'
-import { mergeFormValues, readStoredForm, writeStoredForm } from '../../core/storage.js'
-import type { BrowserStorageName, FormSaverValues } from '../../core/types.js'
-import {
-    getRegisteredUrlHashDefaultValues,
-    getUrlSaveResult,
-    resolveFormRestoreSource,
-    type resolveUrlHashOptions,
-    selectUrlHashValues,
-    subscribeToHashChanges,
-    writeFormValuesToUrlHash
-} from '../../core/urlHash.js'
-import { persistChanges } from './persistChanges.js'
+import { prepareFormValuesForSave } from '../../core/storage.js'
+import type { FormSaverValues } from '../../core/types.js'
+import { subscribeToHashChanges } from '../../core/urlHash.js'
+import { persistChanges, restoreDraft, type SaveReason } from './persistChanges.js'
 import type { UseFormSaverDomOptions } from './types.js'
+import type { Destination } from './useDestination.js'
 
-interface DomPersistenceOptions extends ReturnType<typeof resolveUrlHashOptions> {
-    storageKey: string
-    storage: BrowserStorageName | false
-    mergeUnknownKeys: boolean
+interface DomPersistenceOptions {
+    destination: Destination
     controlOptions: DomControlOptions
     callbacks: { current: UseFormSaverDomOptions }
     setRestoredAt: (timestamp: number) => void
@@ -36,64 +27,30 @@ export function connectDomPersistence(
     config: DomPersistenceOptions,
     controls: DomControls
 ) {
+    const { destination, controlOptions, callbacks, setRestoredAt, setLastSavedAt } = config
     const {
         storageKey,
         storage,
-        mergeUnknownKeys,
-        controlOptions,
-        callbacks,
-        setRestoredAt,
-        setLastSavedAt,
         urlHashEnabled,
         restoreFromUrlHash,
         resetMissing,
-        writeEmpty,
         keyField,
-        keepPrefix,
-        urlHashHistoryMode: historyMode
-    } = config
-    const storageOptions = storage === false ? null : { storage, mergeUnknownKeys }
+        keepPrefix
+    } = destination
     const missingStorageKey = storage !== false && !storageKey
     const defaults = () => collectDomFormDefaultValues(root, controlOptions)
-    const prepare = (values: FormSaverValues) => {
-        const { mapBeforeSave } = callbacks.current
-        return mapBeforeSave ? mapBeforeSave(values) : values
-    }
-
-    const writeHash = (values: FormSaverValues, stored?: Draft | null) => {
-        if (!urlHashEnabled) {
-            return
-        }
-        const combined =
-            stored && mergeUnknownKeys
-                ? mergeFormValues<FormSaverValues>(stored.values, values, true)
-                : values
-        const template =
-            storage === false
-                ? defaults()
-                : (getRegisteredUrlHashDefaultValues<FormSaverValues>(storageKey, storage) ?? {})
-        writeFormValuesToUrlHash<FormSaverValues>(
-            selectUrlHashValues<FormSaverValues>(combined, template),
-            historyMode,
-            template,
-            keepPrefix,
-            writeEmpty
+    const persist = (values: FormSaverValues, reason: SaveReason) => {
+        const { saved, current } = persistChanges<FormSaverValues>(
+            destination,
+            prepareFormValuesForSave<FormSaverValues>(values, callbacks.current.mapBeforeSave),
+            defaults,
+            reason
         )
-    }
-
-    const syncHash = (values: FormSaverValues) => {
-        if (urlHashEnabled) {
-            const stored =
-                storageOptions && mergeUnknownKeys
-                    ? readStoredForm<FormSaverValues>(storageKey, storageOptions)
-                    : null
-            writeHash(prepare(values), stored)
+        if (saved) {
+            setLastSavedAt(saved.meta.savedAt)
+            callbacks.current.onSave?.(saved.values, saved.meta)
         }
-    }
-
-    const saved = (draft: Draft) => {
-        setLastSavedAt(draft.meta.savedAt)
-        callbacks.current.onSave?.(draft.values, draft.meta)
+        return saved ?? current
     }
 
     const save = (unloading: boolean) => {
@@ -101,27 +58,7 @@ export function connectDomPersistence(
             return null
         }
         try {
-            const next = prepare(controls.getValues())
-            const { previous, written, current } = persistChanges<FormSaverValues>(
-                storageKey,
-                storage,
-                next,
-                mergeUnknownKeys,
-                true
-            )
-            const oldHash = storage === false ? window.location.hash : undefined
-            if (!unloading || !current) {
-                if (written) {
-                    writeHash(written.values)
-                } else {
-                    writeHash(next, previous)
-                }
-            }
-            const result = written ?? getUrlSaveResult<FormSaverValues>(oldHash, next)
-            if (result) {
-                saved(result)
-            }
-            return result ?? current
+            return persist(controls.getValues(), unloading ? 'unload' : 'save')
         } catch (error) {
             callbacks.current.onError?.(error)
             return null
@@ -134,52 +71,40 @@ export function connectDomPersistence(
         }
         try {
             const initial = defaults()
-            const source = resolveFormRestoreSource<FormSaverValues>(
+            const { source, draft } = restoreDraft<FormSaverValues>(
                 storageKey,
-                restoreFromUrlHash ? window.location.hash : '',
+                restoreFromUrlHash,
                 initial,
                 {
+                    resetMissing,
+                    keyField,
+                    keepPrefix,
                     storage: hashChange ? false : storage,
                     hasNullRadio: (name) =>
                         hasNullRadio(getDomFormControls(root, controlOptions), name),
-                    resetMissing,
-                    keyField,
-                    keepPrefix
+                    mapAfterLoad: callbacks.current.mapAfterLoad
                 }
             )
-            if (!source.values) {
-                if (!hashChange) {
-                    syncHash(initial)
+            if (!draft) {
+                if (!source && !hashChange && urlHashEnabled) {
+                    persist(initial, 'sync')
                 }
                 return null
             }
 
-            const meta = source.stored?.meta ?? { savedAt: Date.now() }
-            const { mapAfterLoad } = callbacks.current
-            const values = mapAfterLoad ? mapAfterLoad(source.values, meta) : source.values
-            if (!values) {
-                return null
-            }
-            const draft = { values, meta }
+            const { values, meta } = draft
             controls.restore(draft)
             const complete = controls.getValues()
             setRestoredAt(meta.savedAt)
             callbacks.current.onRestore?.(values, meta)
 
-            if (storageOptions) {
-                if (source.source === 'hash') {
-                    const written = writeStoredForm<FormSaverValues>(
-                        storageKey,
-                        prepare(complete),
-                        storageOptions
-                    )
-                    if (written) {
-                        writeHash(written.values)
-                        saved(written)
-                        return written
-                    }
+            if (storage !== false) {
+                if (source === 'hash') {
+                    return persist(complete, 'restore') ?? draft
                 }
-                syncHash(complete)
+                if (urlHashEnabled) {
+                    persist(complete, 'sync')
+                }
             }
             return draft
         } catch (error) {

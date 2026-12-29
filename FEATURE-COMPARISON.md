@@ -38,7 +38,7 @@ These names describe the current branch. React DOM includes `useFormSaverDom` an
 | Initial restore | `restoreOnInit` | `restoreOnInit` | Defaults to true. Disabling it leaves later navigation enabled when URL sync is on. |
 | Transform loaded values | `onLoadStorage` | `mapAfterLoad` | Different stages. jQuery transforms the storage draft. React transforms the selected restore data, including links. |
 | URL behavior | No direct options | `urlHash.restore`, `urlHash.historyMode` | React can ignore incoming links or push history entries. |
-| Persistence and callbacks | No direct options | `enabled`, `mergeUnknownKeys`, `mapBeforeSave`, `onRestore`, `onSave`, `onError` | React supports pausing, draft merging, transforms and callbacks. |
+| Persistence and callbacks | No direct options | `enabled`, `mergeUnknownKeys`, `mapBeforeSave`, `onRestore`, `onSave`, `onError` | React supports pausing, draft merging, transforms and callbacks. Both hooks reuse the transformed values for the URL if the storage write fails. |
 | DOM selection | Fixed selectors and classes | `controlSelector`, `ignoreSelector` (DOM) | React DOM can customize control discovery and exclusions. |
 | Controlled state | No direct options | `initialValues`, `saveOnMount`, `restoreUnknownKeys` (controlled) | These options govern React state and its initial save. |
 

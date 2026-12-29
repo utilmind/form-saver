@@ -4,6 +4,8 @@ Vanilla, React and jQuery have independent version numbers. Each package lists i
 
 ## Unreleased
 
+- React hooks now share draft and URL handling. Fixed a second call to `mapBeforeSave` in DOM forms when restoring a link and the storage write fails.
+
 - Unified URL parsing for single checkboxes. Only the exact value `1` turns it on. Other explicit values, including `0`, `true`, `false` and an empty value, turn it off. Writes still use `1` and `0`.
 - Fixed empty radio links and stored nulls selecting a radio with the literal value `"null"`. Explicit `#status=null` still selects that option.
 
