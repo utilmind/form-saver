@@ -19,29 +19,24 @@ import {
     DEF_FORM_SAVER_AUTOSAVE_MS,
     DEF_FORM_SAVER_DEBOUNCE_MS,
     DEF_FORM_SAVER_SAVE_EVENT
-} from './defaults.js'
-import { ignoredFieldNames, withoutIgnoredFields } from './domControls.js'
-import { useFocusedControlAutosave } from './focusedControlAutosave.js'
-import { subscribeToPageUnload } from './pageUnload.js'
-import { useBrowserLayoutEffect } from './reactEffects.js'
+} from '../../core/defaults.js'
+import { ignoredFieldNames, withoutIgnoredFields } from '../../core/domControls.js'
+import { subscribeToPageUnload } from '../../core/pageUnload.js'
 import {
     mergeFormValues,
     prepareFormValuesForSave,
     readStoredForm,
     removeStoredForm,
     writeStoredForm
-} from './storage.js'
+} from '../../core/storage.js'
 import type {
     FormSaverFieldName,
     FormSaverMeta,
     FormSaverPrimitive,
     FormSaverValue,
     FormSaverValuesConstraint,
-    StoredFormSaverData,
-    UseFormSaverBinders,
-    UseFormSaverOptions,
-    UseFormSaverResult
-} from './types.js'
+    StoredFormSaverData
+} from '../../core/types.js'
 import {
     clearFormValuesFromUrlHash,
     getRegisteredUrlHashDefaultValues,
@@ -52,8 +47,11 @@ import {
     subscribeToHashChanges,
     subscribeToUrlHashDefaultValues,
     writeFormValuesToUrlHash
-} from './urlHash.js'
-import { areFormSaverValueMapsEqual, haveFormSaverValuesChanged } from './valueEquality.js'
+} from '../../core/urlHash.js'
+import { areFormSaverValueMapsEqual, haveFormSaverValuesChanged } from '../../core/valueEquality.js'
+import { useFocusedControlAutosave } from './focusedControlAutosave.js'
+import { useBrowserLayoutEffect } from './reactEffects.js'
+import type { UseFormSaverBinders, UseFormSaverOptions, UseFormSaverResult } from './types.js'
 
 // Converts persisted primitive values to a controlled input string.
 const valueToInputString = (value: FormSaverValue | undefined): string =>

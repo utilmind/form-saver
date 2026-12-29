@@ -1,7 +1,7 @@
 /**
  * Browser storage adapter for persisted form state.
  *
- * This module owns the serialized storage envelope used by the React hook. All
+ * This module owns the serialized storage envelope shared by FormSaver adapters. All
  * reads, writes, and deletes are best-effort because localStorage/sessionStorage
  * may be unavailable during SSR, blocked by browser privacy settings, full, or
  * contain stale invalid JSON.

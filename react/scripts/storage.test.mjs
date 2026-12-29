@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
-import { writeStoredForm } from '../dist/storage.js'
+import { writeStoredForm } from '../dist/index.js'
 
 function withStorage(run) {
     const originalWindow = Object.getOwnPropertyDescriptor(globalThis, 'window')

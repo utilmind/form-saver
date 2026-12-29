@@ -9,9 +9,10 @@ import {
     collectDomFormDefaultValues,
     collectDomFormValues,
     createFormUrl,
-    restoreDomFormValues
+    restoreDomFormValues,
+    serializeFormValuesToUrlHash
 } from '../react/dist/index.js'
-import { readFormValuesFromUrlHash, serializeFormValuesToUrlHash } from '../react/dist/urlHash.js'
+import { readFormValuesFromUrlHash } from '../react/dist/core/urlHash.js'
 
 const require = createRequire(new URL('../jquery/package.json', import.meta.url))
 const { JSDOM } = require('jsdom')

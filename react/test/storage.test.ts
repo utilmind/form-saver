@@ -16,7 +16,7 @@ import {
     removeStoredForm,
     removeStoredValueKeys,
     writeStoredForm
-} from '../src/storage'
+} from '../../core/storage'
 
 interface TestValues {
     query: string

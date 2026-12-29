@@ -11,6 +11,7 @@ import { getStorage } from './storage.js'
 import type { BrowserStorageName, FormSaverValuesConstraint, StoredFormSaverData } from './types.js'
 import { areFormSaverValuesEqual } from './valueEquality.js'
 
+// Preserve the key used by form-saver-react 0.3.0 across reloads and upgrades.
 const PAGE_UNLOAD_MARKERS_KEY = 'form-saver-react:page-unload-markers'
 
 type PageUnloadMarker = {

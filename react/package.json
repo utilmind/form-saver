@@ -20,7 +20,7 @@
         "LICENSE.txt"
     ],
     "scripts": {
-        "build": "tsc -p tsconfig.json",
+        "build": "tsc -p tsconfig.json && node scripts/build-entry.mjs",
         "typecheck": "tsc -p tsconfig.json --noEmit",
         "lint": "npm --prefix .. run lint",
         "lint:fix": "npm --prefix .. run lint:fix",

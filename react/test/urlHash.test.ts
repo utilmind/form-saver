@@ -6,14 +6,14 @@
 
 import { beforeEach, describe, expect, it } from 'vitest'
 
-import { writeStoredForm } from '../src/storage'
+import { writeStoredForm } from '../../core/storage'
 import {
     clearFormValuesFromUrlHash,
     readFormValuesFromUrlHash,
     restoreUrlHashFromStorage,
     serializeFormValuesToUrlHash,
     writeFormValuesToUrlHash
-} from '../src/urlHash'
+} from '../../core/urlHash'
 import { installTestBrowserStorage } from './testStorage'
 
 interface HashSettings {

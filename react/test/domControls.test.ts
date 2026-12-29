@@ -5,7 +5,7 @@ import {
     collectDomFormValues,
     resetDomFormValues,
     restoreDomFormValues
-} from '../src/domControls'
+} from '../../core/domControls'
 
 class FakeBaseControl {
     public name = ''

@@ -11,9 +11,9 @@
 import { act, cleanup, fireEvent, render, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { readStoredForm, writeStoredForm } from '../../core/storage'
+import type { FormSaverUrlHashOptions } from '../../core/types'
 import { FormSaverScope } from '../src/FormSaverScope'
-import { readStoredForm, writeStoredForm } from '../src/storage'
-import type { FormSaverUrlHashOptions } from '../src/types'
 import { useFormSaverDom } from '../src/useFormSaverDom'
 import { installTestBrowserStorage } from './testStorage'
 

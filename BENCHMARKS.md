@@ -32,3 +32,16 @@ Each cell shows **mount and restore / one edit and save**. DOM uses `useFormSave
 - The harness checks all restored fields, saved values and the edited URL parameter or absence of a hash outside the timed sections. It measures synchronous work through event dispatch. Browser paint, deferred React work and physical disk flushes can happen later.
 
 For a future shared controller, compare the storage-only and URL cases separately. URL synchronization adds considerable work on large forms. Profile serialization and history updates separately before choosing an optimization.
+
+## Shared core extraction
+
+The same Chrome setup after moving the framework-independent modules to `core/` produced 23,273 minified bytes, 8,176 gzip bytes and 7,374 Brotli bytes for React. jQuery sizes stayed unchanged. All 12 existing implementation modules retained the same compiled statements after excluding imports and the export barrel.
+
+Median milliseconds per edit with the same workload, in order of 10, 100 and 500 fields:
+
+| Destination | jQuery | React DOM | React controlled |
+| --- | ---: | ---: | ---: |
+| localStorage | 0.100 / 0.620 / 2.870 | 0.040 / 0.170 / 1.220 | 0.110 / 0.265 / 1.340 |
+| localStorage + URL | 0.365 / 1.225 / 5.305 | 0.375 / 1.025 / 4.545 | 0.360 / 0.835 / 3.685 |
+
+The unchanged jQuery control also varied between runs, particularly with the URL enabled on small forms. Treat these readings as a regression check. They do not establish a speedup.

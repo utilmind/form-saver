@@ -12,8 +12,8 @@ export {
     DEF_FORM_SAVER_DEBOUNCE_MS,
     DEF_FORM_SAVER_HASH_ARRAY_SEPARATOR,
     DEF_FORM_SAVER_SAVE_EVENT
-} from './defaults.js'
-export type { DomControlOptions } from './domControls.js'
+} from '../../core/defaults.js'
+export type { DomControlOptions } from '../../core/domControls.js'
 export type { FormSaverScopeProps } from './FormSaverScope.js'
 export { FormSaverScope } from './FormSaverScope.js'
 //
@@ -23,7 +23,7 @@ export {
     getDomFormControls,
     resetDomFormValues,
     restoreDomFormValues
-} from './domControls.js'
+} from '../../core/domControls.js'
 //
 export {
     clearStorageKeys,
@@ -32,13 +32,13 @@ export {
     removeStoredForm,
     removeStoredValueKeys,
     writeStoredForm
-} from './storage.js'
+} from '../../core/storage.js'
 //
 export {
     createFormUrl,
     restoreUrlHashFromStorage,
     serializeFormValuesToUrlHash
-} from './urlHash.js'
+} from '../../core/urlHash.js'
 //
 export type {
     BrowserStorageName,
@@ -54,12 +54,14 @@ export type {
     ReadStoredFormOptions,
     RestoreUrlHashFromStorageOptions,
     StoredFormSaverData,
+    WriteStoredFormOptions
+} from '../../core/types.js'
+export type {
     UseFormSaverBinders,
     UseFormSaverDomOptions,
     UseFormSaverDomResult,
     UseFormSaverOptions,
-    UseFormSaverResult,
-    WriteStoredFormOptions
+    UseFormSaverResult
 } from './types.js'
 export { useFormSaver } from './useFormSaver.js'
 export { useFormSaverDom } from './useFormSaverDom.js'

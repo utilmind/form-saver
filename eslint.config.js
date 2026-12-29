@@ -13,6 +13,7 @@ import tseslint from 'typescript-eslint'
 const tsconfigRootDir = dirname(fileURLToPath(import.meta.url))
 
 const TS_FILES = [
+    'core/**/*.ts',
     'react/src/**/*.{ts,tsx}',
     'react/test/**/*.{ts,tsx}',
     'demo/react/src/**/*.{ts,tsx}',
@@ -82,6 +83,23 @@ export default [
             'no-console': 'off',
             'no-debugger': 'error',
             'prefer-const': 'error'
+        }
+    },
+
+    {
+        files: ['core/**/*.ts'],
+        rules: {
+            'no-restricted-imports': [
+                'error',
+                {
+                    patterns: [
+                        {
+                            regex: '^(?![.]/|[.][.]/)',
+                            message: 'Keep the shared core independent of frameworks and packages.'
+                        }
+                    ]
+                }
+            ]
         }
     },
 

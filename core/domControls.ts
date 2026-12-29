@@ -1,16 +1,12 @@
 /**
  * Native DOM control helpers for the DOM-based FormSaver API.
  *
- * These functions intentionally work with real browser controls rather than
- * React state. They are used by useFormSaverDom and are best suited for
- * uncontrolled native inputs, textareas, and selects.
+ * Read and restore native inputs, textareas and selects inside a DOM container.
  *
- * The DOM hook supports only standard named DOM controls: <input>, <select>, and
+ * This module supports only standard named DOM controls: <input>, <select>, and
  * <textarea>. Hidden inputs, readonly inputs, and readonly textareas are skipped
  * by default, as are non-data input types such as 'file', 'image', 'button', 'reset',
  * and 'submit'. Password inputs are skipped unless includePasswords is enabled.
- * For custom React controls or UI-library widgets, use the typed bind helpers
- * from useFormSaver.ts instead; see the README examples.
  */
 
 import type { FormSaverValue, FormSaverValues, FormSaverValuesConstraint } from './types.js'
