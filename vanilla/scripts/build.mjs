@@ -9,7 +9,7 @@ for (const lite of [true, false]) {
     const name = lite ? 'FormSaver Lite' : 'FormSaver Full'
     const file = lite ? 'dist/form-saver.lite' : 'dist/form-saver'
     const esmEntry = lite ? 'src/lite.ts' : 'src/index.ts'
-    const browserEntry = lite ? 'src/browser.ts' : 'src/full-browser.ts'
+    const browserEntry = lite ? 'src/browser-lite.ts' : 'src/browser-full.ts'
     for (const format of ['es', 'iife']) {
         const browser = format === 'iife'
         const { output } = await build({
