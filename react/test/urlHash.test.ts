@@ -38,6 +38,29 @@ beforeEach(() => {
 })
 
 describe('URL hash form values', () => {
+    for (const mode of ['replace', 'push'] as const) {
+        it('preserves current history state on hash writes and clears with ' + mode, () => {
+            const { history, location } = window
+            const route = { route: 17, scroll: { y: 150 } }
+            history.replaceState(route, '', '/settings?tab=map#map&city=Riga')
+            const length = history.length
+
+            writeFormValuesToUrlHash({ city: 'Bonn' }, mode, {}, true)
+            expect(location.hash).toBe('#map&city=Bonn')
+            expect(history.state).toEqual(route)
+            expect(history.length).toBe(length + (mode === 'push' ? 1 : 0))
+
+            // A router can update its state between two FormSaver calls.
+            history.replaceState(0, '', location.href)
+            clearFormValuesFromUrlHash(mode, true)
+            expect(location.pathname + location.search + location.hash).toBe(
+                '/settings?tab=map#map'
+            )
+            expect(history.state).toBe(0)
+            expect(history.length).toBe(length + (mode === 'push' ? 2 : 0))
+        })
+    }
+
     it('serializes non-empty values, compact booleans, and comma-separated arrays by default', () => {
         expect(
             serializeFormValuesToUrlHash<HashSettings>(

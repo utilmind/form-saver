@@ -74,7 +74,7 @@ The browser equivalent is `FormSaver.createFormUrl(baseUrl, values, options)`. I
 | `keyField` | Unset | Require a nonempty parameter before accepting a link. An invalid link falls back to the draft on startup and leaves live edits alone on navigation |
 | `restoreMode` | `'merge'` | Apply only explicit fields over the saved draft on load or live values on hash changes. Use `'replace'` for a complete snapshot |
 | `arraySeparator` | `','` | Encode each item separately. Use `false` for repeated names. Match this setting across apps |
-| `historyMode` | `'replace'` | Use `'push'` for a new history entry on each changed hash |
+| `historyMode` | `'replace'` | Use `'push'` for a new history entry on each changed hash. Both modes preserve `history.state`. |
 | `restore` | `true` | Set to `false` to keep writing the URL while ignoring incoming links |
 
 To use the URL alone, omit the storage key and disable storage explicitly.

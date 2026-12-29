@@ -552,10 +552,11 @@ const updateBrowserHash = (
     const url = new URL(window.location.href)
     url.hash = normalizedHash
 
+    const { history } = window
     if (historyMode === 'push') {
-        window.history.pushState(null, '', url)
+        history.pushState(history.state, '', url)
     } else {
-        window.history.replaceState(null, '', url)
+        history.replaceState(history.state, '', url)
     }
 
     return true

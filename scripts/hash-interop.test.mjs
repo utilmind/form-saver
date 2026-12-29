@@ -53,6 +53,42 @@ function setup(t) {
     return { window, form, defaults: collectDomFormDefaultValues(form) }
 }
 
+for (const adapter of ['Vanilla Full', 'jQuery']) {
+    test(adapter + ' preserves router state when updating a form hash', (t) => {
+        const { window, form } = setup(t)
+        const { history, location } = window
+        const route = { route: 17, scroll: { y: 150 } }
+        history.replaceState(route, '', '/settings?tab=map#map&notes=Riga')
+        const length = history.length
+        const saver =
+            adapter === 'Vanilla Full'
+                ? window.FormSaver.init(form, {
+                      storage: false,
+                      urlHash: { keepFirstHashPart: true }
+                  })
+                : null
+        const save = () => {
+            if (saver) {
+                saver.saveForm()
+            } else {
+                window.saveForm(window.jQuery(form), { noUseStorage: 1, keep1stHash: true })
+            }
+        }
+        const notes = form.querySelector('textarea')
+        notes.value = 'Bonn'
+        save()
+        assert.equal(location.hash, '#map&notes=Bonn')
+        assert.deepEqual(history.state, route)
+
+        history.replaceState(false, '', location.href)
+        notes.value = ''
+        save()
+        assert.equal(location.pathname + location.search + location.hash, '/settings?tab=map#map')
+        assert.equal(history.state, false)
+        assert.equal(history.length, length)
+    })
+}
+
 for (const [prefix, arraySeparator] of [
     [null, undefined],
     ['', undefined],

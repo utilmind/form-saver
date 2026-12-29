@@ -17,7 +17,7 @@ Choose `useFormSaver` for controlled React state. For a direct comparison with `
 | URL | Full opts in with `urlHash`. Lite never touches the URL | Full uses the React options and the shared React/jQuery wire format |
 | Link-only mode | Full supports `storage: false` with `urlHash` enabled | Same as React. jQuery uses `noUseStorage: 1` |
 | Partial links | Full merges by default, supports replacement, string `keyField` and map prefixes | Like React DOM, initial links patch drafts and navigation patches live fields |
-| Link generation | Full exports `createFormUrl` and supports `push` or `replace` history | Same helper and history modes as React |
+| Link generation | Full exports `createFormUrl` and preserves `history.state` with `push` or `replace` | Same helper and history modes as React |
 | Shared drafts | Full writes eligible fields from the current container to the URL | Other saved keys can remain in storage without appearing in the link |
 | Framework features | None | React controlled inputs and jQuery Typeahead stay in their adapters |
 
@@ -47,7 +47,7 @@ A save captures the form as a whole. For example, changing a checkbox may save t
 | Incomplete link | [`urlHash: { keyField: 'country' }`](./react/README.md#required-link-parameter) requires a nonempty parameter. Otherwise use the draft or defaults. Only explicit names are supported. `urlHash: { restore: false }` ignores incoming hash values while retaining URL writes. | `keyField: 'country'` requires a nonempty country to accept the link. Otherwise use storage or leave the form unchanged in URL-only mode. `true` checks the first eligible field. |
 | Reload versus new navigation | With storage, a matching pending edit can override a stale hash on reload. URL-only mode can only recover the hash the browser reloads. | Same, including recovery with `keyField`. |
 | Map prefix | `urlHash: { keepFirstHashPart: true }` | `keep1stHash: true` |
-| Browser history | `replace` by default, optional `historyMode: 'push'` inside `urlHash`. | `replaceState` only. |
+| Browser history | `replace` by default, optional `historyMode: 'push'` inside `urlHash`. Both preserve `history.state`. | `replaceState` only, preserving `history.state`. |
 | Arrays in a link | Comma-separated by default. Custom separator or repeated parameters with `arraySeparator: false`. | Same compact format. Set `arraySeparator` at the top level in jQuery and inside `urlHash` in React. |
 | Literal plus and space | Raw `+` means space. Use `%2B` for plus. | Same. Both also accept `%20` for a space. |
 | Stored data | `{ values, meta }` with `meta.savedAt` only. Older versioned drafts remain readable. | Flat object with `_fs_ts`. |

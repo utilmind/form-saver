@@ -118,7 +118,7 @@ All options are optional. This example sets an explicit storage key:
       reset: false
     }
 
-Use a unique `storageKey` for each independent draft. When omitted, the plugin keeps the historical key `[object Object]` for options objects. The flags `noUseHash`, `noUseStorage` and `keep1stHash` work with or without an explicit key. Changing from local to session storage leaves existing local drafts untouched.
+Use a unique `storageKey` for each independent draft. When omitted, the plugin keeps the historical key `[object Object]` for options objects. The flags `noUseHash`, `noUseStorage` and `keep1stHash` work with or without an explicit key. Changing from local to session storage leaves existing local drafts untouched. URL updates use `replaceState` and preserve the current `history.state`.
 
 Each form schedules its own save. If several forms share a page, enable URL synchronization on only one of them to avoid overwriting each other's hash parameters.
 

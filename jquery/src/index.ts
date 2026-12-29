@@ -284,7 +284,7 @@ function save(form: JQuery, options?: Options, trigger?: Trigger) {
         }
         if (!config.noUseHash && (!unloading || !saved)) {
             history.replaceState(
-                null,
+                history.state,
                 '',
                 location.origin + location.pathname + location.search + hash
             )
