@@ -12,7 +12,7 @@ Run `npm run benchmark` for the browser baseline before and after changes to the
 ## Code Style and Readability
 
 - Use four spaces and single quotes in TypeScript and JavaScript. Write one statement per line. Wrap long expressions for readability. Keep required separators in `for` headers and avoid ambiguous line breaks that could join statements.
-- Use explicit semicolons after statements in ES5 and classic jQuery code, including `jquery/src/form-saver.src.js`. Keep ES5 syntax and the `.src.js` filename. Omit trailing semicolons in modern TypeScript, TSX and Node.js `.mjs` tools and tests.
+- Use explicit semicolons after statements in ES5 and classic jQuery code, including `jquery/src/form-saver.src.js`. Keep ES5 syntax in the existing standalone plugin until the TypeScript adapter replaces it. New adapters can use modern TypeScript. Omit trailing semicolons in modern TypeScript, TSX and Node.js `.mjs` tools and tests.
 - Prefer prefix updates such as `++i`. Use commas in single-line type literals and no delimiters between members on separate lines.
 - Leave one blank line between adjacent functions and methods, and between a function and a neighboring type, interface or other top-level declaration. Keep documentation comments attached to the declaration they describe.
 - Match the style and readability of the surrounding code. Do not compress code to minimize line count.
@@ -27,12 +27,13 @@ Run `npm run benchmark` for the browser baseline before and after changes to the
 
 ## Project structure and compatibility
 
-- Use Node.js 24 and npm workspaces. Run `npm ci` from the repository root. Keep one root lockfile and independent versions for the two libraries. Keep workspace manifests private.
-- Maintain the React and jQuery implementations in parallel. Preserve each API and storage format. Share behavior tests where useful without adding a runtime dependency between packages.
-- Review `FEATURE-COMPARISON.md` after every enhancement or fix to either package, even when the other package is unchanged. Verify the affected rows against both implementations and their tests, including React controlled and DOM modes. Update the comparison in the same commit whenever a feature, default, limitation, example or version changes. Check the links from the root README.
+- Use Node.js 24 and npm workspaces. Run `npm ci` from the repository root. Keep one root lockfile and independent package versions. Keep workspace manifests private.
+- Build Vanilla and framework adapters on the shared TypeScript core. Keep each published API and storage format compatible. Bundle the required core modules without adding runtime dependencies between packages. The future jQuery adapter must support legacy applications, Typeahead, custom value hooks and jQuery events.
+- Review `FEATURE-COMPARISON.md` after every enhancement or fix to any package. Verify the affected rows against the implementations and tests, including Vanilla Lite and both React modes. Update the comparison in the same commit whenever a feature, default, limitation, example or version changes. Check the links from the root README.
 - Keep proposals in `TODO-sync-functionality.md` separate from shipped behavior. When implementing an item, update its status and the comparison together. Do not treat an idea awaiting approval as a requirement.
-- Edit the jQuery plugin in `jquery/src/form-saver.src.js`. Preserve its ES5 classic script interface, global jQuery integration, public helpers and existing formatting. Keep changes local and avoid reformatting unrelated code. The plugin must work with or without utilmind commons.
+- Until the adapter migration, edit the jQuery plugin in `jquery/src/form-saver.src.js`. Preserve its ES5 classic script interface, global jQuery integration, public helpers and existing formatting. Keep changes local and avoid reformatting unrelated code. The plugin must work with or without utilmind commons.
 - Keep framework-independent persistence, DOM helpers and value types in `core/`. Use relative imports and keep React and jQuery out of this directory. Run `npm run typecheck:core` in isolation and `npm run pack:react` when changing module layout.
+- Keep Vanilla Lite independent of URL code and external runtime dependencies. Run `npm run build:vanilla` to inspect minified, gzip and Brotli sizes and test both ESM and the standalone browser script.
 - Edit React code in `react/src/`. Preserve strict TypeScript, NodeNext-compatible relative imports with `.js` extensions and the typed public exports. Keep browser storage and DOM access safe during SSR and hydration.
 - Test URL and storage precedence, reloads and compatibility with existing saved data when modifying persistence. With `keep1stHash` or `urlHash.keepFirstHashPart` enabled, preserve an existing map prefix. When filters are saved before the map loads, reserve an empty first segment (`#&field=value`). Cover both initialization orders and clearing the last filter.
 - Keep the React demo in `demo/react/` on the public package API. Its Vite alias points to local source. Test the compiled entry separately.
@@ -41,8 +42,8 @@ Run `npm run benchmark` for the browser baseline before and after changes to the
 ## Local checks and packaging
 
 - On Windows, run installs and builds in the shared checkout as the project owner. If running under a separate sandbox account, use a temporary checkout so generated files remain replaceable from the user's terminal.
-- Run `npm run check` from the root after code changes. It checks formatting, lints with zero warnings, runs tests for both implementations, checks React types and builds the libraries and React demo.
-- Run `npm run build` to rebuild both libraries. Never edit, format or commit generated files in `dist/`, dependency folders or release archives.
+- Run `npm run check` from the root after code changes. It checks formatting, lints with zero warnings, runs tests for all implementations, checks React types and builds the libraries and React demo.
+- Run `npm run build` to rebuild all libraries. Never edit, format or commit generated files in `dist/`, dependency folders or release archives.
 - Run `npm run site:build` after public demo changes. Verify `/`, `/jquery/`, `/react/` and `/react/about/` in `npm run site:preview`. Only `demo/dist/` contains deployable site files.
 - Run `npm run size` after changing the jQuery plugin or minification. Compare minified, gzip and Brotli sizes against the previous build and investigate unexpected growth.
 - Run `npm run pack:release` for the jQuery release archive in `_packs/`. Package only `jquery/dist/`. Preserve `package/form-saver.js` and `package/form-saver.src.js` at the archive root. Test both files as ES5 scripts after jQuery.

@@ -11,6 +11,8 @@ FormSaver saves form drafts and settings in the browser.
 
 [Compare React and jQuery](./FEATURE-COMPARISON.md) for save timing, URL and storage precedence, and features specific to each package. See the [post-release plan](./TODO-sync-functionality.md) for proposed changes.
 
+[Vanilla Lite](./vanilla/README.md) is available in this checkout for native DOM forms and browser storage. It has no runtime dependencies and has not been published to npm.
+
 ## Installation
 
 Choose one package for each form. To test a local checkout, [build local archives](#local-npm-archives) and follow the installation instructions in the package README.

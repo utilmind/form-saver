@@ -14,6 +14,7 @@ const tsconfigRootDir = dirname(fileURLToPath(import.meta.url))
 
 const TS_FILES = [
     'core/**/*.ts',
+    'vanilla/src/**/*.ts',
     'react/src/**/*.{ts,tsx}',
     'react/test/**/*.{ts,tsx}',
     'demo/react/src/**/*.{ts,tsx}',
@@ -24,6 +25,7 @@ const TS_FILES = [
 export default [
     {
         ignores: [
+            'vanilla/dist/**',
             'react/dist/**',
             'react/coverage/**',
             'node_modules/**',

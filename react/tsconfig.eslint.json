@@ -11,6 +11,7 @@
     },
     "include": [
         "../core/**/*.ts",
+        "../vanilla/src/**/*.ts",
         "src/**/*.ts",
         "src/**/*.tsx",
         "test/**/*.ts",

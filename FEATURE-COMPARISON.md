@@ -4,6 +4,19 @@ This table describes [React 0.3.0](./react/README.md) and [jQuery 2.0.0](./jquer
 
 Choose `useFormSaver` for controlled React state. For a direct comparison with `jQuery(form).initFormSaver()`, use `useFormSaverDom` or its wrapper `FormSaverScope`. Both operate on named controls in a form or a smaller DOM subtree.
 
+## Vanilla Lite (unreleased)
+
+[Vanilla Lite](./vanilla/README.md) runs without a framework. The tables below compare the two published packages.
+
+| Behavior | Vanilla Lite | Comparison |
+| --- | --- | --- |
+| Initialization | `initFormSaver(root, options)` or `FormSaver.init()` | Native delegated events, including dynamically inserted controls like React DOM |
+| Storage | Local or session, explicit key, merge unknown keys by default | Reads and writes React drafts. The jQuery format is separate |
+| Timing | Change, 99 ms debounce, 30 s focused autosave, unload flush | Same default delays as React and jQuery |
+| Selection and reset | Named controls, scoped reset, ignores `.no-save` controls and containers | Uses the React DOM value model. Reset leaves excluded fields alone |
+| URL | No reads or writes | Both published packages support hash synchronization |
+| Framework features | None | React controlled inputs and jQuery Typeahead stay in their adapters |
+
 ## When a change is saved
 
 | Behavior | React | jQuery |

@@ -1,0 +1,299 @@
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import test from 'node:test'
+import { URL } from 'node:url'
+import { initFormSaver } from 'form-saver-vanilla/lite'
+import { JSDOM } from 'jsdom'
+
+const url = 'https://example.org/?tab=admin#map&city=New+York'
+
+function setup(t, html = '<input name="city" value="Paris">') {
+    const { window } = new JSDOM('<form>' + html + '</form>', { url })
+    const { document } = window
+    Object.assign(globalThis, { window, document, Element: window.Element })
+    t.after(() => {
+        window.close()
+        delete globalThis.window
+        delete globalThis.document
+        delete globalThis.Element
+    })
+
+    t.mock.timers.enable({ apis: ['setTimeout'] })
+    const form = document.forms[0]
+    const field = form.elements[0]
+    const saves = []
+    const init = (options = {}) =>
+        initFormSaver(form, {
+            storageKey: 'draft',
+            onSave: (values) => saves.push(values),
+            ...options
+        })
+    const fire = (type, target = field) =>
+        target.dispatchEvent(new window.Event(type, { bubbles: true }))
+    const tick = (ms) => t.mock.timers.tick(ms)
+    return { window, form, field, saves, init, fire, tick }
+}
+
+test('the standalone browser script restores the toolbar and leaves the map URL alone', () => {
+    const { window } = new JSDOM(
+        `<div id="settings">
+        <input hidden name="engine">
+        <input type="checkbox" name="rotate">
+        <input type="checkbox" name="showHash" checked>
+        <input type="radio" name="format" value="center" checked>
+        <input type="radio" name="format" value="bounds">
+    </div>`,
+        { url, runScripts: 'outside-only' }
+    )
+    try {
+        window.eval(
+            readFileSync(new URL('../dist/form-saver.lite.min.js', import.meta.url), 'utf8')
+        )
+        const values = { engine: 'leaflet', rotate: true, showHash: false, format: 'bounds' }
+        window.localStorage.setItem('toolbar', JSON.stringify({ values, meta: { savedAt: 1 } }))
+        const saver = window.FormSaver.init('#settings', { storageKey: 'toolbar' })
+        assert.deepEqual(JSON.parse(JSON.stringify(saver.getValues())), values)
+        saver.saveForm()
+        assert.equal(window.location.href, url)
+        saver.destroy()
+    } finally {
+        window.close()
+    }
+})
+
+test('named controls, groups, defaults and scoped exclusions round trip', (t) => {
+    const { init, form, field } = setup(
+        t,
+        `
+        <textarea name="note">Hi</textarea>
+        <input type="checkbox" name="visible" checked>
+        <input type="checkbox" name="color" value="red" checked>
+        <input type="checkbox" name="color" value="blue">
+        <select multiple name="places"><option selected>A</option><option selected>B</option></select>
+        <input type="password" name="password" value="secret">
+        <input readonly name="locked"><input type="hidden" name="id">
+        <div class="no-save"><input name="nested"></div>
+        <input class="no-save" name="ignored"><input data-form-saver-ignore name="skip">
+        <input type="file" name="upload"><input value="anonymous">`
+    )
+    const saver = init()
+    assert.deepEqual(saver.getValues(), {
+        note: 'Hi',
+        visible: true,
+        color: ['red'],
+        places: ['A', 'B']
+    })
+    field.value = 'Draft'
+    form.elements.visible.checked = false
+    form.elements.places.selectedIndex = -1
+    form.elements.color[1].checked = true
+    saver.saveForm()
+    form.reset()
+    saver.loadForm()
+    assert.deepEqual(saver.getValues(), {
+        note: 'Draft',
+        visible: false,
+        color: ['red', 'blue'],
+        places: []
+    })
+    form.elements.nested.value = 'keep'
+    assert.equal(saver.resetValues().values.note, 'Hi')
+    assert.equal(form.elements.nested.value, 'keep')
+})
+
+test('React draft, delayed restore, unknown keys, callbacks and session isolation', (t) => {
+    const { window, field, init } = setup(t)
+    const draft = { values: { city: 'Berlin', other: true }, meta: { savedAt: 123 } }
+    window.sessionStorage.setItem('draft', JSON.stringify(draft))
+    const restored = t.mock.fn()
+    const saver = init({ storage: 'sessionStorage', restoreOnInit: false, onRestore: restored })
+    assert.equal(field.value, 'Paris')
+    assert.deepEqual(saver.loadForm(), draft)
+    assert.equal(field.value, 'Berlin')
+    assert.deepEqual(restored.mock.calls[0].arguments, [draft.values, draft.meta])
+    assert.deepEqual(saver.saveForm().values, draft.values)
+    assert.equal(window.localStorage.length, 0)
+    saver.destroy()
+    assert.deepEqual(
+        init({ storage: 'sessionStorage', mergeUnknownKeys: false }).saveForm().values,
+        { city: 'Berlin' }
+    )
+})
+
+test('default change waits 99 ms, coalesces edits and cancels autosave', (t) => {
+    const { init, field, saves, fire, tick } = setup(t)
+    init()
+    field.focus()
+    tick(60000)
+    field.value = 'A'
+    fire('input')
+    tick(500)
+    fire('change')
+    tick(98)
+    field.value = 'B'
+    fire('change')
+    tick(98)
+    assert.equal(saves.length, 0)
+    tick(1)
+    tick(60000)
+    assert.deepEqual(saves, [{ city: 'B' }])
+})
+
+test('autosave starts with the first edit and stays idle until another edit', (t) => {
+    const { init, field, saves, fire, tick } = setup(t)
+    init()
+    field.focus()
+    fire('input')
+    tick(29999)
+    field.value = 'London'
+    fire('input')
+    assert.equal(saves.length, 0)
+    tick(1)
+    tick(60000)
+    fire('change')
+    tick(100)
+    assert.deepEqual(saves, [{ city: 'London' }])
+    fire('input')
+    tick(30000)
+    assert.equal(saves.length, 2)
+})
+
+test('the earlier deadline wins during continuous input and cancels the debounce', (t) => {
+    const { init, field, saves, fire, tick } = setup(t)
+    init({ saveEvent: 'input', debounceMs: 100, autosaveMs: 150 })
+    field.focus()
+    fire('input')
+    tick(90)
+    field.value = 'B'
+    fire('input')
+    tick(60)
+    assert.deepEqual(saves, [{ city: 'B' }])
+    tick(200)
+    assert.equal(saves.length, 1)
+    fire('input')
+    tick(100)
+    tick(100)
+    assert.equal(saves.length, 2)
+})
+
+test('unload flushes an unfinished edit once even with autosave off', (t) => {
+    const { init, field, saves, fire, tick, window } = setup(t)
+    init({ autosaveMs: 0 })
+    field.focus()
+    fire('beforeunload', window)
+    field.value = 'Vienna'
+    fire('input')
+    tick(90000)
+    assert.equal(saves.length, 0)
+    fire('beforeunload', window)
+    fire('beforeunload', window)
+    assert.deepEqual(saves, [{ city: 'Vienna' }])
+})
+
+test('new controls, custom selectors, immediate input and selection events', (t) => {
+    const { init, form, fire, saves } = setup(t)
+    init({ controlSelector: '.watch', saveEvent: 'input', debounceMs: 0 })
+    form.insertAdjacentHTML(
+        'beforeend',
+        '<input class="watch" name="q"><input class="watch" type="checkbox" name="flag"><input class="watch no-save" name="skip">'
+    )
+    fire('change')
+    fire('input', form.elements.skip)
+    fire('input', form.elements.flag)
+    assert.equal(saves.length, 0)
+    fire('change', form.elements.flag)
+    form.elements.q.value = 'test'
+    fire('input', form.elements.q)
+    fire('change', form.elements.q)
+    assert.deepEqual(saves, [
+        { q: '', flag: false },
+        { q: 'test', flag: false }
+    ])
+})
+
+test('manual save, reload, clearing and destroy cancel stale writes', (t) => {
+    const { init, field, fire, tick, window, saves } = setup(t)
+    const saver = init()
+    assert.equal(init(), saver)
+    field.focus()
+    fire('input')
+    fire('change')
+    saver.saveForm()
+    field.value = 'stale'
+    fire('change')
+    saver.loadForm()
+    assert.equal(field.value, 'Paris')
+    fire('change')
+    saver.clearStoredValues()
+    tick(60000)
+    fire('beforeunload', window)
+    assert.equal(window.localStorage.length, 0)
+    fire('input')
+    fire('change')
+    saver.destroy()
+    fire('change')
+    fire('beforeunload', window)
+    tick(60000)
+    assert.equal(saves.length, 1)
+    const next = init()
+    assert.notEqual(next, saver)
+    saver.destroy()
+    assert.equal(init(), next)
+    assert.equal(saver.saveForm(), null)
+})
+
+test('unfocused controls do not autosave, range and color do', (t) => {
+    const { init, form, fire, field, saves, tick } = setup(
+        t,
+        '<input type="range" name="range"><input type="color" name="color">'
+    )
+    init({ autosaveMs: 10 })
+    fire('input')
+    tick(10)
+    assert.equal(saves.length, 0)
+    for (const input of [field, form.elements.color]) {
+        input.focus()
+        fire('input', input)
+        tick(10)
+    }
+    assert.equal(saves.length, 2)
+})
+
+test('corrupt data and blocked storage leave the form usable', (t) => {
+    const { init, field, window } = setup(t)
+    window.localStorage.setItem('draft', '{')
+    const onError = t.mock.fn()
+    const saver = init({ onError })
+    assert.equal(field.value, 'Paris')
+    Object.defineProperty(window, 'localStorage', {
+        get() {
+            throw new Error('blocked')
+        }
+    })
+    assert.equal(saver.loadForm(), null)
+    assert.equal(saver.saveForm(), null)
+    saver.clearStoredValues()
+    assert.equal(onError.mock.callCount(), 1)
+    assert.equal(window.location.href, url)
+})
+
+test('invalid settings and failed initialization leave no instance behind', (t) => {
+    const { init, window } = setup(t)
+    assert.throws(() => initFormSaver('.missing', { storageKey: 'test' }))
+    assert.throws(() => init({ storageKey: '' }))
+    assert.throws(() => init({ storage: false }))
+    window.localStorage.setItem(
+        'draft',
+        JSON.stringify({ values: { city: 'A' }, meta: { savedAt: 1 } })
+    )
+    assert.throws(
+        () =>
+            init({
+                onRestore() {
+                    throw new Error('consumer')
+                }
+            }),
+        /consumer/
+    )
+    assert.equal(init().getValues().city, 'A')
+})

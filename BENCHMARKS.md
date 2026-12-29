@@ -1,6 +1,6 @@
 # FormSaver baseline before Vanilla
 
-Run `npm ci` with Node.js 24, then `npm run benchmark` at the repository root. The command builds both libraries, reports sizes and runs the browser scenarios. It uses an installed Chrome by default. Set `BENCH_CHANNEL=msedge` to use installed Edge. Playwright Core uses an isolated browser context and intercepts page requests locally.
+Run `npm ci` with Node.js 24, then `npm run benchmark` at the repository root. The command builds all libraries, reports sizes and runs the browser scenarios. It uses an installed Chrome by default. Set `BENCH_CHANNEL=msedge` to use installed Edge. Playwright Core uses an isolated browser context and intercepts page requests locally.
 
 Reference revision `4514652` on Windows with an Intel Core i9-11900H, Node 24.18.0, headless Chrome 159.0.8154.113, jQuery 3.8.0 and production React 18.3.1. Repeat on the same machine and browser with other workloads idle before drawing conclusions from small differences. These observations are a starting point for comparison, with no pass/fail thresholds.
 
@@ -45,3 +45,17 @@ Median milliseconds per edit with the same workload, in order of 10, 100 and 500
 | localStorage + URL | 0.365 / 1.225 / 5.305 | 0.375 / 1.025 / 4.545 | 0.360 / 0.835 / 3.685 |
 
 The unchanged jQuery control also varied between runs, particularly with the URL enabled on small forms. Treat these readings as a regression check. They do not establish a speedup.
+
+## Vanilla Lite
+
+The standalone browser build is 5,296 bytes minified, 2,193 bytes with gzip level 9 and 1,958 bytes with Brotli. It includes the full Lite runtime and its license banner. The shared control filter and scoped reset increased the React bundle from 8,176 to 8,191 gzip bytes. The jQuery bundle remains at 3,510 gzip bytes.
+
+The table shows **mount and restore / one edit and save** in milliseconds from the same Chrome run. Only localStorage is enabled. Lite does not handle URLs and is omitted from URL scenarios.
+
+| Text inputs | Vanilla Lite | jQuery | React DOM | React controlled |
+| --- | ---: | ---: | ---: | ---: |
+| 10 | 0.4 / 0.040 | 2.2 / 0.160 | 3.1 / 0.080 | 2.7 / 0.170 |
+| 100 | 0.9 / 0.110 | 5.7 / 0.745 | 7.6 / 0.255 | 6.7 / 0.330 |
+| 500 | 2.5 / 0.710 | 37.3 / 3.620 | 32.7 / 1.510 | 32.1 / 1.555 |
+
+Lite and jQuery use the same generated HTML. Lite delegates events to the container. React renders the input tree. This workload covers text fields and immediate saves, so timings include each integration's own work. The results do not predict the cost of rendering a real application or handling third-party widgets.

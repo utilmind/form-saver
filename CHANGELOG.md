@@ -2,6 +2,11 @@
 
 React and jQuery have independent version numbers. Each package lists its own release status.
 
+## Unreleased
+
+- Added Vanilla Lite for native DOM controls with local or session drafts, debounced saves, focused autosave and pending edits on reload. ESM and standalone browser builds share the React storage format.
+- Extracted the common TypeScript modules without changing the React public API.
+
 ## form-saver-jquery 2.0.0 — 2026-12-28
 
 - **Browser requirements.** Load a `URLSearchParams` polyfill before FormSaver on browsers without this API, including IE11. Removed the built-in fallback.

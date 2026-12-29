@@ -53,10 +53,14 @@ window.benchmark = async ({ mode, count, urlHash }) => {
     const host = document.createElement('div')
     document.body.append(host)
     const start = performance.now()
-    if (jquery) {
+    if (jquery || mode === 'lite') {
         host.innerHTML =
             '<form>' + names.map((name) => '<input name="' + name + '">').join('') + '</form>'
-        window.jQuery(host.firstChild).initFormSaver({ ...options, noUseHash: !urlHash })
+        if (jquery) {
+            window.jQuery(host.firstChild).initFormSaver({ ...options, noUseHash: !urlHash })
+        } else {
+            window.FormSaver.init(host.firstChild, options)
+        }
         ready()
     } else {
         const root = createRoot(host)

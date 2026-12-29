@@ -20,6 +20,7 @@ assert.equal(output.length, 1)
 const scripts = [
     readFileSync(require.resolve('jquery'), 'utf8'),
     readFileSync('jquery/dist/form-saver.js', 'utf8'),
+    readFileSync('vanilla/dist/form-saver.lite.min.js', 'utf8'),
     output[0].code
 ]
 const browser = await chromium.launch({ channel: process.env.BENCH_CHANNEL || 'chrome' })
@@ -44,8 +45,11 @@ try {
     await page.route('**/*', (route) =>
         route.fulfill({ contentType: 'text/html', body: '<!doctype html><body>' })
     )
-    const modes = ['jquery', 'dom', 'controlled']
     for (const urlHash of [false, true]) {
+        const modes = ['jquery', 'dom', 'controlled']
+        if (!urlHash) {
+            modes.push('lite')
+        }
         console.log(urlHash ? 'storage + hash' : 'storage')
         for (const count of [10, 100, 500]) {
             const results = Object.fromEntries(modes.map((mode) => [mode, []]))

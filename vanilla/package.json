@@ -1,0 +1,22 @@
+{
+    "name": "form-saver-vanilla",
+    "version": "0.1.0",
+    "private": true,
+    "type": "module",
+    "license": "MIT",
+    "exports": {
+        "./lite": {
+            "types": "./dist/vanilla/src/lite.d.ts",
+            "import": "./dist/form-saver.lite.js"
+        }
+    },
+    "scripts": {
+        "build": "tsc -p tsconfig.json && node scripts/build.mjs",
+        "test": "npm run build && node --test test/*.test.mjs"
+    },
+    "devDependencies": {
+        "jsdom": "^29.1.1",
+        "typescript": "~6.0.3",
+        "vite": "^8.0.10"
+    }
+}

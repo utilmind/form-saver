@@ -60,53 +60,50 @@ export const withoutIgnoredFields = <T extends FormSaverValuesConstraint<T>>(
     return filtered
 }
 
+// Use the same eligibility rules for delegated events and complete form scans.
+export const isDomControl = (
+    ctrl: Element,
+    options: DomControlOptions
+): ctrl is SupportedControl => {
+    const field = ctrl as SupportedControl
+    if (!field.name || isIgnoredControl(field, options.ignoreSelector)) {
+        return false
+    }
+
+    if (field.tagName === 'INPUT') {
+        const input = field as HTMLInputElement
+        const type = input.type
+        return (
+            !input.readOnly &&
+            type !== 'button' &&
+            type !== 'file' &&
+            type !== 'hidden' &&
+            type !== 'image' &&
+            type !== 'reset' &&
+            type !== 'submit' &&
+            (type !== 'password' || !!options.includePasswords)
+        )
+    }
+
+    return (
+        field.tagName === 'SELECT' ||
+        (field.tagName === 'TEXTAREA' && !(field as HTMLTextAreaElement).readOnly)
+    )
+}
+
 export const getDomFormControls = (
     root: HTMLElement,
     options: DomControlOptions = {}
 ): SupportedControl[] => {
-    const controlSelector = options.controlSelector || DEF_DOM_CONTROL_SELECTOR
-    const elements = root.querySelectorAll(controlSelector)
+    const elements = root.querySelectorAll(options.controlSelector || DEF_DOM_CONTROL_SELECTOR)
     const result: SupportedControl[] = []
-    const len = elements.length
 
-    for (let i = 0; i < len; ++i) {
-        const ctrl = elements[i] as SupportedControl
-        const name = ctrl.name
-
-        if (
-            // Nameless elements are invalid for our purposes.
-            name &&
-            !isIgnoredControl(ctrl, options.ignoreSelector)
-        ) {
-            const tag = ctrl.tagName
-            if (tag === 'INPUT') {
-                const input = ctrl as HTMLInputElement
-                const type = input.type // Browser already returns normalized lowercase type.
-
-                if (
-                    // Readonly fields are intentionally skipped by default to match the original jQuery plugin behavior.
-                    !input.readOnly &&
-                    // Don't save values for these input types, which are either non-data, hidden service state, or potentially sensitive. This also helps avoid accidentally saving large data blobs from file inputs.
-                    type !== 'button' &&
-                    type !== 'file' &&
-                    type !== 'hidden' &&
-                    type !== 'image' &&
-                    type !== 'reset' &&
-                    type !== 'submit' &&
-                    // We don't want to store entered passwords either, but maybe there can be some exceptions for non-sensitive data, so we allow including them via options.
-                    (type !== 'password' || options.includePasswords)
-                ) {
-                    result.push(input)
-                }
-            } else if (
-                tag === 'SELECT' ||
-                (tag === 'TEXTAREA' && !(ctrl as HTMLTextAreaElement).readOnly)
-            ) {
-                result.push(ctrl)
-            }
+    for (let i = 0, len = elements.length; i < len; ++i) {
+        const ctrl = elements[i]
+        if (isDomControl(ctrl, options)) {
+            result.push(ctrl)
         }
     }
-
     return result
 }
 
@@ -263,7 +260,11 @@ export const resetDomFormValues = (root: HTMLElement, options: DomControlOptions
         root.reset()
         return
     }
+    resetDomControls(root, options)
+}
 
+// A scoped reset must leave ignored fields alone, even inside a real form.
+export const resetDomControls = (root: HTMLElement, options: DomControlOptions): void => {
     const controls = getDomFormControls(root, options)
     for (let i = 0; i < controls.length; ++i) {
         const ctrl = controls[i]
