@@ -276,6 +276,53 @@ it.each([false, true])('keeps an explicit single-select clear with writeEmpty=%s
     expect(color.selectedIndex).toBe(-1)
 })
 
+it('keeps legacy null tokens for nullable fields without a literal radio option', () => {
+    window.history.replaceState(null, '', '#map&other=null')
+    const { result } = renderHook(() =>
+        useFormSaver<FormSaverValues>({ ...options, initialValues: { other: null } })
+    )
+    expect(result.current.values.other).toBeNull()
+})
+
+it.each(['controlled', 'dom'])(
+    'keeps empty radio links distinct from literal null in %s forms',
+    (mode) => {
+        window.history.replaceState(null, '', '#map&enabled=false&status=')
+        function ControlledFields() {
+            const saver = useFormSaver<{ enabled: boolean; status: string | null }>({
+                ...options,
+                initialValues: { enabled: true, status: null }
+            })
+            return (
+                <>
+                    <input type="checkbox" {...saver.bind.checkbox('enabled')} />
+                    <input type="radio" {...saver.bind.radio('status', 'null')} />
+                </>
+            )
+        }
+        const { getByRole } = render(
+            mode === 'controlled' ? (
+                <ControlledFields />
+            ) : (
+                <FormSaverScope {...options}>
+                    <input type="checkbox" name="enabled" defaultChecked />
+                    <input type="radio" name="status" value="null" />
+                </FormSaverScope>
+            )
+        )
+        const enabled = getByRole('checkbox') as HTMLInputElement
+        const status = getByRole('radio') as HTMLInputElement
+        expect(enabled.checked).toBe(false)
+        expect(status.checked).toBe(false)
+        navigate('#map&enabled=1&status=null')
+        expect(enabled.checked).toBe(true)
+        expect(status.checked).toBe(true)
+        navigate('#map&enabled=0&status=')
+        expect(enabled.checked).toBe(false)
+        expect(status.checked).toBe(false)
+    }
+)
+
 it('applies writeEmpty during DOM saves and manual hash restoration without sharing excluded fields', () => {
     const { result } = renderHook(() =>
         useFormSaverDom({ ...options, urlHash: { ...urlHash, writeEmpty: true } })

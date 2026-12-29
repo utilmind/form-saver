@@ -1,5 +1,10 @@
 import type { DomControls, Draft } from '../../core/domController.js'
-import { collectDomFormDefaultValues, type DomControlOptions } from '../../core/domControls.js'
+import {
+    collectDomFormDefaultValues,
+    type DomControlOptions,
+    getDomFormControls,
+    hasNullRadio
+} from '../../core/domControls.js'
 import { subscribeToPageUnload } from '../../core/pageUnload.js'
 import { mergeFormValues, readStoredForm, writeStoredForm } from '../../core/storage.js'
 import type { BrowserStorageName, FormSaverValues } from '../../core/types.js'
@@ -134,6 +139,8 @@ export function connectDomPersistence(
                 initial,
                 {
                     storage: hashChange ? false : storage,
+                    hasNullRadio: (name) =>
+                        hasNullRadio(getDomFormControls(root, controlOptions), name),
                     resetMissing,
                     keyField,
                     keepPrefix

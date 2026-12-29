@@ -34,6 +34,20 @@ function setup(t, html = '<input name="city" value="Paris">') {
     return { window, form, field, saves, init, fire, tick }
 }
 
+test('restores an unselected radio separately from the string null', (t) => {
+    const { field, init } = setup(t, '<input type="radio" name="status" value="null">')
+    const saver = init()
+    assert.equal(saver.saveForm().values.status, null)
+    field.checked = true
+    saver.loadForm()
+    assert.equal(field.checked, false)
+    field.checked = true
+    assert.equal(saver.saveForm().values.status, 'null')
+    field.checked = false
+    saver.loadForm()
+    assert.equal(field.checked, true)
+})
+
 test('distinguishes a cleared single select from its selected HTML default', (t) => {
     const { form, field, init } = setup(
         t,

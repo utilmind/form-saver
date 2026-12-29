@@ -145,6 +145,8 @@ Match field names (including any `[]` suffix), choices, checkbox defaults and th
 
 **Migration.** Remove `arraySeparator` from URL options and regenerate links that used custom delimiters. Remove imports of `DEF_FORM_SAVER_HASH_ARRAY_SEPARATOR`. For direct calls, change `serializeFormValuesToUrlHash(values, defaults, ',', true)` to `serializeFormValuesToUrlHash(values, defaults, true)`. The third argument now controls whether to include empty values.
 
+A single checkbox writes `1` or `0` when included in the URL. Only the exact value `1` turns it on. Other explicit values, including `0`, `true`, `false` and an empty value, turn it off. Same-name checkbox groups keep literal option values. For radios, `#status=` clears the selection and `#status=null` selects the option with `value="null"` if present.
+
 In DOM forms a single select with no selection saves an empty string. For example, `#color=` selects the empty option if present or clears the selection. Native reset restores the HTML default.
 
 Both `urlHash.resetMissing` and `urlHash.writeEmpty` default to `false`. They work independently in controlled and DOM forms.
@@ -155,7 +157,7 @@ Both `urlHash.resetMissing` and `urlHash.writeEmpty` default to `false`. They wo
 - A same-page link that fires `hashchange` updates only the supplied fields, preserving even unsaved edits. A failed [key check](#required-link-parameter) leaves the open form alone.
 - Set `urlHash: { resetMissing: true }` to reset omitted fields. A recognized link then clears missing strings and lists, restores nullable fields to null and uses checkbox defaults and numeric templates.
 - [Reload recovery](#reload-while-a-field-is-focused) can still prefer a matching draft over a stale URL. Default saves omit empty fields.
-- Set `urlHash: { writeEmpty: true }` to write empty text, null and empty arrays as `name=` and include default checkboxes as `1` or `0`. Undefined fields and empty list items are skipped. A nullable template reads both an empty parameter and the older literal `null` as null. An explicit `city=` clears a text field even with `resetMissing: false`. The standalone `restoreUrlHashFromStorage` helper accepts `writeEmpty` in its options.
+- Set `urlHash: { writeEmpty: true }` to write empty text, null and empty arrays as `name=` and include default checkboxes as `1` or `0`. Undefined fields and empty list items are skipped. Nullable fields still accept the legacy `null` token unless a bound radio explicitly offers that string. An explicit `city=` clears a text field even with `resetMissing: false`. The standalone `restoreUrlHashFromStorage` helper accepts `writeEmpty` in its options.
 
 ### Build a link without changing the page
 

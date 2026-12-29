@@ -86,6 +86,8 @@ Both packages can [share a hash with map-track-pos](./README.md#sharing-the-hash
 | Capability | React | jQuery |
 | --- | --- | --- |
 | Common fields | Text, textarea, checkbox, radio, select and multi-select. | Same native control types. |
+| Single checkbox in a link | Write `1` or `0`. Only the exact value `1` turns it on. Other explicit values, including `0`, `true`, `false` and an empty value, turn it off. | Same as React and Vanilla Full. |
+| Radio in a link | `#status=` clears the selection. `#status=null` selects the literal `null` option if present. | Same as React and Vanilla Full. |
 | Same-name checkboxes | DOM mode collects selected values into an array. | Same array format in the URL. Storage uses a JSON string for the group. |
 | Dynamic controls | DOM mode listens on the root and collects matching controls at save time. | Change listeners attach to controls present at initialization. A later full save can still discover new fields. |
 | Exclusions | Storage-backed URL sync includes only eligible fields from active URL forms sharing a key and storage area. `.no-save` on controls or ancestors in DOM mode and with controlled bind refs. DOM also supports `controlSelector`, `ignoreSelector` and `[data-form-saver-ignore]`. | `.no-save` on individual controls or ancestors. |

@@ -11,6 +11,7 @@ import {
     decodeHashParamComponent,
     getFirstHashPart,
     getFormOwnedHashBody,
+    parseHashCheckbox,
     serializeHashArray,
     serializeHashParam,
     subscribeToHashChanges
@@ -434,7 +435,9 @@ function load(form: JQuery, config: FormSaverOptions, navigation?: boolean) {
                     ? input.value === value
                     : Array.isArray(list)
                       ? list.indexOf(input.value) >= 0
-                      : !!value && Number(value) !== 0
+                      : typeof value === 'string'
+                        ? parseHashCheckbox(value)
+                        : !!value
                 if (input.checked !== checked) {
                     input.checked = checked
                     if (!radio || checked) {

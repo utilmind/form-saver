@@ -20,7 +20,7 @@ import {
     DEF_FORM_SAVER_DEBOUNCE_MS,
     DEF_FORM_SAVER_SAVE_EVENT
 } from '../../core/defaults.js'
-import { ignoredFieldNames, withoutIgnoredFields } from '../../core/domControls.js'
+import { hasNullRadio, ignoredFieldNames, withoutIgnoredFields } from '../../core/domControls.js'
 import { fieldNames, getField, hasField, setField } from '../../core/fields.js'
 import { subscribeToPageUnload } from '../../core/pageUnload.js'
 import { mergeFormValues, prepareFormValuesForSave, removeStoredForm } from '../../core/storage.js'
@@ -274,6 +274,7 @@ export const useFormSaver = <TValues extends FormSaverValuesConstraint<TValues>>
                     {
                         storage: hashChange ? false : storage,
                         ignoredNames: ignoredFieldNames(boundControls.current),
+                        hasNullRadio: (name) => hasNullRadio(boundControls.current, name),
                         resetMissing,
                         writeEmpty,
                         restoreUnknownKeys,

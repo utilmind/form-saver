@@ -31,6 +31,17 @@ export type SupportedControl = HTMLInputElement | HTMLTextAreaElement | HTMLSele
 export const isIgnoredControl = (target: EventTarget | null, selector?: string): boolean =>
     !!(target as Partial<Element> | null)?.closest?.(selector || DEF_DOM_IGNORE_SELECTOR)
 
+// Only inspect controls for the ambiguous legacy URL token "null".
+export function hasNullRadio(controls: Iterable<HTMLElement>, name: string): boolean {
+    for (const control of controls) {
+        const input = control as HTMLInputElement
+        if (input.type === 'radio' && input.name === name && input.value === 'null') {
+            return true
+        }
+    }
+    return false
+}
+
 export function* ignoredFieldNames(controls: Iterable<Element>): Generator<string> {
     for (const control of controls) {
         const name = control.getAttribute('name')
@@ -222,7 +233,7 @@ const restoreControlValue = (control: SupportedControl, value: FormSaverValue): 
                 input.checked = Boolean(value)
             }
         } else if (type === 'radio') {
-            input.checked = input.value === String(value)
+            input.checked = value !== null && input.value === String(value)
         } else {
             input.value = value === null ? '' : String(value)
         }

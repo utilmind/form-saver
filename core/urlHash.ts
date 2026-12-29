@@ -209,6 +209,11 @@ const serializePrimitive = (value: FormSaverPrimitive): string => {
 
 const isEmptyHashPrimitive = (value: FormSaverPrimitive): boolean => value === '' || value === null
 
+// Only single checkboxes use boolean URL encoding. Groups keep literal values.
+export function parseHashCheckbox(value: string): boolean {
+    return value === '1'
+}
+
 const parsePrimitiveByTemplate = (
     value: string,
     templateValue: FormSaverPrimitive | undefined
@@ -228,13 +233,7 @@ const parsePrimitiveByTemplate = (
     }
 
     if (typeof templateValue === 'boolean') {
-        const normalizedValue = value.trim().toLowerCase()
-        if (!normalizedValue || normalizedValue === '0' || normalizedValue === 'off') {
-            return false
-        }
-
-        const firstCharacter = normalizedValue[0]
-        return firstCharacter !== 'f' && firstCharacter !== 'n'
+        return parseHashCheckbox(value)
     }
 
     return value
@@ -292,7 +291,8 @@ export const readFormValuesFromUrlHash = <TValues extends FormSaverValuesConstra
     keepPrefix = false,
     keyField?: string,
     fillOmitted = true,
-    ignoredNames?: Iterable<string>
+    ignoredNames?: Iterable<string>,
+    hasNullRadio?: (name: string) => boolean
 ): Partial<TValues> | null => {
     if (!hash || hash === '#') {
         return null
@@ -328,7 +328,13 @@ export const readFormValuesFromUrlHash = <TValues extends FormSaverValuesConstra
         const hashValues = Array.isArray(templateValue)
             ? getSeparatedArrayParamValues(hash, key, keepPrefix)
             : params.getAll(key)
-        const parsedValue = parseValueByTemplate(hashValues, templateValue)
+        // Preserve older nullable links unless a radio explicitly offers the string "null".
+        const parsedValue =
+            templateValue === null &&
+            hashValues[hashValues.length - 1] === 'null' &&
+            hasNullRadio?.(key)
+                ? 'null'
+                : parseValueByTemplate(hashValues, templateValue)
 
         if (parsedValue !== undefined) {
             setField(values, key, parsedValue as TValues[typeof key])
@@ -381,6 +387,7 @@ export type FormRestoreSource<TValues extends FormSaverValuesConstraint<TValues>
 }
 
 interface ResolveFormRestoreSourceOptions {
+    hasNullRadio?: (name: string) => boolean
     ignoredNames?: Iterable<string>
     resetMissing?: boolean
     writeEmpty?: boolean
@@ -404,7 +411,8 @@ export const resolveFormRestoreSource = <TValues extends FormSaverValuesConstrai
         options.keepPrefix,
         options.keyField,
         options.resetMissing === true,
-        options.ignoredNames
+        options.ignoredNames,
+        options.hasNullRadio
     )
     // A link-only form has no fallback, including session markers on reload.
     if (storageName === false) {

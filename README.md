@@ -115,6 +115,8 @@ Match the field names, control types, available choices and checkbox defaults. A
 
 Vanilla Full, React and jQuery write arrays as comma-separated lists. Both `#tags=a,b&tags=c` and `#tags=a&tags=b&tags=c` become `#tags=a,b,c` on save. All three write spaces as `+`, literal plus signs as `%2B` and commas inside items as `%2C`. They accept repeated array parameters and `%20` spaces. See [jQuery migration notes](./jquery/README.md#url-encoding-and-older-links) for older JSON links.
 
+A single checkbox writes `1` or `0` when included in the URL. Only the exact value `1` turns it on. Other explicit values, including `0`, `true`, `false` and an empty value, turn it off. Same-name checkbox groups keep literal option values. For radios, `#status=` clears the selection and `#status=null` selects the option with `value="null"` if present.
+
 An explicit `#color=` clears a single select with no empty option. All three adapters save that empty string in the draft. To share only the link state, use `storage: false, urlHash: true` in both packages. Use `urlHash.keyField` to reject a link missing a required parameter and restore the entire draft instead.
 
 ## React hook package

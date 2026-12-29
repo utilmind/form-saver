@@ -4,6 +4,9 @@ Vanilla, React and jQuery have independent version numbers. Each package lists i
 
 ## Unreleased
 
+- Unified URL parsing for single checkboxes. Only the exact value `1` turns it on. Other explicit values, including `0`, `true`, `false` and an empty value, turn it off. Writes still use `1` and `0`.
+- Fixed empty radio links and stored nulls selecting a radio with the literal value `"null"`. Explicit `#status=null` still selects that option.
+
 - **Breaking URL API change.** Removed `arraySeparator` and the React export `DEF_FORM_SAVER_HASH_ARRAY_SEPARATOR`. Vanilla Full, React and jQuery write comma-separated lists and accept repeated names on read. Regenerate links with custom delimiters. Remove the separator argument from `serializeFormValuesToUrlHash(values, defaults, includeEmpty)` calls.
 
 - Fixed cleared single selects in Vanilla, React DOM and jQuery. Drafts retain `""` after `#color=` or `selectedIndex = -1`. Native reset still restores the default option.

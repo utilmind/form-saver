@@ -53,6 +53,64 @@ function setup(t) {
     return { window, form, defaults: collectDomFormDefaultValues(form) }
 }
 
+for (const adapter of ['jquery', 'vanilla']) {
+    test(
+        adapter + ' distinguishes boolean URL tokens from radio and checkbox option values',
+        (t) => {
+            const { window, form } = setup(t)
+            form.innerHTML = `<input name="enabled" type="checkbox" checked>
+            <input name="status" type="radio" value="null">
+            <input name="status" type="radio" value="false">
+            <input name="flags" type="checkbox" value="false">
+            <input name="flags" type="checkbox" value="off">`
+            const options = { storage: false, urlHash: { writeEmpty: true } }
+            const target = window.jQuery(form)
+            const saver = adapter === 'vanilla' ? window.FormSaver.init(form, options) : null
+            const check = (token, enabled, status) => {
+                window.history.replaceState(
+                    null,
+                    '',
+                    '#enabled=' + token + '&status=' + status + '&flags=false,off'
+                )
+                if (saver) {
+                    saver.loadForm()
+                } else {
+                    window.loadForm(target, options)
+                }
+                assert.equal(form.elements.enabled.checked, enabled, token)
+                assert.equal(form.querySelector('input[type=radio]:checked')?.value ?? '', status)
+                assert.deepEqual(collectDomFormValues(form).flags, ['false', 'off'])
+                const expected =
+                    '#enabled=' + Number(enabled) + '&status=' + status + '&flags=false,off'
+                if (saver) {
+                    saver.saveForm()
+                    assert.equal(window.location.hash, expected)
+                } else {
+                    assert.equal(window.saveForm(target, options), expected)
+                }
+            }
+            check('0', false, '')
+            check('1', true, 'null')
+            check('', false, '')
+            for (const token of [
+                'false',
+                'OFF',
+                'no',
+                'disabled',
+                'yes',
+                'true',
+                'on',
+                '2',
+                '01',
+                '+1+'
+            ]) {
+                check(token, false, 'false')
+            }
+            saver?.destroy()
+        }
+    )
+}
+
 for (const writeEmpty of [false, true]) {
     for (const adapter of ['jquery', 'vanilla']) {
         test(adapter + ' keeps a cleared single select with writeEmpty=' + writeEmpty, (t) => {
