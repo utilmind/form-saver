@@ -34,6 +34,32 @@ function setup(t, html = '<input name="city" value="Paris">') {
     return { window, form, field, saves, init, fire, tick }
 }
 
+test('partial drafts leave missing Object names alone and save them as ordinary fields', (t) => {
+    const names = ['constructor', 'toString', 'hasOwnProperty', '__proto__']
+    const { window, form, init } = setup(
+        t,
+        '<input name="city">' +
+            names.map((name) => '<input name="' + name + '" value="local">').join('')
+    )
+    window.localStorage.setItem(
+        'draft',
+        JSON.stringify({ values: { city: 'Riga' }, meta: { savedAt: 1 } })
+    )
+    const saver = init()
+    assert.deepEqual(
+        Array.from(form.elements, (field) => field.value),
+        ['Riga', ...names.map(() => 'local')]
+    )
+    const values = saver.getValues()
+    assert.equal(Object.getPrototypeOf(values), Object.prototype)
+    saver.saveForm()
+    const stored = JSON.parse(window.localStorage.getItem('draft')).values
+    for (const name of names) {
+        assert.equal(values[name], 'local')
+        assert.equal(stored[name], 'local')
+    }
+})
+
 test('the standalone browser script restores the toolbar and leaves the map URL alone', () => {
     const { window } = new JSDOM(
         `<div id="settings">

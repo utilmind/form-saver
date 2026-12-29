@@ -133,6 +133,8 @@ is represented as readable hash parameters:
 #query=precision+machining&enabled=1&mode=advanced&tags=lathe,mill
 ```
 
+Field names such as `constructor`, `toString` and `__proto__` work in both controlled and DOM forms. In a JavaScript object literal, use a computed key for `__proto__`, for example `{ ['__proto__']: '' }`. This creates an ordinary field.
+
 Primitive values use one `name=value` pair and arrays use one comma-separated parameter by default. Empty strings, `null`, empty arrays, and empty array items are omitted from the hash. Boolean checkbox values use compact `1` / `0`; a checkbox is omitted when its current state matches its default. Controlled forms take that default from `initialValues` or the binder default, while DOM forms use the native `defaultChecked` state (the original `checked` attribute). Browser storage still keeps the complete values.
 
 The default `arraySeparator` is `,`, including when you simply use `urlHash: true`. You can override it with another literal separator, or explicitly disable compact array serialization with `arraySeparator: false` (an empty string also disables it) to use repeated parameters instead:

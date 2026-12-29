@@ -7,6 +7,7 @@
  * a small per-form marker in sessionStorage and checks it during restoration.
  */
 
+import { getField } from './fields.js'
 import { getStorage } from './storage.js'
 import type { BrowserStorageName, FormSaverValuesConstraint, StoredFormSaverData } from './types.js'
 import { areFormSaverValuesEqual } from './valueEquality.js'
@@ -291,7 +292,9 @@ export const shouldPreferStorageAfterPageUnload = <
     }
 
     const fieldName = marker.fieldName as keyof TValues
-    if (areFormSaverValuesEqual(hashValues[fieldName], stored.values[fieldName])) {
+    if (
+        areFormSaverValuesEqual(getField(hashValues, fieldName), getField(stored.values, fieldName))
+    ) {
         return false
     }
 
@@ -303,7 +306,7 @@ export const shouldPreferStorageAfterPageUnload = <
             continue
         }
 
-        if (!areFormSaverValuesEqual(hashValues[key], stored.values[key])) {
+        if (!areFormSaverValuesEqual(hashValues[key], getField(stored.values, key))) {
             return false
         }
     }

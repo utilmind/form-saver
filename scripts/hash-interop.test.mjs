@@ -53,6 +53,32 @@ function setup(t) {
     return { window, form, defaults: collectDomFormDefaultValues(form) }
 }
 
+test('special text and checkbox names round-trip between jQuery, Vanilla Full and React', (t) => {
+    const { window, form } = setup(t)
+    form.innerHTML = `<input name="constructor"><input name="toString">
+        <input type="checkbox" name="__proto__" value="a">
+        <input type="checkbox" name="__proto__" value="b">`
+    const expected = { constructor: 'Paris', toString: 'France', ['__proto__']: ['a', 'b'] }
+    const hash = '#constructor=Paris&toString=France&__proto__=a,b'
+    window.history.replaceState(null, '', hash)
+    const saver = window.FormSaver.init(form, { storageKey: 'draft', urlHash: true })
+    assert.deepEqual(collectDomFormValues(form), expected)
+    saver.saveForm()
+    assert.deepEqual(JSON.parse(window.localStorage.getItem('draft')).values, expected)
+    window.history.replaceState(null, '', '/')
+    saver.restoreUrlHashFromStorage()
+    assert.equal(window.location.hash, hash)
+    form.reset()
+    const options = { storageKey: 'jquery', debounceMs: 0 }
+    const $form = window.jQuery(form)
+    window.loadForm($form, options)
+    assert.deepEqual(collectDomFormValues(form), expected)
+    assert.equal(window.saveForm($form, options), hash)
+    const stored = JSON.parse(window.localStorage.getItem(options.storageKey))
+    assert.deepEqual(JSON.parse(stored.__proto__), ['a', 'b'])
+    assert.deepEqual(readFormValuesFromUrlHash(hash, collectDomFormDefaultValues(form)), expected)
+})
+
 for (const adapter of ['Vanilla Full', 'jQuery']) {
     test(adapter + ' preserves router state when updating a form hash', (t) => {
         const { window, form } = setup(t)

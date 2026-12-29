@@ -21,6 +21,7 @@ import {
     DEF_FORM_SAVER_SAVE_EVENT
 } from '../../core/defaults.js'
 import { ignoredFieldNames, withoutIgnoredFields } from '../../core/domControls.js'
+import { fieldNames, getField, hasField, setField } from '../../core/fields.js'
 import { subscribeToPageUnload } from '../../core/pageUnload.js'
 import { mergeFormValues, prepareFormValuesForSave, removeStoredForm } from '../../core/storage.js'
 import type {
@@ -92,17 +93,13 @@ const mergeValuesIfChanged = <TValues extends FormSaverValuesConstraint<TValues>
 ): TValues => {
     let nextValues: TValues | null = null
 
-    for (const key in patch) {
+    for (const key of fieldNames(patch)) {
         const val = patch[key]
-        if (!Object.is(current[key], val)) {
+        if (!Object.is(getField(current, key), val)) {
             if (!nextValues) {
-                nextValues = {} as TValues
-                // Manual copy instead of spread
-                for (const k in current) {
-                    nextValues[k] = current[k]
-                }
+                nextValues = { ...current }
             }
-            nextValues[key] = val as TValues[typeof key]
+            setField(nextValues, key, val as TValues[typeof key])
         }
     }
 
@@ -120,29 +117,24 @@ const pickKnownValues = <TValues extends FormSaverValuesConstraint<TValues>>(
     registeredDefaults: Partial<TValues>,
     restoreUnknownKeys: boolean
 ): Partial<TValues> => {
-    const result: Partial<TValues> = {}
-
     if (restoreUnknownKeys) {
-        // Avoid { ...values } to skip extra allocation in some engines
-        for (const key in values) {
-            result[key] = values[key]
-        }
-        return result
+        return { ...values }
     }
 
+    const result: Partial<TValues> = {}
     // Pick explicit initial-value keys first.
-    for (const key in initialValues) {
-        const val = values[key]
+    for (const key of fieldNames(initialValues)) {
+        const val = getField(values, key)
         if (val !== undefined) {
-            result[key] = val
+            setField(result, key, val)
         }
     }
 
     // Then pick keys learned from bind helpers when initialValues is omitted.
-    for (const key in registeredDefaults) {
-        const val = values[key]
+    for (const key of fieldNames(registeredDefaults)) {
+        const val = getField(values, key)
         if (val !== undefined) {
-            result[key] = val
+            setField(result, key, val)
         }
     }
 
@@ -153,19 +145,7 @@ const buildResetValues = <TValues extends FormSaverValuesConstraint<TValues>>(
     initialValues: TValues,
     registeredDefaults: Partial<TValues>
 ): TValues => {
-    const resetValues = {} as TValues
-
-    // Defaults learned from bind helpers cover the optional-initialValues case.
-    for (const key in registeredDefaults) {
-        resetValues[key] = registeredDefaults[key] as TValues[typeof key]
-    }
-
-    // Explicit initialValues always win over inferred binder defaults.
-    for (const key in initialValues) {
-        resetValues[key] = initialValues[key]
-    }
-
-    return resetValues
+    return { ...registeredDefaults, ...initialValues }
 }
 
 // Hook
@@ -496,7 +476,7 @@ export const useFormSaver = <TValues extends FormSaverValuesConstraint<TValues>>
             saveAfterChange: boolean
         ): boolean => {
             const patch: Partial<TValues> = {}
-            patch[name] = value
+            setField(patch, name, value)
 
             return commitValues(
                 mergeValuesIfChanged<TValues>(valuesRef.current, patch),
@@ -632,8 +612,8 @@ export const useFormSaver = <TValues extends FormSaverValuesConstraint<TValues>>
                 return persistValues(valuesRef.current, true, storage === false)
             },
             ownsField: (fieldName) =>
-                Object.prototype.hasOwnProperty.call(valuesRef.current, fieldName) ||
-                Object.prototype.hasOwnProperty.call(registeredDefaultsRef.current, fieldName)
+                hasField(valuesRef.current, fieldName) ||
+                hasField(registeredDefaultsRef.current, fieldName)
         })
     }, [
         clearSaveTimer,
@@ -652,7 +632,7 @@ export const useFormSaver = <TValues extends FormSaverValuesConstraint<TValues>>
             name: K,
             fallbackValue?: TValues[K]
         ): TValues[K] | undefined => {
-            const value = values[name]
+            const value = getField(values, name)
 
             return value === undefined ? fallbackValue : value
         },
@@ -661,25 +641,26 @@ export const useFormSaver = <TValues extends FormSaverValuesConstraint<TValues>>
 
     const getString = useCallback(
         <K extends FormSaverFieldName<TValues>>(name: K): string =>
-            valueToInputString(values[name]),
+            valueToInputString(getField(values, name)),
         [values]
     )
 
     const getBoolean = useCallback(
-        <K extends FormSaverFieldName<TValues>>(name: K): boolean => Boolean(values[name]),
+        <K extends FormSaverFieldName<TValues>>(name: K): boolean =>
+            Boolean(getField(values, name)),
         [values]
     )
 
     const getArray = useCallback(
         <K extends FormSaverFieldName<TValues>>(name: K): readonly FormSaverPrimitive[] =>
-            valueToArray(values[name]),
+            valueToArray(getField(values, name)),
         [values]
     )
 
     const registerDefaultValue = useCallback(
         <K extends FormSaverFieldName<TValues>>(name: K, defaultValue: TValues[K]): void => {
-            if (registeredDefaultsRef.current[name] === undefined) {
-                registeredDefaultsRef.current[name] = defaultValue
+            if (!hasField(registeredDefaultsRef.current, name)) {
+                setField(registeredDefaultsRef.current, name, defaultValue)
             }
         },
         []
@@ -715,7 +696,7 @@ export const useFormSaver = <TValues extends FormSaverValuesConstraint<TValues>>
                 return {
                     name,
                     ref: bindControl(),
-                    value: valueToInputString(values[name]),
+                    value: valueToInputString(getField(values, name)),
                     onChange: (event: ChangeEvent<HTMLInputElement>) => {
                         const changed = setValueWithSavePolicy(
                             name,
@@ -737,7 +718,7 @@ export const useFormSaver = <TValues extends FormSaverValuesConstraint<TValues>>
                 return {
                     name,
                     ref: bindControl(),
-                    value: valueToInputString(values[name]),
+                    value: valueToInputString(getField(values, name)),
                     onChange: (event: ChangeEvent<HTMLTextAreaElement>) => {
                         const changed = setValueWithSavePolicy(
                             name,
@@ -759,7 +740,7 @@ export const useFormSaver = <TValues extends FormSaverValuesConstraint<TValues>>
                 return {
                     name,
                     ref: bindControl(),
-                    checked: Boolean(values[name]),
+                    checked: Boolean(getField(values, name)),
                     onChange: (event: ChangeEvent<HTMLInputElement>) => {
                         setValueWithSavePolicy(name, event.target.checked as TValues[K], true)
                     }
@@ -776,7 +757,7 @@ export const useFormSaver = <TValues extends FormSaverValuesConstraint<TValues>>
                     name,
                     ref: bindControl(),
                     value: valueToSelectValue(optionValue),
-                    checked: Object.is(values[name], optionValue),
+                    checked: Object.is(getField(values, name), optionValue),
                     onChange: (event: ChangeEvent<HTMLInputElement>) => {
                         if (event.target.checked) {
                             setValueWithSavePolicy(name, optionValue, true)
@@ -791,7 +772,7 @@ export const useFormSaver = <TValues extends FormSaverValuesConstraint<TValues>>
                 return {
                     name,
                     ref: bindControl(),
-                    value: valueToSelectValue(values[name]),
+                    value: valueToSelectValue(getField(values, name)),
                     onChange: (event: ChangeEvent<HTMLSelectElement>) => {
                         setValueWithSavePolicy(name, event.target.value as TValues[K], true)
                     }
@@ -805,7 +786,7 @@ export const useFormSaver = <TValues extends FormSaverValuesConstraint<TValues>>
                     name,
                     ref: bindControl(),
                     multiple: true,
-                    value: valueToMultiSelectValue(values[name]),
+                    value: valueToMultiSelectValue(getField(values, name)),
                     onChange: (event: ChangeEvent<HTMLSelectElement>) => {
                         setValueWithSavePolicy(
                             name,

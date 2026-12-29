@@ -2,6 +2,8 @@
 
 Full and Lite save named browser controls without runtime dependencies. Both use the same DOM controller, timers and React-compatible storage format. Full also supports URL synchronization. Choose one build per page.
 
+Field names such as `constructor`, `toString` and `__proto__` work like ordinary names. Use `Object.keys(values)` to list saved fields, since a form can also contain a field named `hasOwnProperty`.
+
 | Build | Workspace import | Standalone browser file | Native ES module |
 | --- | --- | --- | --- |
 | Full | `form-saver-vanilla` | `dist/form-saver.min.js` | `dist/form-saver.js` |

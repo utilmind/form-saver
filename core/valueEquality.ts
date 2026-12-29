@@ -1,3 +1,4 @@
+import { fieldNames, getField } from './fields.js'
 import type { FormSaverValue, FormSaverValuesConstraint } from './types.js'
 
 export const areFormSaverValuesEqual = (
@@ -29,8 +30,8 @@ export const haveFormSaverValuesChanged = <TValues extends FormSaverValuesConstr
         return true
     }
 
-    for (const key in values) {
-        if (!areFormSaverValuesEqual(values[key], previousValues[key])) {
+    for (const key of fieldNames(values)) {
+        if (!areFormSaverValuesEqual(values[key], getField(previousValues, key))) {
             return true
         }
     }

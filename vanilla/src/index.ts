@@ -1,4 +1,5 @@
 import { collectDomFormDefaultValues } from '../../core/domControls.js'
+import { getField, setField } from '../../core/fields.js'
 import { writePageUnloadMarker } from '../../core/pageUnload.js'
 import { readStoredForm, removeStoredForm, writeStoredForm } from '../../core/storage.js'
 import type {
@@ -106,7 +107,7 @@ export const initFormSaver: (target: HTMLElement | string, options: FormSaverOpt
                     const template = defaults()
                     const known: FormSaverValues = {}
                     for (const key in template) {
-                        known[key] = draft.values[key]
+                        setField(known, key, getField(draft.values, key))
                     }
                     writeHash(known, template)
                 }

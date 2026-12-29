@@ -4,6 +4,7 @@ React and jQuery have independent version numbers. Each package lists its own re
 
 ## Unreleased
 
+- Fixed Vanilla and React handling of field names such as `constructor`, `toString` and `__proto__` in partial drafts, checkbox groups and URL parameters. Returned value maps keep their normal object prototype.
 - Preserved the current `history.state` when React, Vanilla Full or jQuery updates or clears form parameters in the URL.
 - Fixed React hash synchronization and manual restoration exposing excluded or stale draft fields. Forms sharing a storage key retain their drafts. Outside active URL forms, standalone `restoreUrlHashFromStorage` now requires `defaultValues` to identify shareable fields.
 - Migrated jQuery to a TypeScript adapter with shared edit timers, DOM filters, URL and storage helpers. Both classic ES5 scripts retain their package paths. TypeScript declarations now cover the plugins and global helpers. From a source checkout, run `npm run build:jquery` and load `jquery/dist/form-saver.src.js` instead of `jquery/src/form-saver.src.js`.

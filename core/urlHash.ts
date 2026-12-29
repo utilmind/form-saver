@@ -13,6 +13,7 @@
  */
 
 import { DEF_FORM_SAVER_HASH_ARRAY_SEPARATOR } from './defaults.js'
+import { fieldNames, getField, hasField, setField } from './fields.js'
 import { shouldPreferStorageAfterPageUnload } from './pageUnload.js'
 import { readStoredForm } from './storage.js'
 import type {
@@ -86,7 +87,10 @@ export const getRegisteredUrlHashDefaultValues = <
 
         defaultValues ??= {}
         try {
-            Object.assign(defaultValues, subscription.provider())
+            const fields = subscription.provider() as Partial<TValues>
+            for (const name of fieldNames(fields)) {
+                setField(defaultValues, name, fields[name])
+            }
         } catch {
             // A detached or custom scope must not prevent another saver from updating the hash.
         }
@@ -102,8 +106,8 @@ export const selectUrlHashValues = <TValues extends FormSaverValuesConstraint<TV
     defaults: Partial<TValues>
 ): Partial<TValues> => {
     let selected = values
-    for (const key in values) {
-        if (!Object.prototype.hasOwnProperty.call(defaults, key)) {
+    for (const key of fieldNames(values)) {
+        if (!hasField(defaults, key)) {
             if (selected === values) {
                 selected = { ...values }
             }
@@ -319,7 +323,8 @@ export const readFormValuesFromUrlHash = <TValues extends FormSaverValuesConstra
     const values: Partial<TValues> = {}
     let hasOwnedValue = false
 
-    for (const key in templateValues) {
+    const names = fieldNames(templateValues)
+    for (const key of names) {
         if (!params.has(key)) {
             continue
         }
@@ -333,7 +338,7 @@ export const readFormValuesFromUrlHash = <TValues extends FormSaverValuesConstra
         const parsedValue = parseValueByTemplate(hashValues, templateValue)
 
         if (parsedValue !== undefined) {
-            values[key] = parsedValue as TValues[typeof key]
+            setField(values, key, parsedValue as TValues[typeof key])
         }
     }
 
@@ -341,15 +346,17 @@ export const readFormValuesFromUrlHash = <TValues extends FormSaverValuesConstra
         const processedKeys = new Set<string>()
 
         params.forEach((_value, key) => {
-            if (processedKeys.has(key) || key in templateValues) {
+            if (processedKeys.has(key) || hasField(templateValues, key)) {
                 return
             }
 
             processedKeys.add(key)
             hasOwnedValue = true
-            values[key as keyof TValues] = parseUnknownValue(
-                params.getAll(key)
-            ) as TValues[keyof TValues]
+            setField(
+                values,
+                key as keyof TValues,
+                parseUnknownValue(params.getAll(key)) as TValues[keyof TValues]
+            )
         })
     }
 
@@ -360,14 +367,14 @@ export const readFormValuesFromUrlHash = <TValues extends FormSaverValuesConstra
         return values
     }
 
-    for (const key in templateValues) {
+    for (const key of names) {
         if (params.has(key)) {
             continue
         }
 
         const omittedValue = getOmittedHashValue(templateValues[key])
         if (omittedValue !== undefined) {
-            values[key] = omittedValue as TValues[typeof key]
+            setField(values, key, omittedValue as TValues[typeof key])
         }
     }
 
@@ -463,7 +470,7 @@ export const serializeFormValuesToUrlHash = <TValues extends FormSaverValuesCons
 ): string => {
     const serializedParams: string[] = []
 
-    for (const key in values) {
+    for (const key of fieldNames(values)) {
         const value = values[key]
 
         if (value === undefined) {
@@ -493,7 +500,7 @@ export const serializeFormValuesToUrlHash = <TValues extends FormSaverValuesCons
             continue
         }
 
-        const defaultValue = defaultValues[key]
+        const defaultValue = getField(defaultValues, key)
         if (
             typeof value === 'boolean' &&
             typeof defaultValue === 'boolean' &&
@@ -606,13 +613,13 @@ export const restoreUrlHashFromStorage = <TValues extends FormSaverValuesConstra
     if (!registeredDefaults && !options.defaultValues) {
         return null
     }
-    const defaultValues = registeredDefaults ?? options.defaultValues ?? {}
-    if (registeredDefaults && options.defaultValues) {
-        Object.assign(
-            defaultValues,
-            selectUrlHashValues<TValues>(options.defaultValues, registeredDefaults)
-        )
-    }
+    const defaultValues =
+        registeredDefaults && options.defaultValues
+            ? {
+                  ...registeredDefaults,
+                  ...selectUrlHashValues<TValues>(options.defaultValues, registeredDefaults)
+              }
+            : (registeredDefaults ?? options.defaultValues ?? {})
 
     return writeFormValuesToUrlHash<TValues>(
         selectUrlHashValues<TValues>(stored.values, defaultValues),

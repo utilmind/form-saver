@@ -12,6 +12,7 @@
  *   user browsers may have been written by older versions of the package.
  */
 
+import { fieldNames, setField } from './fields.js'
 import type {
     BrowserStorageName,
     FormSaverFieldName,
@@ -68,17 +69,17 @@ export const mergeFormValues = <TValues extends FormSaverValuesConstraint<TValue
     const result: Partial<TValues> = {}
 
     if (mergeUnknownKeys) {
-        for (const key in existingValues) {
-            result[key] = existingValues[key]
+        for (const key of fieldNames(existingValues)) {
+            setField(result, key, existingValues[key])
         }
     }
 
-    for (const key in nextValues) {
+    for (const key of fieldNames(nextValues)) {
         const val = nextValues[key]
         if (val === undefined) {
             delete result[key]
         } else {
-            result[key] = val
+            setField(result, key, val)
         }
     }
 

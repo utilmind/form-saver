@@ -9,6 +9,7 @@
  * and 'submit'. Password inputs are skipped unless includePasswords is enabled.
  */
 
+import { getField, hasField, setField } from './fields.js'
 import type { FormSaverValue, FormSaverValues, FormSaverValuesConstraint } from './types.js'
 
 export const DEF_DOM_CONTROL_SELECTOR = 'input[name], textarea[name], select[name]'
@@ -26,9 +27,6 @@ export interface DomControlOptions {
 }
 
 export type SupportedControl = HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement
-
-const hasOwnValue = (values: FormSaverValues, name: string): boolean =>
-    Object.prototype.hasOwnProperty.call(values, name)
 
 export const isIgnoredControl = (target: EventTarget | null, selector?: string): boolean =>
     !!(target as Partial<Element> | null)?.closest?.(selector || DEF_DOM_IGNORE_SELECTOR)
@@ -50,7 +48,7 @@ export const withoutIgnoredFields = <T extends FormSaverValuesConstraint<T>>(
     let filtered = values
     for (const name of ignoredFieldNames(controls)) {
         const key = name as keyof T
-        if (key in values) {
+        if (hasField(values, key)) {
             if (filtered === values) {
                 filtered = { ...values }
             }
@@ -147,29 +145,29 @@ const collectDomControlValues = (
 
             if (type === 'checkbox') {
                 if (checkboxCounts[name] > 1) {
-                    let selected = hasOwnValue(values, name) ? values[name] : undefined
+                    let selected = getField(values, name)
                     if (!Array.isArray(selected)) {
                         selected = []
-                        values[name] = selected
+                        setField(values, name, selected)
                     }
                     if (isChecked) {
                         selected.push(input.value)
                     }
                 } else {
-                    values[name] = isChecked
+                    setField(values, name, isChecked)
                 }
             } else if (type === 'radio') {
                 if (isChecked) {
-                    values[name] = input.value
-                } else if (!hasOwnValue(values, name)) {
-                    values[name] = null
+                    setField(values, name, input.value)
+                } else if (!hasField(values, name)) {
+                    setField(values, name, null)
                 }
             } else {
-                values[name] = useDefaultValues ? input.defaultValue : input.value
+                setField(values, name, useDefaultValues ? input.defaultValue : input.value)
             }
         } else if (tag === 'TEXTAREA') {
             const textarea = ctrl as HTMLTextAreaElement
-            values[name] = useDefaultValues ? textarea.defaultValue : textarea.value
+            setField(values, name, useDefaultValues ? textarea.defaultValue : textarea.value)
         } else if (tag === 'SELECT') {
             const select = ctrl as HTMLSelectElement
             const selected: string[] = []
@@ -185,11 +183,11 @@ const collectDomControlValues = (
             }
 
             if (select.multiple) {
-                values[name] = selected
+                setField(values, name, selected)
             } else if (selected.length) {
-                values[name] = selected[selected.length - 1]
+                setField(values, name, selected[selected.length - 1])
             } else {
-                values[name] = opts.length ? opts[0].value : ''
+                setField(values, name, opts.length ? opts[0].value : '')
             }
         }
     }
@@ -255,7 +253,7 @@ export const restoreDomFormValues = (
     const controls = getDomFormControls(root, options)
     for (let i = 0; i < controls.length; ++i) {
         const ctrl = controls[i]
-        const val = values[ctrl.name]
+        const val = getField(values, ctrl.name)
         // Only attempt restoration if a value exists in the data set.
         if (val !== undefined) {
             restoreControlValue(ctrl, val)
