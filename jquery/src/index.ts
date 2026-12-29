@@ -22,9 +22,9 @@ const $ = jQuery
 const init = 'initFormSaver'
 const loading = 'isLoadingStorage'
 const disabledClass = 'save-disabled-state'
-const selection = 'select, [type="checkbox"], [type="radio"]'
+const selection = 'select, [type=checkbox], [type=radio]'
 const fields =
-    'input[name]:not([type="file"]):not([type="image"]):not([type="hidden"]):not([readonly]),textarea[name]:not([readonly]),select[name]'
+    'input[name]:not([type=file]):not([type=image]):not([type=hidden]):not([readonly]),textarea[name]:not([readonly]),select[name]'
 
 type Plugins = JQuery & {
     typeahead?: (command: string, value: unknown) => void
@@ -109,9 +109,11 @@ function scan(form: JQuery, passwords?: boolean) {
         for (let i = 0; i < nodes.length; ++i) {
             const field = nodes[i]
             if (
-                (field.tagName === 'INPUT' &&
-                    !isPersistableInput(field as HTMLInputElement, !!passwords)) ||
-                (field.tagName === 'TEXTAREA' && (field as HTMLTextAreaElement).readOnly) ||
+                (field.tagName !== 'SELECT' &&
+                    !isPersistableInput(
+                        field as HTMLInputElement | HTMLTextAreaElement,
+                        passwords
+                    )) ||
                 (typeof field.closest === 'function'
                     ? field.closest('.no-save')
                     : $(field).closest('.no-save').length)
@@ -166,7 +168,7 @@ function save(form: JQuery, config: FormSaverOptions, trigger?: Trigger) {
         let disabled: string[] | undefined
         // Automatic storage-only saves have no caller waiting for a preview.
         const params = (urlHash || !trigger) && createHashWriter(writeEmpty)
-        for (const field of controls) {
+        controls.forEach((field) => {
             const { name, type } = field
             let value: string | number | string[] | null | undefined
             if (type === 'radio' || type === 'checkbox') {
@@ -179,7 +181,7 @@ function save(form: JQuery, config: FormSaverOptions, trigger?: Trigger) {
                         input.checked === input.defaultChecked ? undefined : Number(input.checked)
                 } else {
                     if (group[0] !== field) {
-                        continue
+                        return
                     }
                     const selected: string[] = []
                     group.forEach((item) => {
@@ -226,7 +228,7 @@ function save(form: JQuery, config: FormSaverOptions, trigger?: Trigger) {
                     params.append('d-' + name, '1')
                 }
             }
-        }
+        })
         const body = params && params.finish()
         const hash = combineHash(
             body ? '#' + body : '',
@@ -302,13 +304,13 @@ function load(form: JQuery, config: FormSaverOptions, navigation?: boolean) {
     // A d- parameter can be the only field in a link. Compare it with draft
     // metadata, not the values dictionary, when recovering a focused edit.
     const flags = dictionary<number>()
-    for (const field of controls) {
+    controls.forEach((field) => {
         if (field.classList.contains(disabledClass)) {
             flags['d-' + field.name] = Number(
                 Array.isArray(meta.disabled) && meta.disabled.indexOf(field.name) >= 0
             )
         }
-    }
+    })
 
     const values = dictionary<string | string[] | null | undefined>()
     let recognized = false as boolean
@@ -582,14 +584,14 @@ $.fn.initFormSaverUtils = function () {
             e.preventDefault()
             const link = $(this)
             const check = !!link.data('check')
-            form.find<HTMLInputElement>(
-                String(link.data('within')) + ' input[type="checkbox"]'
-            ).each(function () {
-                if (this.checked !== check) {
-                    this.checked = check
-                    $(this).trigger('change')
+            form.find<HTMLInputElement>(String(link.data('within')) + ' input[type=checkbox]').each(
+                function () {
+                    if (this.checked !== check) {
+                        this.checked = check
+                        $(this).trigger('change')
+                    }
                 }
-            })
+            )
         })
     })
 }

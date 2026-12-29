@@ -36,7 +36,8 @@ const banner = '/*! FormSaver ' + pkg.version + ' | MIT | https://github.com/uti
 
 const result = await minify(source, {
     ecma: 5,
-    compress: { passes: 3 },
+    // Hoist declarations and limit inlining to keep the ES5 bundle compact after gzip.
+    compress: { passes: 3, hoist_funs: true, inline: 2 },
     format: { preamble: banner, comments: false }
 })
 

@@ -153,3 +153,18 @@ To reduce page-to-page variation, a local Chrome 159 comparison also loaded two 
 | 3.7.1 | 0.500 / 0.440 | 3.950 / 3.890 |
 
 The same-page run showed a 7–14% improvement for storage alone. With URL updates enabled, differences were within 0.09 ms in either direction. Small changes of this magnitude are sensitive to browser load.
+
+## jQuery ES5 bundle after the radio and disabled-state fixes
+
+Compared with `075f128`, the minified plugin shrank from 10,050 to 9,913 bytes, gzip (level 9) from 4,197 to 4,076 bytes and Brotli from 3,768 to 3,681 bytes. The measurements include the license banner and exclude jQuery itself.
+
+In separate Chrome 159 runs, storage-only edits on 500 text fields took 0.340–0.345 ms before and 0.375–0.395 ms after. With URL updates, the ranges were 2.520–2.595 and 2.575–2.700 ms. To check for a consistent slowdown, we repeated the same-page comparison above with 500 text fields and with 50 groups of ten controls including radio buttons, checkboxes, a select, read-only fields and disabled inputs. Each cell shows median ms per edit before / after.
+
+| jQuery | Text, storage | Text, storage + URL | Mixed, storage | Mixed, storage + URL |
+| --- | ---: | ---: | ---: | ---: |
+| 1.7 | 0.360 / 0.370 | 2.720 / 2.700 | 0.350 / 0.340 | 3.410 / 3.310 |
+| 1.12.4 | 0.360 / 0.340 | 2.690 / 2.680 | 0.330 / 0.320 | 3.230 / 3.180 |
+| 2.2.4 | 0.340 / 0.320 | 4.070 / 4.120 | 0.340 / 0.320 | 3.330 / 3.380 |
+| 3.7.1 | 0.320 / 0.320 | 2.810 / 2.840 | 0.340 / 0.330 | 3.390 / 3.400 |
+
+The paired measurements showed no consistent slowdown. The largest increases were 0.010 ms for storage alone and 0.050 ms with URL updates.

@@ -70,7 +70,10 @@ export const withoutIgnoredFields = <T extends FormSaverValuesConstraint<T>>(
 }
 
 // Legacy adapters may include named buttons, but never files or hidden input data.
-export function isPersistableInput(input: HTMLInputElement, includePasswords?: boolean) {
+export function isPersistableInput(
+    input: HTMLInputElement | HTMLTextAreaElement,
+    includePasswords?: boolean
+) {
     const type = input.type
     return (
         !input.readOnly &&
