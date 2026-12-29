@@ -124,7 +124,11 @@ class FakeRoot {
 }
 
 class FakeForm extends FakeRoot {
-    public reset = vi.fn()
+    public onReset = vi.fn()
+
+    public reset(): void {
+        this.onReset()
+    }
 }
 
 beforeEach(() => {
@@ -330,11 +334,13 @@ describe('DOM control helpers', () => {
         expect(language.value).toBe('en')
     })
 
-    it('delegates reset to native form.reset when the root is a form', () => {
-        const form = new FakeForm([])
+    it('calls the native reset method even when a named control shadows it', () => {
+        const input = new FakeInput('reset')
+        const form = new FakeForm([input])
+        Object.defineProperty(form, 'reset', { value: input })
 
         resetDomFormValues(form as unknown as HTMLElement)
 
-        expect(form.reset).toHaveBeenCalledOnce()
+        expect(form.onReset).toHaveBeenCalledOnce()
     })
 })

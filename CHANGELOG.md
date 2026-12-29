@@ -4,6 +4,8 @@ Vanilla, React and jQuery have independent version numbers. Each package lists i
 
 ## Unreleased
 
+- Fixed React DOM `resetValues()` and `resetDomFormValues()` when a control named `reset` shadows the native form method.
+
 - jQuery now restores enabled and disabled states for `.save-disabled-state` controls, including flag-only links such as `#d-city=0`. Disabled flags no longer prevent recovery of a focused edit on reload.
 
 - jQuery now stores a cleared radio group as JSON `null`. Reloading a draft preserves the cleared selection even when `writeEmpty` omits it from the URL. Native reset still restores the HTML default.

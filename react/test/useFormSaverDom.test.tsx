@@ -8,7 +8,7 @@
 
 // @vitest-environment jsdom
 
-import { act, cleanup, fireEvent, render, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, renderHook, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { readStoredForm, writeStoredForm } from '../../core/storage'
@@ -405,6 +405,40 @@ describe('useFormSaverDom', () => {
         expect(enabled.checked).toBe(false)
         expect(readStoredForm(STORAGE_KEY)?.values.enabled).toBe(false)
     })
+
+    it.each([false, true])(
+        'honors native reset with name="reset" and preventDefault=%s',
+        (cancel) => {
+            window.history.replaceState(null, '', '#reset=Rome')
+            const { result } = renderHook(() =>
+                useFormSaverDom<HTMLFormElement>({ storageKey: STORAGE_KEY, urlHash: true })
+            )
+            const onReset = vi.fn((event: React.FormEvent<HTMLFormElement>) => {
+                if (cancel) {
+                    event.preventDefault()
+                }
+            })
+            const { container } = render(
+                <form ref={result.current.ref} onReset={onReset}>
+                    <input name="reset" defaultValue="Paris" />
+                </form>
+            )
+            const input = getInput(container, 'reset')
+            expect(input.value).toBe('Rome')
+            // jsdom does not expose named controls as form properties like browsers do.
+            Object.defineProperty(input.form, 'reset', { value: input })
+
+            act(() => {
+                result.current.resetValues()
+            })
+
+            const expected = cancel ? 'Rome' : 'Paris'
+            expect(onReset).toHaveBeenCalledOnce()
+            expect(input.value).toBe(expected)
+            expect(readStoredForm(STORAGE_KEY)?.values.reset).toBe(expected)
+            expect(window.location.hash).toBe('#reset=' + expected)
+        }
+    )
 
     it('clears stored DOM values without changing current controls', async () => {
         const { container, getByText } = render(<DomDemo />)

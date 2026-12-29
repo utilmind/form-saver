@@ -687,6 +687,8 @@ const result = {
 }
 ```
 
+`resetValues()` on a form dispatches the native `reset` event even with a control named `reset`. If an `onReset` handler calls `preventDefault()`, the hook saves the current values. Otherwise it saves the restored HTML defaults.
+
 `urlHash` has the same `true` and object forms as the controlled hook. With `urlHash: true`, DOM controls restore from a recognized hash first, otherwise from browser storage, and the compact hash is recreated automatically after mount. By default, native `defaultChecked` determines whether a standalone checkbox can be omitted; a non-default checked state is written as `1`, and a non-default unchecked state as `0`.
 
 Use `.no-save` on a field or an enclosing block to skip saving and restoring it. For controlled fields, spread the complete binding, including its `ref`, e.g. `<input className="no-save" {...form.bind.text('note')} />`. A state value without a bound element has no CSS context. The DOM-only attribute `data-form-saver-ignore` lets a separate controlled hook manage that field.

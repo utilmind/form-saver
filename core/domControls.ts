@@ -279,7 +279,8 @@ export const restoreDomFormValues = (
 
 export const resetDomFormValues = (root: HTMLElement, options: DomControlOptions = {}): void => {
     if (root instanceof HTMLFormElement) {
-        root.reset()
+        // A control named "reset" can shadow the method on the form instance.
+        HTMLFormElement.prototype.reset.call(root)
         return
     }
     resetDomControls(root, options)
