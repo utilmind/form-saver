@@ -27,14 +27,14 @@ These names describe the current branch. React DOM includes `useFormSaverDom` an
 
 | Purpose | jQuery | React | Difference |
 | --- | --- | --- | --- |
-| Draft key | `storageKey` | `storageKey` | Required in React with storage enabled. |
+| Draft key | `storageKey` | `storageKey` | Required in both adapters unless storage is disabled. |
 | Destination | `storage` | `storage` | `'local'` by default, `'session'` for one tab, `false` for no storage. |
 | URL sync | `urlHash` | `urlHash` | Off by default. Enable with true or an options object. |
 | Map prefix | `urlHash.keepPrefix` | `urlHash.keepPrefix` | Same behavior, both off by default. |
-| Link validation | `urlHash.keyField` | `urlHash.keyField` | Both accept a name. jQuery also accepts `true` for the first eligible field. |
+| Link validation | `urlHash.keyField` | `urlHash.keyField` | Both accept only an explicit parameter name. |
 | URL format and restore | `urlHash.arraySeparator`, `urlHash.writeEmpty`, `urlHash.resetMissing` | Same | Defaults are comma, false and false. |
 | Save timing | `saveEvent`, `debounceMs`, `autosaveMs` | Same names | Same defaults. jQuery also accepts numeric strings for delays. |
-| Password controls | `includePasswords` | `includePasswords` (DOM) | Off by default. jQuery requires an explicit storage key for opt-in. Avoid exposing passwords in links. |
+| Password controls | `includePasswords` | `includePasswords` (DOM) | Off by default. Avoid exposing passwords in links. |
 | Initial restore | `restoreOnInit` | `restoreOnInit` | Defaults to true. Disabling it leaves later navigation enabled when URL sync is on. |
 | Transform loaded values | `onLoadStorage` | `mapAfterLoad` | Different stages. jQuery transforms the storage draft. React transforms the selected restore data, including links. |
 | URL behavior | No direct options | `urlHash.restore`, `urlHash.historyMode` | React can ignore incoming links or push history entries. |
@@ -60,13 +60,13 @@ A save captures the form as a whole. For example, changing a checkbox may save t
 
 | Behavior | React | jQuery |
 | --- | --- | --- |
-| Storage | Requires `storageKey` unless `storage: false`. Defaults to `localStorage`. Choose `storage: 'session'` for one tab. | Explicit key recommended. Defaults to local storage. `storage: 'session'` selects session storage. Keyless options retain the legacy `[object Object]` key. |
+| Storage | Requires `storageKey` unless `storage: false`. Defaults to `localStorage`. Choose `storage: 'session'` for one tab. | Same. Pass an options object to the plugin and global helpers. |
 | URL by default | Off. Enable `urlHash: true`. | Off. Enable `urlHash: true`. |
 | URL only, no storage | `storage: false, urlHash: true`. No key or reload marker. With both destinations off, values stay in memory. | `storage: false, urlHash: true` skips storage. Blocked storage and quota errors leave enabled URL sync working. |
 | Shared link | Only supplied fields change by default. Set `urlHash.resetMissing` to reset fields omitted from a recognized link. | Same behavior with `urlHash.resetMissing`. |
 | Explicit clears | `urlHash.writeEmpty` includes empty fields, empty lists and default checkbox states. | Same behavior with `urlHash.writeEmpty`. |
-| Build a link | `createFormUrl()` for selected values or `serializeFormValuesToUrlHash()` for a compact fragment. | `saveForm()` can return the form hash synchronously with storage and URL writes disabled. |
-| Incomplete link | [`urlHash: { keyField: 'country' }`](./react/README.md#required-link-parameter) requires a nonempty parameter. Otherwise use the draft or defaults. Only explicit names are supported. `urlHash: { restore: false }` ignores incoming hash values while retaining URL writes. | `urlHash: { keyField: 'country' }` requires a nonempty country to accept the link. Otherwise use storage or leave the form unchanged in URL-only mode. `true` checks the first eligible field. |
+| Build a link | `createFormUrl()` for selected values or `serializeFormValuesToUrlHash()` for a compact fragment. | `window.saveForm(form, { storage: false })` returns the form fragment without the map prefix or any writes. |
+| Incomplete link | [`urlHash: { keyField: 'country' }`](./react/README.md#required-link-parameter) requires a nonempty parameter. Otherwise use the draft or defaults. Only explicit names are supported. `urlHash: { restore: false }` ignores incoming hash values while retaining URL writes. | `urlHash: { keyField: 'country' }` requires a nonempty country to accept the link. Otherwise use storage or leave the form unchanged in URL-only mode. |
 | Reload versus new navigation | With storage, a matching pending edit can override a stale hash on reload. URL-only mode can only recover the hash the browser reloads. | Same, including recovery with `keyField`. |
 | Map prefix | `urlHash: { keepPrefix: true }` | `urlHash: { keepPrefix: true }` |
 | Browser history | `replace` by default, optional `historyMode: 'push'` inside `urlHash`. Both preserve `history.state`. | `replaceState` only, preserving `history.state`. |
@@ -74,7 +74,7 @@ A save captures the form as a whole. For example, changing a checkbox may save t
 | Literal plus and space | Raw `+` means space. Use `%2B` for plus. | Same. Both also accept `%20` for a space. |
 | Stored data | `{ values, meta }` with `meta.savedAt` only. Older versioned drafts remain readable. | One flat JSON draft with `_fs_ts` and optional `_fs_disabled`. |
 | Fields missing from a newer form | `mergeUnknownKeys: true` preserves other stored keys on save. Controlled restore uses known fields by default (`restoreUnknownKeys: false`). | A normal save replaces the stored object with the current form's values. |
-| Cleanup | Remove stored forms, individual values, or keys by prefix. Separate helpers clear or rebuild the hash. | Remove individual JSON keys or clear storage keys by prefix. |
+| Cleanup | Remove stored forms, individual values, or keys by prefix. Separate helpers clear or rebuild the hash. | Remove individual JSON keys or clear storage keys by prefix. Specify `'session'` for session storage. |
 
 **Example.** The saved draft has `country=Germany` and `city=Berlin`. Open `#country=France` with URL sync enabled and both fields defined as text. Both packages restore France and keep Berlin. With `resetMissing: true` they clear the city. An explicit `city=` clears the city with either setting. With `country` required as the key field, opening `#city=Paris` restores Germany and Berlin from the draft instead. A map prefix alone does not count as a form link.
 

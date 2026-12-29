@@ -1,20 +1,21 @@
 /// <reference types="jquery" />
 
-type FormSaverFlag = boolean | number
+type FormSaverStorage = 'local' | 'session'
 type FormSaverDraft = Record<string, unknown> & { _fs_ts?: number }
 type FormSaverTarget = JQuery | HTMLElement | string
 
 interface FormSaverHashOptions {
     keepPrefix?: boolean
-    keyField?: string | boolean
+    keyField?: string
     resetMissing?: boolean
     writeEmpty?: boolean
     arraySeparator?: string | false
 }
 
-interface FormSaverOptions {
-    storageKey?: string
-    storage?: 'local' | 'session' | false
+type FormSaverOptions = (
+    | { storageKey: string; storage?: FormSaverStorage | false }
+    | { storageKey?: string; storage: false }
+) & {
     urlHash?: boolean | FormSaverHashOptions
     includePasswords?: boolean
     restoreOnInit?: boolean
@@ -25,34 +26,17 @@ interface FormSaverOptions {
 }
 
 interface JQuery {
-    initFormSaver(options?: FormSaverOptions | string): this
+    initFormSaver(options: FormSaverOptions): this
     initFormSaverUtils(): this
     saveForm(): this
 }
 
-declare function saveForm(
-    form: FormSaverTarget,
-    options?: FormSaverOptions | string,
-    keep1stHash?: FormSaverFlag,
-    noUseHash?: FormSaverFlag,
-    noUseStorage?: FormSaverFlag,
-    storePasswords?: FormSaverFlag
-): string | undefined
+declare function saveForm(form: FormSaverTarget, options: FormSaverOptions): string | undefined
+declare function loadForm(form: FormSaverTarget, options: FormSaverOptions): number | false
 
-declare function loadForm(
-    form: FormSaverTarget,
-    options?: FormSaverOptions | string,
-    keep1stHash?: FormSaverFlag,
-    noUseHash?: FormSaverFlag,
-    noUseStorage?: FormSaverFlag,
-    storePasswords?: FormSaverFlag,
-    onLoadStorage?: FormSaverOptions['onLoadStorage'],
-    keyField?: string | FormSaverFlag
-): number | false
-
-declare function clearStorageKeys(prefix: string | string[], session?: FormSaverFlag): void
+declare function clearStorageKeys(prefix: string | string[], storage?: FormSaverStorage): void
 declare function removeStoredJsonKeys(
     key: string,
     names: string | string[],
-    session?: FormSaverFlag
+    storage?: FormSaverStorage
 ): void

@@ -29,11 +29,6 @@ const selection = 'select, [type="checkbox"], [type="radio"]'
 const fields =
     'input[name]:not([type="file"]):not([type="image"]):not([type="hidden"]):not([readonly]),textarea[name]:not([readonly]),select[name]'
 
-type Options = string | FormSaverOptions
-type Config = FormSaverOptions & {
-    storageKey: string
-    previewPrefix?: boolean
-}
 type Plugins = JQuery & {
     typeahead?: (command: string, value: unknown) => void
     resetForm?: () => void
@@ -45,48 +40,11 @@ function delay(value: unknown, fallback = 0) {
     return n >= 0 ? n : fallback
 }
 
-function normalize(
-    options?: Options,
-    keepPrefix?: FormSaverFlag,
-    noUseHash?: FormSaverFlag,
-    noUseStorage?: FormSaverFlag,
-    includePasswords?: FormSaverFlag,
-    onLoadStorage?: FormSaverOptions['onLoadStorage'],
-    keyField?: string | FormSaverFlag
-): Config {
-    if (options && typeof options === 'object') {
-        // Old URL-only and session drafts must never fall through to localStorage.
-        if (options.storage === undefined && 'noUseStorage' in options && options.noUseStorage) {
-            options = { ...options, storage: Number(options.noUseStorage) < 0 ? 'session' : false }
-        }
-        if (options.storageKey) {
-            return options as Config
-        }
-        // Preserve the historic key and never opt keyless forms into password storage.
-        return {
-            ...options,
-            // eslint-disable-next-line @typescript-eslint/no-base-to-string -- matches Web Storage coercion
-            storageKey: String(options),
-            includePasswords: false,
-            onLoadStorage: undefined
-        }
+function checkOptions(options?: FormSaverOptions) {
+    if (!options || (options.storage !== false && !options.storageKey)) {
+        throw new Error('Provide a storageKey or set storage: false')
     }
-
-    // Positional calls with explicit flags retain the classic script conventions.
-    return {
-        storageKey: options || 'form',
-        previewPrefix: !!keepPrefix,
-        storage: Number(noUseStorage) < 0 ? 'session' : !noUseStorage ? 'local' : false,
-        urlHash:
-            !noUseHash && (keepPrefix !== undefined || noUseHash !== undefined)
-                ? {
-                      keepPrefix: !!keepPrefix,
-                      keyField: typeof keyField === 'string' ? keyField : !!keyField
-                  }
-                : false,
-        includePasswords: !!includePasswords,
-        onLoadStorage
-    }
+    return options
 }
 
 function formStorage(mode: FormSaverOptions['storage'] = 'local') {
@@ -129,13 +87,10 @@ function takeFocus(key: string, mode: FormSaverOptions['storage'], data: FormSav
         const session = window.sessionStorage
         const id = unloadKey(key, mode)
         const raw = session.getItem(id)
-        const legacy = session.getItem(markerKey)
-        if (raw) {
-            session.removeItem(id)
+        if (!raw) {
+            return
         }
-        if (legacy) {
-            session.removeItem(markerKey)
-        }
+        session.removeItem(id)
         const timing = window.performance as Partial<Performance> | undefined
         const nav =
             timing &&
@@ -143,9 +98,6 @@ function takeFocus(key: string, mode: FormSaverOptions['storage'], data: FormSav
             (timing.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined)
         if (nav && nav.type !== 'reload') {
             return
-        }
-        if (!raw) {
-            return legacy
         }
         const marker = safeParseJson(raw) as { savedAt: number; name: string } | null
         if (marker && marker.savedAt === data._fs_ts) {
@@ -160,15 +112,10 @@ function dictionary<T>(): Record<string, T> {
     return Object.create(null) as Record<string, T>
 }
 
-function scan(form: JQuery, passwords?: FormSaverFlag, restoring?: boolean) {
+function scan(form: JQuery, passwords?: boolean) {
     const controls: Control[] = []
     form.each(function () {
-        // Keep 1.7 selector order for restore events and keyField: true.
-        // Serialize in DOM order so shared URLs match the other adapters.
-        const nodes =
-            restoring && $.fn.jquery.indexOf('1.7') === 0
-                ? $(this).find<Control>(fields)
-                : this.querySelectorAll<Control>(DEF_DOM_CONTROL_SELECTOR)
+        const nodes = this.querySelectorAll<Control>(DEF_DOM_CONTROL_SELECTOR)
         for (let i = 0; i < nodes.length; ++i) {
             const field = nodes[i]
             if (
@@ -215,8 +162,8 @@ function timers(form: JQuery) {
     return instance
 }
 
-function save(form: JQuery, config: Config, trigger?: Trigger) {
-    const { storageKey, urlHash } = config
+function save(form: JQuery, config: FormSaverOptions, trigger?: Trigger) {
+    const { storageKey = '', urlHash } = config
     const hashOptions = typeof urlHash === 'object' ? urlHash : {}
     const {
         arraySeparator = DEF_FORM_SAVER_HASH_ARRAY_SEPARATOR,
@@ -297,7 +244,7 @@ function save(form: JQuery, config: Config, trigger?: Trigger) {
         }
         const hash = combineHash(
             params.length ? '#' + params.join('&') : '',
-            keepPrefix || config.previewPrefix ? getFirstHashPart(location.hash) : undefined
+            keepPrefix ? getFirstHashPart(location.hash) : undefined
         )
         let saved = false
         if (storage) {
@@ -357,8 +304,8 @@ function save(form: JQuery, config: Config, trigger?: Trigger) {
     })
 }
 
-function load(form: JQuery, config: Config, navigation?: boolean) {
-    const { storageKey, urlHash } = config
+function load(form: JQuery, config: FormSaverOptions, navigation?: boolean) {
+    const { storageKey = '', urlHash } = config
     const hashOptions = typeof urlHash === 'object' ? urlHash : {}
     const {
         arraySeparator = DEF_FORM_SAVER_HASH_ARRAY_SEPARATOR,
@@ -368,12 +315,11 @@ function load(form: JQuery, config: Config, navigation?: boolean) {
     const resetMissing = hashOptions.resetMissing
     const storage = formStorage(config.storage)
     let data = (!navigation && read(storage, storageKey)) || {}
-    const controls = scan(form, config.includePasswords, true)
+    const controls = scan(form, config.includePasswords)
     const groups = groupByName(controls)
     const hash = !urlHash ? '' : getFormOwnedHashBody(location.hash, !!keepPrefix)
     const values = dictionary<string | string[] | undefined>()
     let recognized = false
-    let required = hashOptions.keyField
     for (const part of hash.replace(/^\?/, '').split('&')) {
         if (!part) {
             continue
@@ -449,11 +395,10 @@ function load(form: JQuery, config: Config, navigation?: boolean) {
         ) {
             recovering = true
             recognized = false
-            required = false
         }
     }
-    if (required && controls.length) {
-        const key = values[typeof required === 'string' ? required : controls[0].name]
+    if (recognized && hashOptions.keyField) {
+        const key = values[hashOptions.keyField]
         if (!(Array.isArray(key) ? key[key.length - 1] : key)) {
             recognized = false
         }
@@ -560,8 +505,8 @@ function load(form: JQuery, config: Config, navigation?: boolean) {
     return result
 }
 
-window.clearStorageKeys = (prefix, session) => {
-    const storage = getWindowStorage(session ? 'session' : 'local')
+window.clearStorageKeys = (prefix, area = 'local') => {
+    const storage = getWindowStorage(area)
     if (!storage) {
         return
     }
@@ -584,8 +529,8 @@ window.clearStorageKeys = (prefix, session) => {
     keys.forEach((key) => update(storage, key))
 }
 
-window.removeStoredJsonKeys = (key, names, session) => {
-    const storage = getWindowStorage(session ? 'session' : 'local')
+window.removeStoredJsonKeys = (key, names, area = 'local') => {
+    const storage = getWindowStorage(area)
     const data = read(storage, key)
     if (data) {
         $.makeArray(names).forEach((name) => {
@@ -656,13 +601,13 @@ $.fn.initFormSaverUtils = function () {
     })
 }
 
-$.fn.initFormSaver = function (options: Options = {}) {
+$.fn.initFormSaver = function (options: FormSaverOptions) {
+    const config = checkOptions(options)
     return this.each(function () {
         const form = $(this)
         if (form.data(init)) {
             return
         }
-        const config = normalize(options)
         form.data(init, config)
         if (config.restoreOnInit !== false) {
             load(form, config)
@@ -717,10 +662,13 @@ $.fn.initFormSaver = function (options: Options = {}) {
 $.fn.saveForm = function () {
     return this.each(function () {
         const form = $(this)
-        save(form, (form.data(init) as Config | undefined) || normalize())
+        const config = form.data(init) as FormSaverOptions | undefined
+        if (config) {
+            save(form, config)
+        }
     })
 }
 
-window.saveForm = (target, ...args) => save($(target as HTMLElement), normalize(...args))
+window.saveForm = (target, options) => save($(target as HTMLElement), checkOptions(options))
 
-window.loadForm = (target, ...args) => load($(target as HTMLElement), normalize(...args))
+window.loadForm = (target, options) => load($(target as HTMLElement), checkOptions(options))

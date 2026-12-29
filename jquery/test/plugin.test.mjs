@@ -103,7 +103,7 @@ for (const file of [pkg.main, pkg.unpkg]) {
             assert.equal(data.secret, undefined)
         })
 
-        test('keeps legacy keyField selection and writes shared URLs in DOM order', (t) => {
+        test('checks a named key independently of DOM order and restores in DOM order', (t) => {
             const window = loadPlugin(t, source)
             const form = window
                 .jQuery('#filters')
@@ -111,13 +111,9 @@ for (const file of [pkg.main, pkg.unpkg]) {
                     '<select name="city"><option>Paris</option><option>Berlin</option></select>' +
                         '<input name="country" value="France"><textarea name="label">Place</textarea>'
                 )
-            const names = form
-                .find(
-                    'input[name]:not([type="password"]):not([type="file"]):not([type="image"]):not([type="hidden"]):not([readonly]),textarea[name]:not([readonly]),select[name]'
-                )
-                .get()
-                .map((el) => el.name)
-            const hash = window.saveForm(form, 'preview', false, true, 1)
+            const changes = []
+            form.on('change', (event) => changes.push(event.target.name))
+            const hash = window.saveForm(form, { storage: false })
             assert.deepEqual(
                 hash
                     .slice(1)
@@ -125,36 +121,35 @@ for (const file of [pkg.main, pkg.unpkg]) {
                     .map((item) => item.split('=')[0]),
                 ['city', 'country', 'label']
             )
-            const first = names[0]
-            const value = first === 'city' ? 'Berlin' : 'Germany'
-            window.history.replaceState(null, '', '#' + first + '=' + value)
-            form.initFormSaver({ storage: false, urlHash: { keyField: true } })
-            assert.equal(form.find('[name="' + first + '"]').val(), value)
+            window.history.replaceState(null, '', '#city=Berlin')
+            form.initFormSaver({ storage: false, urlHash: { keyField: 'country' } })
+            assert.deepEqual(changes, [])
+            window.history.replaceState(null, '', '#country=Germany&city=Berlin&label=Map')
+            window.dispatchEvent(new window.Event('hashchange'))
+            assert.deepEqual(changes, ['city', 'country', 'label'])
+            assert.equal(form.find('select').val(), 'Berlin')
         })
 
-        test('a queued keyless save keeps its original flags and excludes passwords', (t) => {
+        test('requires an explicit key for local and session drafts before binding or writing', (t) => {
             const window = loadPlugin(t, source)
-            const clock = useClock(t, window)
-            const form = window
-                .jQuery('#filters')
-                .append('<input type="password" name="secret" value="private">')
-            const options = {
-                restoreOnInit: false,
-                includePasswords: true,
-                debounceMs: 20,
-                urlHash: false
+            const form = window.jQuery('#filters')
+            for (const options of [
+                undefined,
+                {},
+                { storage: 'session' },
+                { storageKey: '' },
+                'filters'
+            ]) {
+                assert.throws(() => form.initFormSaver(options), /storageKey/)
+                assert.throws(() => window.loadForm(form, options), /storageKey/)
+                assert.throws(() => window.saveForm(form, options), /storageKey/)
             }
-            const initial = window.location.href
-            form.initFormSaver(options)
-            form.find('[name=category]').val('Tea').trigger('change')
-            options.storageKey = 'later'
-            options.urlHash = true
-            clock.tick(20)
-            const data = JSON.parse(window.localStorage.getItem('[object Object]'))
-            assert.equal(data.category, 'Tea')
-            assert.equal(data.secret, undefined)
-            assert.equal(window.localStorage.getItem('later'), null)
-            assert.equal(window.location.href, initial)
+            form.saveForm()
+            assert.equal(window.localStorage.length, 0)
+            assert.equal(window.sessionStorage.length, 0)
+            form.initFormSaver({ storageKey: 'filters', debounceMs: 0 })
+            form.find('input').val('Tea').trigger('change')
+            assert.equal(JSON.parse(window.localStorage.getItem('filters')).category, 'Tea')
         })
 
         test('appends repeated compact parameters and preserves literal separators', (t) => {
@@ -172,7 +167,7 @@ for (const file of [pkg.main, pkg.unpkg]) {
             assert.deepEqual(Array.from(form.find('select').val()), ['a,b', 'C++', 'ice tea'])
             assert.equal(form.find(':checked').filter('input').length, 2)
             assert.equal(
-                window.saveForm(form, 'preview', false, true, 1),
+                window.saveForm(form, { storage: false }),
                 '#constructor=a%2Cb,C%2B%2B,ice+tea&__proto__=x,y'
             )
         })
@@ -182,7 +177,7 @@ for (const file of [pkg.main, pkg.unpkg]) {
             const form = window
                 .jQuery('#filters')
                 .initFormSaver({ restoreOnInit: false, storage: false, urlHash: true })
-            const preview = () => window.saveForm(form, 'draft', false, true, 1)
+            const preview = () => window.saveForm(form, { storage: false })
             assert.equal(preview(), '')
             form.append('<input type="checkbox" name="tag" value="a">')
             form.find(':checkbox').prop('checked', true)
@@ -197,12 +192,12 @@ for (const file of [pkg.main, pkg.unpkg]) {
             const window = loadPlugin(t, source)
             const storage = window.sessionStorage
             storage.setItem('draft', '{"city":"Bonn","c":1,"tags":[],"page":2}')
-            window.removeStoredJsonKeys('draft', 'city', true)
+            window.removeStoredJsonKeys('draft', 'city', 'session')
             assert.deepEqual(JSON.parse(storage.getItem('draft')), { c: 1, tags: [], page: 2 })
-            window.removeStoredJsonKeys('draft', ['page', 'tags'], true)
+            window.removeStoredJsonKeys('draft', ['page', 'tags'], 'session')
             assert.deepEqual(JSON.parse(storage.getItem('draft')), { c: 1 })
             storage.setItem('d', 'keep')
-            window.clearStorageKeys('draft', true)
+            window.clearStorageKeys('draft', 'session')
             assert.equal(storage.getItem('draft'), null)
             assert.equal(storage.getItem('d'), 'keep')
         })
@@ -254,7 +249,7 @@ for (const file of [pkg.main, pkg.unpkg]) {
             const data = JSON.parse(window.localStorage.getItem('legacy'))
             assert.equal(data.category, 'COFFEE')
             assert.equal(typeof data._fs_ts, 'number')
-            assert.equal(window.saveForm(form, 'legacy', false, true, 1), '#category=COFFEE')
+            assert.equal(window.saveForm(form, { storage: false }), '#category=COFFEE')
             window.removeStoredJsonKeys('legacy', 'category')
             assert.deepEqual(JSON.parse(window.localStorage.getItem('legacy')), {
                 _fs_ts: data._fs_ts
@@ -382,15 +377,16 @@ for (const file of [pkg.main, pkg.unpkg]) {
             assert.equal(window.location.hash, '#&category=shops')
         })
 
-        test('never redirects legacy session or URL-only settings into local storage', (t) => {
+        test('ignores an unscoped reload marker and honors a fresh link', (t) => {
             const window = loadPlugin(t, source)
-            const form = window.jQuery('#filters')
-            form.find('input').val('private')
-            for (const noUseStorage of [-1, 1]) {
-                window.saveForm(form, { storageKey: 'old', noUseStorage, debounceMs: 0 })
-                assert.equal(window.localStorage.getItem('old'), null)
-            }
-            assert.equal(JSON.parse(window.sessionStorage.getItem('old')).category, 'private')
+            window.sessionStorage.setItem('fs-unload-field', 'category')
+            window.localStorage.setItem('draft', '{"category":"stale"}')
+            window.history.replaceState(null, '', '#category=fresh')
+            const form = window
+                .jQuery('#filters')
+                .initFormSaver({ storageKey: 'draft', urlHash: true })
+            assert.equal(form.find('input').val(), 'fresh')
+            assert.equal(window.sessionStorage.getItem('fs-unload-field'), 'category')
         })
 
         test('defaults to local storage and leaves the address alone even with obsolete reset flags', (t) => {
@@ -432,15 +428,15 @@ for (const file of [pkg.main, pkg.unpkg]) {
             assert.equal(input.val(), 'ANOTHER')
         })
 
-        test('keeps the default format and respects positional noUseHash calls', (t) => {
+        test('previews a fragment without writing the address', (t) => {
             const window = loadPlugin(t, source)
             window.history.replaceState(null, '', '/#category=cafes')
             const form = window.jQuery('#filters')
             form.initFormSaver({ storageKey: 'filters', storage: false, urlHash: true })
             assert.equal(form.find('input').val(), 'cafes')
             window.history.replaceState(null, '', '/')
-            const hash = window.saveForm(form, 'filters', true, true, 1)
-            assert.equal(hash, '#&category=cafes')
+            const hash = window.saveForm(form, { storage: false })
+            assert.equal(hash, '#category=cafes')
             assert.equal(window.location.hash, '')
             form.find('input').val('shops').trigger('change')
             assert.equal(window.location.hash, '#category=shops')
@@ -459,12 +455,12 @@ for (const file of [pkg.main, pkg.unpkg]) {
             assert.equal(window.location.hash, '#mode=map&category=parks')
         })
 
-        test('keeps existing storage accessible when keepPrefix has no explicit key', (t) => {
+        test('restores a named draft with keepPrefix', (t) => {
             const window = loadPlugin(t, source)
             window.history.replaceState(null, '', '/')
             const form = window.jQuery('#filters')
-            const options = { urlHash: { keepPrefix: true } }
-            const key = String(options)
+            const key = 'filters'
+            const options = { storageKey: key, urlHash: { keepPrefix: true } }
             window.localStorage.setItem(key, JSON.stringify({ category: 'shops' }))
             form.initFormSaver(options)
             assert.equal(window.location.hash, '#&category=shops')
@@ -484,13 +480,13 @@ for (const file of [pkg.main, pkg.unpkg]) {
             assert.equal(window.localStorage.length, 0)
         })
 
-        test('ignores the URL and keeps the implicit storage key without a map', async (t) => {
+        test('ignores the URL and uses the configured storage key without a map', async (t) => {
             const window = loadPlugin(t, source)
             const form = window.jQuery('#filters')
-            const key = '[object Object]'
+            const key = 'filters'
             const url = window.location.href
             window.localStorage.setItem(key, JSON.stringify({ category: 'saved' }))
-            form.initFormSaver({ urlHash: false })
+            form.initFormSaver({ storageKey: key, urlHash: false })
             assert.equal(form.find('input').val(), 'saved')
             form.find('input').val('edited').trigger('change')
             await new Promise((resolve) => window.setTimeout(resolve, 150))
@@ -502,7 +498,7 @@ for (const file of [pkg.main, pkg.unpkg]) {
             const window = loadPlugin(t, source)
             window.history.replaceState(null, '', '/')
             const form = window.jQuery('#filters')
-            window.localStorage.setItem('[object Object]', '{"category":"old"}')
+            window.localStorage.setItem('filters', '{"category":"old"}')
             const reads = t.mock.method(window.Storage.prototype, 'getItem')
             form.initFormSaver({ storage: false, urlHash: true })
             assert.equal(form.find('input').val(), '')
@@ -510,17 +506,17 @@ for (const file of [pkg.main, pkg.unpkg]) {
             assert.equal(window.location.hash, '#category=parks')
             window.dispatchEvent(new window.Event('beforeunload'))
             assert.equal(reads.mock.callCount(), 0)
-            assert.equal(window.localStorage.getItem('[object Object]'), '{"category":"old"}')
+            assert.equal(window.localStorage.getItem('filters'), '{"category":"old"}')
             assert.equal(window.sessionStorage.length, 0)
         })
 
-        test('uses only session storage for keyless session drafts without a map', (t) => {
+        test('uses only session storage for named drafts without a map', (t) => {
             const window = loadPlugin(t, source)
             window.history.replaceState(null, '', '/')
-            const key = '[object Object]'
+            const key = 'filters'
             window.sessionStorage.setItem(key, JSON.stringify({ category: 'saved' }))
             const form = window.jQuery('#filters')
-            form.initFormSaver({ storage: 'session', urlHash: true })
+            form.initFormSaver({ storageKey: key, storage: 'session', urlHash: true })
             assert.equal(form.find('input').val(), 'saved')
             assert.equal(window.location.hash, '#category=saved')
             form.find('input').val('edited')
@@ -706,6 +702,7 @@ for (const file of [pkg.main, pkg.unpkg]) {
             for (const debounceMs of [false, '', ' ']) {
                 const form = window.jQuery('<form><input name="q"></form>').appendTo('body')
                 form.initFormSaver({
+                    storageKey: 'draft',
                     restoreOnInit: false,
                     saveEvent: 'input',
                     debounceMs,
@@ -794,7 +791,7 @@ for (const file of [pkg.main, pkg.unpkg]) {
             })
             const field = form.find('input')
             field.val('first').trigger('input')
-            assert.equal(window.saveForm(form, 'draft', false, true, 1), '#category=first')
+            assert.equal(window.saveForm(form, { storage: false }), '#category=first')
             clock.tick(300)
             assert.equal(JSON.parse(window.sessionStorage.getItem('draft')).category, 'first')
             const writes = t.mock.method(window.Storage.prototype, 'setItem')
@@ -824,7 +821,12 @@ for (const file of [pkg.main, pkg.unpkg]) {
                 NaN
             ]) {
                 const form = $('<form><input name="q"></form>').appendTo('body')
-                form.initFormSaver({ restoreOnInit: false, autosaveMs, urlHash: true })
+                form.initFormSaver({
+                    storageKey: 'draft',
+                    restoreOnInit: false,
+                    autosaveMs,
+                    urlHash: true
+                })
                 form.find('input')[0].focus()
                 form.find('input').val('draft').trigger('input')
             }
@@ -1313,8 +1315,8 @@ for (const file of [pkg.main, pkg.unpkg]) {
                 assert.equal(form.find('input').val(), 'cafes')
                 form.find('input').val('parks').trigger('change')
                 assert.equal(window.location.hash, '#50.4501,30.5234,12z&category=parks')
-                window.clearStorageKeys('draft', session)
-                window.removeStoredJsonKeys('draft', 'category', session)
+                window.clearStorageKeys('draft', mode)
+                window.removeStoredJsonKeys('draft', 'category', mode)
                 assert.equal(window[other].length, 0)
             })
 
@@ -1407,7 +1409,7 @@ for (const file of [pkg.main, pkg.unpkg]) {
             for (const key of ['a1', 'a2', 'b3', 'other']) {
                 window.sessionStorage.setItem(key, 'value')
             }
-            window.clearStorageKeys(['a', 'b'], true)
+            window.clearStorageKeys(['a', 'b'], 'session')
             assert.equal(window.sessionStorage.length, 1)
             assert.equal(window.sessionStorage.getItem('other'), 'value')
             assert.equal(window.localStorage.getItem('a1'), 'keep')
@@ -1447,7 +1449,11 @@ for (const file of [pkg.main, pkg.unpkg]) {
 
         test('malformed percent escapes do not interrupt reload recovery', (t) => {
             const window = loadPlugin(t, source)
-            window.sessionStorage.setItem('fs-unload-field', 'category')
+            window.sessionStorage.setItem(
+                'fs-unload-field:local:filters',
+                JSON.stringify({ name: 'category', savedAt: 42 })
+            )
+            window.localStorage.setItem('filters', JSON.stringify({ category: '100%', _fs_ts: 42 }))
             window.history.replaceState(null, '', '/#category=100%&other=%E0%A4')
             const form = window.jQuery('#filters')
             form.initFormSaver({ storageKey: 'filters', urlHash: true })
@@ -1459,8 +1465,8 @@ for (const file of [pkg.main, pkg.unpkg]) {
             ['country', '#country=&category=cafes', 'shops', 'Ukraine'],
             ['country', '#country=France', 'shops', 'France'],
             ['country', '#&country=0', 'shops', '0'],
-            [true, '#category=cafes', 'cafes', 'Ukraine'],
-            [true, '#country=France', 'shops', 'Ukraine']
+            ['category', '#category=cafes', 'cafes', 'Ukraine'],
+            ['category', '#country=France', 'shops', 'Ukraine']
         ]) {
             for (const storageKey of [undefined, 'filters']) {
                 test(
@@ -1628,7 +1634,7 @@ for (const file of [pkg.main, pkg.unpkg]) {
 
         test('merges recognized parameters into the draft unless keyField rejects the link', (t) => {
             for (const [keyField, category, notes] of [
-                [null, 'cafes', 'stored notes'],
+                [undefined, 'cafes', 'stored notes'],
                 ['category', 'cafes', 'stored notes'],
                 ['notes', 'shops', 'stored notes']
             ]) {
@@ -1781,7 +1787,7 @@ for (const file of [pkg.main, pkg.unpkg]) {
                 form.find('input').val('default')
                 form.initFormSaver({ storageKey: 'filters', storage: 'session', urlHash: false })
                 assert.equal(form.find('input').val(), 'default')
-                window.removeStoredJsonKeys('filters', 'category', true)
+                window.removeStoredJsonKeys('filters', 'category', 'session')
                 assert.equal(window.sessionStorage.getItem('filters'), raw)
             }
         })

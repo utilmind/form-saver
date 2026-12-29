@@ -4,6 +4,8 @@ Vanilla, React and jQuery have independent version numbers. Each package lists i
 
 ## Unreleased
 
+- **Breaking jQuery API change.** Use a single options object for initialization and global save/load calls. Removed positional flags, string shorthand, legacy storage aliases, implicit draft keys and the unscoped reload marker. Supply a nonempty `storageKey` unless `storage: false`. Update URL-only and session callers before upgrading to avoid unintended local writes. Cleanup helpers now select storage by name. All jQuery versions restore in DOM order. Replace `keyField: true` with an explicit name in `urlHash.keyField`. See [migration examples](./jquery/README.md#url-encoding-and-older-links).
+
 - **Breaking changes.** Use `storage: 'local'` (default), `'session'` or `false` in React, Vanilla Full and jQuery. Lite requires storage. Rename React and Vanilla `keepFirstHashPart` and jQuery `keep1stHash` to `urlHash.keepPrefix`. React replaces `restoreOnMount` with `restoreOnInit`, now available in controlled mode too. Disabling it skips initial URL synchronization.
 - **jQuery migration.** URL sync is off by default. Enable `urlHash: true` or move hash options such as `keyField` and `arraySeparator` under `urlHash`. Replace `noUseStorage`, `storePasswords` and `load` with `storage`, `includePasswords` and `restoreOnInit`. See the [migration guide](./jquery/README.md). Removed the startup `reset` option. Disabled states now use the same JSON draft as field values. Legacy side keys are neither read nor deleted.
 
