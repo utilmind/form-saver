@@ -168,3 +168,18 @@ In separate Chrome 159 runs, storage-only edits on 500 text fields took 0.340–
 | 3.7.1 | 0.320 / 0.320 | 2.810 / 2.840 | 0.340 / 0.330 | 3.390 / 3.400 |
 
 The paired measurements showed no consistent slowdown. The largest increases were 0.010 ms for storage alone and 0.050 ms with URL updates.
+
+## jQuery after explicit enabled flags
+
+Compared with `2f6bfdc`, the minified plugin went from 10,038 to 9,956 bytes, gzip (level 9) from 4,127 to 4,086 bytes and Brotli from 3,733 to 3,706 bytes. The license banner and compression settings stayed the same.
+
+Separate Chrome 159 runs on 500 text fields measured 0.315–0.325 ms before and 0.335–0.350 ms after per storage-only edit. With URL updates the ranges were 2.425–2.495 and 2.455–2.585 ms. The same-page comparison alternated both builds using the 500-control workloads above. Each cell gives median ms per edit before / after across 40 timed batches per build.
+
+| jQuery | Text, storage | Text, storage + URL | Mixed, storage | Mixed, storage + URL |
+| --- | ---: | ---: | ---: | ---: |
+| 1.7 | 0.340 / 0.340 | 2.640 / 2.600 | 0.310 / 0.320 | 3.070 / 3.060 |
+| 1.12.4 | 0.320 / 0.340 | 2.560 / 2.580 | 0.320 / 0.300 | 3.150 / 3.100 |
+| 2.2.4 | 0.330 / 0.330 | 2.610 / 2.630 | 0.320 / 0.300 | 3.100 / 3.100 |
+| 3.7.1 | 0.300 / 0.300 | 2.560 / 2.650 | 0.320 / 0.310 | 3.180 / 3.220 |
+
+Paired differences ranged from −0.020 to +0.020 ms for storage alone and −0.050 to +0.090 ms with URL updates.

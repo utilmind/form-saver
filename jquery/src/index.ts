@@ -32,14 +32,14 @@ type Plugins = JQuery & {
 }
 type Trigger = 'input' | 'change' | 'autosave' | 'beforeunload'
 
-function delay(value: unknown, fallback = 0) {
+function delay(value: unknown, fallback: number) {
     const n = parseInt(String(value))
     return n >= 0 ? n : fallback
 }
 
 function checkOptions(options?: FormSaverOptions) {
     if (!options || (options.storage !== false && !options.storageKey)) {
-        throw new Error('Provide a storageKey or set storage: false')
+        throw new Error('Set storageKey or storage: false')
     }
     return options
 }
@@ -153,7 +153,8 @@ function timers(form: JQuery) {
 }
 
 function save(form: JQuery, config: FormSaverOptions, trigger?: Trigger) {
-    const { storageKey = '', urlHash } = config
+    const storageKey = config.storageKey || ''
+    const { urlHash } = config
     const { keepPrefix, writeEmpty } = typeof urlHash === 'object' ? urlHash : {}
     const storage = getStorage(config.storage)
     const unloading = trigger === 'beforeunload'
@@ -248,7 +249,7 @@ function save(form: JQuery, config: FormSaverOptions, trigger?: Trigger) {
             if (unloading && saved) {
                 const field = document.activeElement as Control | null
                 const marker =
-                    field?.name && controls.indexOf(field) >= 0
+                    field && field.name && controls.indexOf(field) >= 0
                         ? JSON.stringify({ name: field.name, savedAt })
                         : undefined
                 update(getStorage('session'), unloadKey(storageKey, config.storage), marker)
@@ -293,7 +294,8 @@ function save(form: JQuery, config: FormSaverOptions, trigger?: Trigger) {
 }
 
 function load(form: JQuery, config: FormSaverOptions, navigation?: boolean) {
-    const { storageKey = '', urlHash } = config
+    const storageKey = config.storageKey || ''
+    const { urlHash } = config
     const { keepPrefix, writeEmpty, resetMissing, keyField } =
         typeof urlHash === 'object' ? urlHash : {}
     const storage = getStorage(config.storage)
@@ -561,7 +563,7 @@ $.fn.initFormSaverUtils = function () {
                   ? undefined
                   : form
             let inputs: JQuery
-            if (block?.length) {
+            if (block && block.length) {
                 inputs = block.find(fields).not('.no-reset')
                 inputs.not(selection).each(function () {
                     const el = $(this) as Plugins
@@ -619,7 +621,9 @@ $.fn.initFormSaver = function (options: FormSaverOptions) {
         }
 
         const interval =
-            config.autosaveMs === undefined ? DEF_FORM_SAVER_AUTOSAVE_MS : delay(config.autosaveMs)
+            config.autosaveMs === undefined
+                ? DEF_FORM_SAVER_AUTOSAVE_MS
+                : delay(config.autosaveMs, 0)
         const input = config.saveEvent === 'input'
         const auto = interval && (!input || delay(config.debounceMs, DEF_FORM_SAVER_DEBOUNCE_MS))
         const clock = timers(form)
