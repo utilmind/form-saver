@@ -20,7 +20,8 @@ export const initFormSaver: (
 
     return {
         methods: {},
-        save(values) {
+        save() {
+            const values = controls.getValues()
             const draft = writeStoredForm(storageKey, values, options)
             if (!draft) {
                 options.onError?.(new Error('Could not save form'))

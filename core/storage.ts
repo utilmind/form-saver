@@ -116,12 +116,25 @@ export const writeStoredForm = <TValues extends FormSaverValuesConstraint<TValue
     values: Partial<TValues>,
     options: WriteStoredFormOptions<TValues> = {}
 ): StoredFormSaverData<TValues> | null => {
+    return writeWithSnapshot<TValues>(storageKey, values, options)
+}
+
+// Reuse the draft read for change detection. An explicit null means the key was absent.
+export const writeWithSnapshot = <TValues extends FormSaverValuesConstraint<TValues>>(
+    storageKey: string,
+    values: Partial<TValues>,
+    options: WriteStoredFormOptions<TValues>,
+    snapshot?: StoredFormSaverData<TValues> | null
+): StoredFormSaverData<TValues> | null => {
     const storage = getWindowStorage(options.storage ?? DEF_STORAGE)
     if (storage && storageKey) {
         const now = options.now ?? Date.now
         const mergeUnknownKeys = options.mergeUnknownKeys !== false
         // Replacement saves do not need the old envelope or a synchronous storage read.
-        const existing = mergeUnknownKeys ? readStoredForm<TValues>(storageKey, options) : null
+        const existing =
+            mergeUnknownKeys && snapshot === undefined
+                ? readStoredForm<TValues>(storageKey, options)
+                : snapshot
         const valuesToSave = prepareFormValuesForSave(values, options.mapBeforeSave)
         const data: StoredFormSaverData<TValues> = {
             values: mergeFormValues<TValues>(

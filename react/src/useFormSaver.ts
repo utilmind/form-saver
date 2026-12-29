@@ -22,13 +22,7 @@ import {
 } from '../../core/defaults.js'
 import { ignoredFieldNames, withoutIgnoredFields } from '../../core/domControls.js'
 import { subscribeToPageUnload } from '../../core/pageUnload.js'
-import {
-    mergeFormValues,
-    prepareFormValuesForSave,
-    readStoredForm,
-    removeStoredForm,
-    writeStoredForm
-} from '../../core/storage.js'
+import { mergeFormValues, prepareFormValuesForSave, removeStoredForm } from '../../core/storage.js'
 import type {
     FormSaverFieldName,
     FormSaverMeta,
@@ -48,8 +42,9 @@ import {
     subscribeToUrlHashDefaultValues,
     writeFormValuesToUrlHash
 } from '../../core/urlHash.js'
-import { areFormSaverValueMapsEqual, haveFormSaverValuesChanged } from '../../core/valueEquality.js'
+import { areFormSaverValueMapsEqual } from '../../core/valueEquality.js'
 import { useFocusedControlAutosave } from './focusedControlAutosave.js'
+import { persistChanges } from './persistChanges.js'
 import { useBrowserLayoutEffect } from './reactEffects.js'
 import type { UseFormSaverBinders, UseFormSaverOptions, UseFormSaverResult } from './types.js'
 
@@ -370,23 +365,17 @@ export const useFormSaver = <TValues extends FormSaverValuesConstraint<TValues>>
                     withoutIgnoredFields<TValues>(nextValues, boundControls.current),
                     mapBeforeSaveRef.current
                 )
-                const storedBeforeSave =
-                    storage === false ? null : readStoredForm<TValues>(storageKey, { storage })
-                const shouldWriteStorage =
-                    saveRequested &&
-                    (!storedBeforeSave ||
-                        (mergeUnknownKeys
-                            ? haveFormSaverValuesChanged(valuesToSave, storedBeforeSave.values)
-                            : !areFormSaverValueMapsEqual(valuesToSave, storedBeforeSave.values)))
-                const newlySaved =
-                    storage !== false && shouldWriteStorage
-                        ? writeStoredForm<TValues>(storageKey, valuesToSave, {
-                              storage,
-                              mergeUnknownKeys
-                          })
-                        : null
-                // A previous draft cannot confirm a failed write or identify the pending edit on reload.
-                const currentStored = shouldWriteStorage ? newlySaved : storedBeforeSave
+                const {
+                    previous: storedBeforeSave,
+                    written: newlySaved,
+                    current: currentStored
+                } = persistChanges<TValues>(
+                    storageKey,
+                    storage,
+                    valuesToSave,
+                    mergeUnknownKeys,
+                    saveRequested
+                )
                 const previousHash =
                     storage === false && saveRequested ? window.location.hash : undefined
 

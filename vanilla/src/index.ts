@@ -120,7 +120,8 @@ export const initFormSaver: (target: HTMLElement | string, options: FormSaverOpt
 
         return {
             methods,
-            save(values, unloading) {
+            save(unloading) {
+                const values = controls.getValues()
                 const draft =
                     storage === false
                         ? null

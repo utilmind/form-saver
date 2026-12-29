@@ -6,7 +6,7 @@ Choose `useFormSaver` for controlled React state. For a direct comparison with `
 
 ## Vanilla Full and Lite (unreleased)
 
-[Both Vanilla builds](./vanilla/README.md) run without a framework. The tables below compare the two published packages.
+[Both Vanilla builds](./vanilla/README.md) run without a framework. In this branch they share event handling, debounce and focused autosave with `useFormSaverDom` and `FormSaverScope`. Controlled React forms use their own state lifecycle. The tables below compare the two published packages.
 
 | Behavior | Vanilla | Comparison |
 | --- | --- | --- |

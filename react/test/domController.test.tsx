@@ -1,0 +1,195 @@
+// @vitest-environment jsdom
+
+import { act, cleanup, fireEvent, render, renderHook } from '@testing-library/react'
+import { StrictMode } from 'react'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+
+import {
+    type FormSaverValues,
+    readStoredForm,
+    useFormSaver,
+    useFormSaverDom,
+    writeStoredForm
+} from '../src/index'
+import { installTestBrowserStorage } from './testStorage'
+
+const storageKey = 'controller'
+
+beforeEach(() => {
+    installTestBrowserStorage()
+    window.history.replaceState(null, '', '/')
+    vi.useFakeTimers()
+})
+
+afterEach(() => {
+    cleanup()
+    vi.useRealTimers()
+})
+
+it('keeps the edit deadline across renders and invokes the latest callbacks exactly once', () => {
+    const oldSave = vi.fn()
+    const newSave = vi.fn()
+    const { result, rerender } = renderHook(
+        ({ onSave, suffix }) =>
+            useFormSaverDom({
+                storageKey,
+                urlHash: { keepFirstHashPart: true },
+                saveEvent: 'input',
+                debounceMs: 100,
+                onSave,
+                mapBeforeSave: (values) => ({ ...values, city: String(values.city) + suffix })
+            }),
+        { initialProps: { onSave: oldSave, suffix: 'a' }, wrapper: StrictMode }
+    )
+    const view = render(
+        <form ref={result.current.ref}>
+            <input name="city" />
+        </form>
+    )
+    const city = view.getByRole('textbox')
+    fireEvent.input(city, { target: { value: 'Bonn' } })
+    act(() => {
+        vi.advanceTimersByTime(60)
+    })
+    rerender({ onSave: newSave, suffix: 'b' })
+    act(() => {
+        vi.advanceTimersByTime(40)
+    })
+    expect(oldSave).not.toHaveBeenCalled()
+    expect(newSave).toHaveBeenCalledTimes(1)
+    expect(window.location.hash).toBe('#&city=Bonnb')
+    expect(result.current.lastSavedAt).toBe(readStoredForm(storageKey)?.meta.savedAt)
+})
+
+it('unsubscribes timers, navigation and unload on root replacement, disable and unmount', () => {
+    const onSave = vi.fn()
+    const { result, rerender, unmount } = renderHook(
+        (enabled: boolean) => useFormSaverDom({ storageKey, enabled, urlHash: true, onSave }),
+        { initialProps: true }
+    )
+    const first = document.createElement('form')
+    const second = document.createElement('form')
+    first.innerHTML = '<input name="city">'
+    second.innerHTML = first.innerHTML
+    const old = first.elements[0]
+    const current = second.elements[0]
+    act(() => result.current.ref(first))
+    fireEvent.change(old, { target: { value: 'old' } })
+    act(() => result.current.ref(second))
+    fireEvent.change(old)
+    fireEvent.change(current, { target: { value: 'disabled' } })
+    rerender(false)
+    fireEvent.change(current)
+    act(() => {
+        vi.advanceTimersByTime(500)
+    })
+    expect(onSave).not.toHaveBeenCalled()
+    rerender(true)
+    fireEvent.change(current, { target: { value: 'pending' } })
+    unmount()
+    window.history.replaceState(null, '', '/#city=Berlin')
+    window.dispatchEvent(new HashChangeEvent('hashchange'))
+    window.dispatchEvent(new Event('beforeunload'))
+    vi.runAllTimers()
+    expect(onSave).not.toHaveBeenCalled()
+    expect(readStoredForm(storageKey)).toBeNull()
+    expect(first.elements[0]).toHaveProperty('value', 'old')
+    expect(current).toHaveProperty('value', 'pending')
+})
+
+it('preserves manual restore, transformation vetoes, native reset and error handling', () => {
+    writeStoredForm(storageKey, { city: 'Berlin' })
+    const onRestore = vi.fn()
+    const onError = vi.fn()
+    const { result, rerender } = renderHook(
+        (allow: boolean) =>
+            useFormSaverDom({
+                storageKey,
+                restoreOnMount: false,
+                onRestore,
+                onError,
+                mapAfterLoad: (values) =>
+                    allow ? { city: String(values.city).toUpperCase() } : null,
+                mapBeforeSave: () => {
+                    throw new Error('rejected')
+                }
+            }),
+        { initialProps: false }
+    )
+    const view = render(
+        <form ref={result.current.ref}>
+            <input name="city" defaultValue="Paris" />
+        </form>
+    )
+    expect(result.current.hasRestored).toBe(true)
+    expect(result.current.loadForm()).toBeNull()
+    expect(onRestore).not.toHaveBeenCalled()
+    rerender(true)
+    expect(result.current.getValues().city).toBe('Paris')
+    act(() => {
+        result.current.loadForm()
+    })
+    expect(result.current.getValues().city).toBe('BERLIN')
+    expect(onRestore).toHaveBeenCalledTimes(1)
+    expect(result.current.restoredAt).toBe(readStoredForm(storageKey)?.meta.savedAt)
+    const onReset = vi.fn()
+    view.container.addEventListener('reset', onReset)
+    act(() => {
+        expect(result.current.resetValues()).toBeNull()
+    })
+    expect(onReset).toHaveBeenCalledTimes(1)
+    expect(result.current.getValues().city).toBe('Paris')
+    expect(onError).toHaveBeenCalledWith(expect.objectContaining({ message: 'rejected' }))
+    expect(readStoredForm<FormSaverValues>(storageKey)?.values.city).toBe('Berlin')
+})
+
+it('uses a single draft read per DOM save and skips unchanged writes', () => {
+    writeStoredForm(storageKey, { other: true })
+    const onSave = vi.fn()
+    const { result } = renderHook(() => useFormSaverDom({ storageKey, onSave, debounceMs: 0 }))
+    const view = render(
+        <form ref={result.current.ref}>
+            <input name="city" />
+        </form>
+    )
+    const reads = vi.spyOn(window.localStorage, 'getItem')
+    const writes = vi.spyOn(window.localStorage, 'setItem')
+    fireEvent.change(view.getByRole('textbox'), { target: { value: 'Riga' } })
+    expect(reads).toHaveBeenCalledTimes(1)
+    act(() => {
+        expect(result.current.saveForm()?.values).toEqual({ city: 'Riga', other: true })
+    })
+    expect(reads).toHaveBeenCalledTimes(2)
+    expect(writes).toHaveBeenCalledTimes(1)
+    expect(onSave).toHaveBeenCalledTimes(1)
+})
+
+it('shares the single-read merge with controlled forms', () => {
+    writeStoredForm(storageKey, { other: true })
+    const { result } = renderHook(() =>
+        useFormSaver({ storageKey, initialValues: { city: '' }, debounceMs: 0 })
+    )
+    const reads = vi.spyOn(window.localStorage, 'getItem')
+    act(() => result.current.setValue('city', 'Riga'))
+    expect(reads).toHaveBeenCalledTimes(1)
+    expect(readStoredForm(storageKey)?.values).toEqual({ other: true, city: 'Riga' })
+})
+
+it('does not retry an unchanged URL-only save on unload', () => {
+    const mapBeforeSave = vi.fn((values: FormSaverValues) => values)
+    const { result } = renderHook(() =>
+        useFormSaverDom({ storage: false, urlHash: true, debounceMs: 0, mapBeforeSave })
+    )
+    const view = render(
+        <form ref={result.current.ref}>
+            <input name="city" />
+        </form>
+    )
+    const city = view.getByRole('textbox')
+    fireEvent.change(city, { target: { value: 'Riga' } })
+    expect(window.location.hash).toBe('#city=Riga')
+    mapBeforeSave.mockClear()
+    fireEvent.change(city)
+    window.dispatchEvent(new Event('beforeunload'))
+    expect(mapBeforeSave).toHaveBeenCalledTimes(1)
+})

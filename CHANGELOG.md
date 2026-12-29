@@ -4,6 +4,7 @@ React and jQuery have independent version numbers. Each package lists its own re
 
 ## Unreleased
 
+- Moved React DOM and FormSaverScope to the Vanilla DOM controller. Both React hooks reuse the storage read for change detection when merging a draft. The public API is unchanged.
 - Added Vanilla Full with optional URL sync, URL-only mode, partial links, map prefixes, shared link generation and reload recovery. Full and Lite share one DOM controller.
 - Added Vanilla Lite for native DOM controls with local or session drafts, debounced saves, focused autosave and pending edits on reload. ESM and standalone browser builds share the React storage format.
 - Extracted the common TypeScript modules without changing the React public API.

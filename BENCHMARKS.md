@@ -76,3 +76,28 @@ Median **mount and restore / one edit and save** in milliseconds from the same r
 | localStorage + URL | 500 | 7.7 / 4.450 | — | 35.6 / 6.270 | 35.5 / 5.590 | 26.3 / 3.870 |
 
 For 500 fields, enabling URL updates increased the cost of a Full edit from 0.655 to 4.450 ms. With live input synchronization on large forms, use a debounce if the application can tolerate a short delay.
+
+## React DOM on the Vanilla controller
+
+Compared with commit `8e84710` on the same machine. Sizes in bytes use the project build scripts and exclude React peer dependencies.
+
+| Build | Minified before / after | gzip before / after | Brotli before / after |
+| --- | ---: | ---: | ---: |
+| React package | 23,323 / 24,565 | 8,191 / 8,741 | 7,384 / 7,899 |
+| Vanilla Lite | 5,600 / 5,980 | 2,364 / 2,525 | 2,113 / 2,259 |
+| Vanilla Full | 12,156 / 12,539 | 4,718 / 4,862 | 4,273 / 4,411 |
+
+The shared controller adds an adapter boundary for persistence, teardown and unload handling. React retains its shared-key coordination and callback semantics. Both React modes reuse the draft read for change detection when merging a write.
+
+Separate full benchmark runs showed substantial variation even for unchanged jQuery. For a closer comparison, a local variant of the same benchmark alternated the two React DOM builds in one Chrome 159 session, with 15 samples per build and form size. Median **mount and restore / one edit and save** in ms, with immediate input saves. The final URL-only unload adjustment is outside this workload.
+
+| Destination | Inputs | Before | Shared controller |
+| --- | ---: | ---: | ---: |
+| localStorage | 10 | 2.5 / 0.055 | 2.4 / 0.055 |
+| localStorage | 100 | 6.2 / 0.150 | 6.4 / 0.150 |
+| localStorage | 500 | 28.0 / 1.135 | 28.8 / 1.055 |
+| localStorage + URL | 10 | 2.9 / 0.290 | 2.6 / 0.305 |
+| localStorage + URL | 100 | 9.1 / 1.330 | 9.2 / 1.190 |
+| localStorage + URL | 500 | 55.8 / 8.635 | 47.3 / 8.325 |
+
+Edit times were similar for small forms and lower for both 500-field cases in this run. Mount times moved in both directions. Treat small timing differences as noise until replicated.

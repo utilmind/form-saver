@@ -1,5 +1,5 @@
 /**
- * Shared focused-control autosave support for controlled and DOM APIs.
+ * Focused-control autosave for controlled React state. DOM forms use the core controller.
  *
  * A timer starts after the first unsaved edit and is not restarted by
  * every keypress. This allows long-running edits to be persisted periodically
