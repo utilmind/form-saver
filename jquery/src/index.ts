@@ -508,6 +508,7 @@ window.clearStorageKeys = (prefix, session) => {
     if (!storage) {
         return
     }
+
     const prefixes = $.makeArray(prefix)
     const keys: string[] = []
     try {
