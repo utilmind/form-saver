@@ -209,6 +209,33 @@ for (const adapter of ['Vanilla Full', 'jQuery']) {
     })
 }
 
+test('both adapters normalize interleaved arrays and literal &= without changing scalar commas', (t) => {
+    const { window, form } = setup(t)
+    form.innerHTML = `<input name="city"><select name="a" multiple>
+        <option value="&amp;=">first</option><option value="x,y">second</option></select>
+        <input name="b" type="checkbox" value="red"><input name="b" type="checkbox" value="blue">
+        <input name="tail">`
+    const options = { storage: false, urlHash: { keepPrefix: true, writeEmpty: true } }
+    const mixed = '#&?city=old&a=%26%3D&b=red,blue&%61=x%2Cy&city=a,b=c'
+    const expected = '#&city=a%2Cb%3Dc&a=%26%3D,x%2Cy&b=red,blue&tail='
+    window.history.replaceState(null, '', mixed)
+    const saver = window.FormSaver.init(form, options)
+    saver.saveForm()
+    assert.equal(window.location.hash, expected)
+    saver.destroy()
+    form.reset()
+    window.history.replaceState(null, '', mixed)
+    window.loadForm(form, options)
+    assert.equal(window.saveForm(form, options), expected)
+    const values = readFormValuesFromUrlHash(
+        mixed,
+        { city: '', a: [], b: [], tail: '' },
+        false,
+        true
+    )
+    assert.equal(serializeFormValuesToUrlHash(values, {}, true), '#' + expected.slice(2))
+})
+
 for (const prefix of [null, '', 'role=a', 'map+view']) {
     test('React, jQuery and Vanilla exchange hashes with prefix ' + prefix, (t) => {
         const { window, form, defaults } = setup(t)

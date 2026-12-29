@@ -120,7 +120,7 @@ const stripLeadingHashMarker = (hash: string): string =>
     hash.charAt(0) === '#' ? hash.slice(1) : hash
 
 /** Return the hash portion owned by FormSaver, excluding an optional opaque first segment. */
-export const getFormOwnedHashBody = (hash: string, keepPrefix: boolean): string => {
+export const getFormOwnedHashBody = (hash: string, keepPrefix?: boolean): string => {
     const hashBody = stripLeadingHashMarker(hash)
 
     if (!keepPrefix) {
@@ -133,10 +133,7 @@ export const getFormOwnedHashBody = (hash: string, keepPrefix: boolean): string 
 
 /** Return the opaque first hash segment that another component owns. */
 export const getFirstHashPart = (hash: string): string => {
-    const hashBody = stripLeadingHashMarker(hash)
-    const delimiterIndex = hashBody.indexOf('&')
-
-    return delimiterIndex === -1 ? hashBody : hashBody.slice(0, delimiterIndex)
+    return stripLeadingHashMarker(hash).split('&', 1)[0]
 }
 
 // History writes by FormSaver do not emit hashchange. Ignore queued events for older URLs.
@@ -154,58 +151,75 @@ export const subscribeToHashChanges = (restore: () => void): (() => void) => {
 const getHashSearchParams = (hash: string, keepPrefix = false): URLSearchParams =>
     new URLSearchParams(getFormOwnedHashBody(hash, keepPrefix))
 
-/** Encode one URLSearchParams component without adding a parameter name. */
-const encodeHashParamComponent = (value: string): string => serializeHashParam('v', value).slice(2)
+// Native form decoding handles malformed escapes, plus signs and UTF-16 surrogates.
+export function decodeHashParamComponent(value: string) {
+    return /[+%\uD800-\uDFFF]/.test(value)
+        ? (new URLSearchParams('=' + value).get('') as string)
+        : value
+}
 
-/** Decode one raw URLSearchParams component without losing encoded array separators. */
-export const decodeHashParamComponent = (value: string): string =>
-    new URLSearchParams('v=' + value).get('v') || ''
-
-/** Read raw encoded values for one hash parameter. */
-const getRawHashParamValues = (hash: string, name: string, keepPrefix = false): string[] => {
-    const body = getFormOwnedHashBody(hash, keepPrefix)
-
-    // Match URLSearchParams name decoding, but keep item separators encoded until splitting.
-    return body
-        .replace(/^\?/, '')
+// Index equivalent spellings of a name once. Keep raw values so only literal
+// commas split arrays. Custom separators like '-' and '+' collide with URL data.
+export function forEachHashParam(body: string, visit: (name: string, raw: string) => void) {
+    body.replace(/^\?/, '')
         .split('&')
-        .flatMap((part) => {
-            const separator = part.indexOf('=')
-            const rawName = separator === -1 ? part : part.slice(0, separator)
-            const decodedName = /[+%]/.test(rawName) ? decodeHashParamComponent(rawName) : rawName
-            if (decodedName !== name) {
-                return []
+        .forEach((part) => {
+            if (!part) {
+                return
             }
-
-            return [separator === -1 ? '' : part.slice(separator + 1)]
+            const index = part.indexOf('=')
+            const name = decodeHashParamComponent(index < 0 ? part : part.slice(0, index))
+            visit(name, index < 0 ? '' : part.slice(index + 1))
         })
 }
 
-/** Read one array parameter while preserving separators encoded inside individual values. */
-const getSeparatedArrayParamValues = (hash: string, name: string, keepPrefix: boolean): string[] =>
-    getRawHashParamValues(hash, name, keepPrefix).flatMap((rawValue) =>
-        rawValue.split(',').map(decodeHashParamComponent)
-    )
-
-// Split raw values before decoding. URLSearchParams encodes literal commas as %2C.
-// Custom delimiters are ambiguous: '-' stays unescaped and '+' represents a space.
-export function serializeHashArray(name: string, items: string[]) {
-    return encodeHashParamComponent(name) + '=' + items.map(encodeHashParamComponent).join(',')
+function indexHash(body: string) {
+    const params = new Map<string, string[]>()
+    forEachHashParam(body, (name, raw) => {
+        const entries = params.get(name)
+        if (entries) {
+            entries.push(raw)
+        } else {
+            params.set(name, [raw])
+        }
+    })
+    return params
 }
 
-export const serializeHashParam = (name: string, value: string): string => {
-    const params = new URLSearchParams()
-    params.set(name, value)
-    return params.toString()
-}
+// Only continuation items have an empty name within a batch. URLSearchParams
+// escapes literal "&=", so replacing this boundary preserves commas in data.
+export function createHashWriter(writeEmpty?: boolean) {
+    let params = new URLSearchParams()
+    let prefix = ''
 
-const serializePrimitive = (value: FormSaverPrimitive): string => {
-    if (typeof value === 'boolean') {
-        return value ? '1' : '0'
+    function finish() {
+        return prefix + params.toString().replace(/&=/g, ',')
     }
 
-    return value === null ? 'null' : String(value)
+    function append(name: string, value: string | string[]) {
+        if (!writeEmpty && !value.length) {
+            return
+        }
+        // An actual empty field name must start a batch.
+        if (!name) {
+            prefix = finish()
+            if (prefix) {
+                prefix += '&'
+            }
+            params = new URLSearchParams()
+        }
+        if (Array.isArray(value) && value.length) {
+            value.forEach((item, index) => params.append(index ? '' : name, item))
+        } else {
+            params.append(name, String(value))
+        }
+    }
+
+    return { append, finish }
 }
+
+const serializePrimitive = (value: FormSaverPrimitive): string =>
+    typeof value === 'boolean' ? String(Number(value)) : String(value ?? '')
 
 const isEmptyHashPrimitive = (value: FormSaverPrimitive): boolean => value === '' || value === null
 
@@ -239,36 +253,22 @@ const parsePrimitiveByTemplate = (
     return value
 }
 
-const parseValueByTemplate = (
-    values: string[],
-    templateValue: FormSaverValue | undefined
-): FormSaverValue | undefined => {
-    if (Array.isArray(templateValue)) {
-        if (values.length === 1 && values[0] === '') {
-            return []
-        }
-
-        const itemTemplate = templateValue[0]
-        const parsedValues: FormSaverPrimitive[] = []
-
-        for (let index = 0; index < values.length; ++index) {
-            const parsedValue = parsePrimitiveByTemplate(values[index], itemTemplate)
-
-            if (parsedValue === undefined) {
+function parseHashArray(entries: string[], template: FormSaverPrimitive[]) {
+    if (entries.length === 1 && !entries[0]) {
+        return []
+    }
+    const values: FormSaverPrimitive[] = []
+    for (const raw of entries) {
+        for (const item of raw.split(',')) {
+            const value = parsePrimitiveByTemplate(decodeHashParamComponent(item), template[0])
+            if (value === undefined) {
                 return undefined
             }
-
-            parsedValues.push(parsedValue)
+            values.push(value)
         }
-
-        return parsedValues
     }
-
-    return parsePrimitiveByTemplate(values[values.length - 1] ?? '', templateValue)
+    return values
 }
-
-const parseUnknownValue = (values: string[]): FormSaverValue =>
-    values.length > 1 ? values : (values[0] ?? '')
 
 const getOmittedHashValue = (
     templateValue: FormSaverValue | undefined
@@ -298,11 +298,11 @@ export const readFormValuesFromUrlHash = <TValues extends FormSaverValuesConstra
         return null
     }
 
-    const params = getHashSearchParams(hash, keepPrefix)
+    const params = indexHash(getFormOwnedHashBody(hash, keepPrefix))
     // Check the link before inferring defaults. Scalar fields use the last occurrence.
     if (keyField) {
-        const entries = params.getAll(keyField)
-        if (!entries[entries.length - 1]) {
+        const entries = params.get(keyField)
+        if (!entries || !entries[entries.length - 1]) {
             return null
         }
     }
@@ -319,43 +319,39 @@ export const readFormValuesFromUrlHash = <TValues extends FormSaverValuesConstra
 
     const names = fieldNames(templateValues)
     for (const key of names) {
-        if (!params.has(key)) {
+        const entries = params.get(key)
+        if (!entries) {
             continue
         }
-
         hasOwnedValue = true
-        const templateValue = templateValues[key]
-        const hashValues = Array.isArray(templateValue)
-            ? getSeparatedArrayParamValues(hash, key, keepPrefix)
-            : params.getAll(key)
-        // Preserve older nullable links unless a radio explicitly offers the string "null".
-        const parsedValue =
-            templateValue === null &&
-            hashValues[hashValues.length - 1] === 'null' &&
-            hasNullRadio?.(key)
-                ? 'null'
-                : parseValueByTemplate(hashValues, templateValue)
-
-        if (parsedValue !== undefined) {
-            setField(values, key, parsedValue as TValues[typeof key])
+        const template = templateValues[key]
+        let parsed: FormSaverValue | undefined
+        if (Array.isArray(template)) {
+            parsed = parseHashArray(entries, template)
+        } else {
+            const last = decodeHashParamComponent(entries[entries.length - 1])
+            // Preserve older nullable links unless a radio offers the literal string "null".
+            parsed =
+                template === null && last === 'null' && hasNullRadio?.(key)
+                    ? 'null'
+                    : parsePrimitiveByTemplate(last, template)
+        }
+        if (parsed !== undefined) {
+            setField(values, key, parsed as TValues[typeof key])
         }
     }
 
     if (restoreUnknownKeys) {
-        const processedKeys = new Set<string>()
-
-        params.forEach((_value, key) => {
-            if (processedKeys.has(key) || hasField(templateValues, key)) {
-                return
+        params.forEach((entries, key) => {
+            if (!hasField(templateValues, key)) {
+                hasOwnedValue = true
+                const decoded = entries.map(decodeHashParamComponent)
+                setField(
+                    values,
+                    key as keyof TValues,
+                    (decoded.length > 1 ? decoded : decoded[0]) as TValues[keyof TValues]
+                )
             }
-
-            processedKeys.add(key)
-            hasOwnedValue = true
-            setField(
-                values,
-                key as keyof TValues,
-                parseUnknownValue(params.getAll(key)) as TValues[keyof TValues]
-            )
         })
     }
 
@@ -466,7 +462,7 @@ export const serializeFormValuesToUrlHash = <TValues extends FormSaverValuesCons
     defaultValues: Partial<TValues> = {},
     includeEmpty = false
 ): string => {
-    const serializedParams: string[] = []
+    const params = createHashWriter(includeEmpty)
 
     for (const key of fieldNames(values)) {
         const value = values[key]
@@ -476,42 +472,20 @@ export const serializeFormValuesToUrlHash = <TValues extends FormSaverValuesCons
         }
 
         if (Array.isArray(value)) {
-            const serializedItems = value
+            const items = value
                 .filter((item) => !isEmptyHashPrimitive(item))
-                .map((item) => serializePrimitive(item))
-
-            if (serializedItems.length === 0) {
-                if (includeEmpty) {
-                    serializedParams.push(serializeHashParam(key, ''))
-                }
-                continue
-            }
-
-            serializedParams.push(serializeHashArray(key, serializedItems))
-            continue
-        }
-
-        if (isEmptyHashPrimitive(value)) {
-            if (includeEmpty) {
-                serializedParams.push(serializeHashParam(key, ''))
-            }
-            continue
-        }
-
-        const defaultValue = getField(defaultValues, key)
-        if (
-            !includeEmpty &&
-            typeof value === 'boolean' &&
-            typeof defaultValue === 'boolean' &&
-            value === defaultValue
+                .map(serializePrimitive)
+            params.append(key, items)
+        } else if (
+            includeEmpty ||
+            typeof value !== 'boolean' ||
+            value !== getField(defaultValues, key)
         ) {
-            continue
+            params.append(key, serializePrimitive(value))
         }
-
-        serializedParams.push(serializeHashParam(key, serializePrimitive(value)))
     }
 
-    const serialized = serializedParams.join('&')
+    const serialized = params.finish()
     return serialized ? `#${serialized}` : ''
 }
 

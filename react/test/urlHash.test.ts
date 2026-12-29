@@ -76,6 +76,44 @@ describe('URL hash form values', () => {
         ).toBe('#searchQuery=lathe+shop&enabled=1&resultsPerPage=50&tags=alpha,beta')
     })
 
+    it('distinguishes array boundaries, empty names and literal delimiters', () => {
+        const values = {
+            tags: ['a,b', '&=', 'C++'],
+            '': ['x', 'y'],
+            '&=': 'a=b',
+            empty: [],
+            tail: ' '
+        }
+        const hash = serializeFormValuesToUrlHash(values, {}, true)
+        expect(hash).toBe('#tags=a%2Cb,%26%3D,C%2B%2B&=x,y&%26%3D=a%3Db&empty=&tail=+')
+        expect(readFormValuesFromUrlHash(hash, values)).toEqual(values)
+        expect(serializeFormValuesToUrlHash({ '': 'first', after: ['a', 'b'] })).toBe(
+            '#=first&after=a,b'
+        )
+    })
+
+    it('indexes equivalent names without changing scalar, unknown or repeated-key semantics', () => {
+        const hash = '#map&?q=a%2Cb&q=a=b&x=1,2&%78=3&tags=a,b&%74ags=c%2Cd&flag&ignore=test'
+        expect(
+            readFormValuesFromUrlHash(hash, { q: '', tags: [], flag: '' }, true, true, 'q', false, [
+                'ignore'
+            ])
+        ).toEqual({
+            q: 'a=b',
+            x: ['1,2', '3'],
+            tags: ['a', 'b', 'c,d'],
+            flag: ''
+        })
+        expect(readFormValuesFromUrlHash(hash + '&%71=', { q: '' }, true, true, 'q')).toBeNull()
+    })
+
+    it('uses native form decoding for malformed escapes and unpaired surrogates', () => {
+        const input = '%E0%A4%A+%ZZ%2B'
+        const decoded = new URLSearchParams('q=' + input).get('q')
+        expect(readFormValuesFromUrlHash('#q=' + input, { q: '' })).toEqual({ q: decoded })
+        expect(serializeFormValuesToUrlHash({ q: '\uD800' })).toBe('#q=%EF%BF%BD')
+    })
+
     it('normalizes mixed array parameters without splitting encoded commas, spaces or hyphens', () => {
         const hash = '#tags=red-blue,New+York&tags=a%2Cb&tags=C%2B%2B,x%3By'
         const tags = readFormValuesFromUrlHash(hash, TEMPLATE)?.tags

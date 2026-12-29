@@ -8,12 +8,12 @@ import {
 import { getStorage, parseDraft, safeParseJson } from '../../core/storage.js'
 import {
     combineHash,
+    createHashWriter,
     decodeHashParamComponent,
+    forEachHashParam,
     getFirstHashPart,
     getFormOwnedHashBody,
     parseHashCheckbox,
-    serializeHashArray,
-    serializeHashParam,
     subscribeToHashChanges
 } from '../../core/urlHash.js'
 
@@ -153,8 +153,7 @@ function timers(form: JQuery) {
 
 function save(form: JQuery, config: FormSaverOptions, trigger?: Trigger) {
     const { storageKey = '', urlHash } = config
-    const hashOptions = typeof urlHash === 'object' ? urlHash : {}
-    const { keepPrefix, writeEmpty } = hashOptions
+    const { keepPrefix, writeEmpty } = typeof urlHash === 'object' ? urlHash : {}
     const storage = getStorage(config.storage)
     const unloading = trigger === 'beforeunload'
 
@@ -165,10 +164,9 @@ function save(form: JQuery, config: FormSaverOptions, trigger?: Trigger) {
         const controls = scan(form, config.includePasswords)
         let groups: Record<string, Control[]> | undefined
         const store: FormSaverDraft = dictionary<unknown>()
-        const params: string[] = []
         let disabled: string[] | undefined
         // Automatic storage-only saves have no caller waiting for a preview.
-        const encode = config.urlHash || !trigger
+        const params = (urlHash || !trigger) && createHashWriter(writeEmpty)
         for (const field of controls) {
             const { name, type } = field
             let value: string | number | string[] | undefined
@@ -212,29 +210,26 @@ function save(form: JQuery, config: FormSaverOptions, trigger?: Trigger) {
                 store[name] = Array.isArray(value) ? JSON.stringify(value) : value
             }
             // Keep the compact storage format independent of URL output.
-            if (encode && (writeEmpty || (value !== undefined && value !== ''))) {
+            if (params) {
                 if (value === undefined) {
-                    value = type === 'checkbox' ? Number((field as HTMLInputElement).checked) : ''
+                    value =
+                        writeEmpty && type === 'checkbox'
+                            ? Number((field as HTMLInputElement).checked)
+                            : ''
                 }
-                if (Array.isArray(value)) {
-                    const items = value.filter(Boolean)
-                    if (items.length || writeEmpty) {
-                        params.push(serializeHashArray(name, items))
-                    }
-                } else {
-                    params.push(serializeHashParam(name, String(value)))
-                }
+                params.append(name, Array.isArray(value) ? value.filter(Boolean) : String(value))
             }
             if (field.disabled && field.classList.contains(disabledClass)) {
                 disabled ||= []
                 disabled.push(name)
-                if (encode) {
-                    params.push(serializeHashParam('d-' + name, '1'))
+                if (params) {
+                    params.append('d-' + name, '1')
                 }
             }
         }
+        const body = params && params.finish()
         const hash = combineHash(
-            params.length ? '#' + params.join('&') : '',
+            body ? '#' + body : '',
             keepPrefix ? getFirstHashPart(location.hash) : undefined
         )
         let saved = false
@@ -254,7 +249,7 @@ function save(form: JQuery, config: FormSaverOptions, trigger?: Trigger) {
                 update(getStorage('session'), unloadKey(storageKey, config.storage), marker)
             }
         }
-        if (config.urlHash && (!unloading || !saved)) {
+        if (urlHash && (!unloading || !saved)) {
             history.replaceState(history.state, '', location.href.split('#', 1)[0] + hash)
         }
         return hash
@@ -281,7 +276,7 @@ function save(form: JQuery, config: FormSaverOptions, trigger?: Trigger) {
         clock.cancelAutosave()
     }
     clock.schedule(wait, () => {
-        if (config.urlHash || !original.urlHash) {
+        if (urlHash || !original.urlHash) {
             clock.cancelAutosave()
         }
         try {
@@ -294,36 +289,26 @@ function save(form: JQuery, config: FormSaverOptions, trigger?: Trigger) {
 
 function load(form: JQuery, config: FormSaverOptions, navigation?: boolean) {
     const { storageKey = '', urlHash } = config
-    const hashOptions = typeof urlHash === 'object' ? urlHash : {}
-    const { keepPrefix, writeEmpty } = hashOptions
-    const resetMissing = hashOptions.resetMissing
+    const { keepPrefix, writeEmpty, resetMissing, keyField } =
+        typeof urlHash === 'object' ? urlHash : {}
     const storage = getStorage(config.storage)
     const draft = !navigation && read(storage, storageKey)
     const meta: { savedAt?: number; disabled?: string[] } = draft ? draft.meta : {}
     let data = draft ? draft.values : {}
     const controls = scan(form, config.includePasswords)
     const groups = groupByName(controls)
-    const hash = !urlHash ? '' : getFormOwnedHashBody(location.hash, !!keepPrefix)
+    const hash = urlHash ? getFormOwnedHashBody(location.hash, keepPrefix) : ''
     const values = dictionary<string | string[] | undefined>()
-    let recognized = false
-    for (const part of hash.replace(/^\?/, '').split('&')) {
-        if (!part) {
-            continue
-        }
-        const index = part.indexOf('=')
-        const name = decodeHashParamComponent(index < 0 ? part : part.slice(0, index))
-        const raw = index < 0 ? '' : part.slice(index + 1)
-        if (name in groups) {
-            recognized = true
-        }
+    let recognized = false as boolean
+    forEachHashParam(hash, (name, raw) => {
+        recognized ||= name in groups
         if (multiple(groups[name])) {
             const list = (values[name] ||= []) as string[]
-            const items = raw.split(',')
-            items.forEach((item) => list.push(decodeHashParamComponent(item)))
+            raw.split(',').forEach((item) => list.push(decodeHashParamComponent(item)))
         } else {
             values[name] = decodeHashParamComponent(raw)
         }
-    }
+    })
 
     function fromHash(name: string) {
         const value = values[name]
@@ -380,8 +365,8 @@ function load(form: JQuery, config: FormSaverOptions, navigation?: boolean) {
             recognized = false
         }
     }
-    if (recognized && hashOptions.keyField) {
-        const key = values[hashOptions.keyField]
+    if (recognized && keyField) {
+        const key = values[keyField]
         if (!(Array.isArray(key) ? key[key.length - 1] : key)) {
             recognized = false
         }
