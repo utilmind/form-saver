@@ -9,7 +9,7 @@ import {
     isPersistableInput,
     type SupportedControl as Control
 } from '../../core/domControls.js'
-import { getWindowStorage, safeParseJson } from '../../core/storage.js'
+import { getStorage, safeParseJson } from '../../core/storage.js'
 import {
     combineHash,
     decodeHashParamComponent,
@@ -23,7 +23,6 @@ import {
 const $ = jQuery
 const init = 'initFormSaver'
 const loading = 'isLoadingStorage'
-const markerKey = 'fs-unload-field'
 const disabledClass = 'save-disabled-state'
 const selection = 'select, [type="checkbox"], [type="radio"]'
 const fields =
@@ -45,10 +44,6 @@ function checkOptions(options?: FormSaverOptions) {
         throw new Error('Provide a storageKey or set storage: false')
     }
     return options
-}
-
-function formStorage(mode: FormSaverOptions['storage'] = 'local') {
-    return mode === false ? null : getWindowStorage(mode)
 }
 
 function read(storage: Storage | null, key: string) {
@@ -79,7 +74,7 @@ function update(storage: Storage | null, key: string, value?: string) {
 }
 
 function unloadKey(key: string, mode?: FormSaverOptions['storage']) {
-    return markerKey + (mode === 'session' ? ':session:' : ':local:') + key
+    return 'fs-unload-field:' + (mode || 'local') + ':' + key
 }
 
 function takeFocus(key: string, mode: FormSaverOptions['storage'], data: FormSaverDraft) {
@@ -170,7 +165,7 @@ function save(form: JQuery, config: FormSaverOptions, trigger?: Trigger) {
         keepPrefix,
         writeEmpty
     } = hashOptions
-    const storage = formStorage(config.storage)
+    const storage = getStorage(config.storage)
     const unloading = trigger === 'beforeunload'
 
     function write() {
@@ -259,7 +254,7 @@ function save(form: JQuery, config: FormSaverOptions, trigger?: Trigger) {
                     field?.name && field.type !== 'password' && controls.indexOf(field) >= 0
                         ? JSON.stringify({ name: field.name, savedAt: store._fs_ts })
                         : undefined
-                update(getWindowStorage('session'), unloadKey(storageKey, config.storage), marker)
+                update(getStorage('session'), unloadKey(storageKey, config.storage), marker)
             }
         }
         if (config.urlHash && (!unloading || !saved)) {
@@ -313,7 +308,7 @@ function load(form: JQuery, config: FormSaverOptions, navigation?: boolean) {
         writeEmpty
     } = hashOptions
     const resetMissing = hashOptions.resetMissing
-    const storage = formStorage(config.storage)
+    const storage = getStorage(config.storage)
     let data = (!navigation && read(storage, storageKey)) || {}
     const controls = scan(form, config.includePasswords)
     const groups = groupByName(controls)
@@ -505,8 +500,8 @@ function load(form: JQuery, config: FormSaverOptions, navigation?: boolean) {
     return result
 }
 
-window.clearStorageKeys = (prefix, area = 'local') => {
-    const storage = getWindowStorage(area)
+window.clearStorageKeys = (prefix, area) => {
+    const storage = getStorage(area)
     if (!storage) {
         return
     }
@@ -529,8 +524,8 @@ window.clearStorageKeys = (prefix, area = 'local') => {
     keys.forEach((key) => update(storage, key))
 }
 
-window.removeStoredJsonKeys = (key, names, area = 'local') => {
-    const storage = getWindowStorage(area)
+window.removeStoredJsonKeys = (key, names, area) => {
+    const storage = getStorage(area)
     const data = read(storage, key)
     if (data) {
         $.makeArray(names).forEach((name) => {

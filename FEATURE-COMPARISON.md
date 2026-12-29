@@ -62,7 +62,7 @@ A save captures the form as a whole. For example, changing a checkbox may save t
 | --- | --- | --- |
 | Storage | Requires `storageKey` unless `storage: false`. Defaults to `localStorage`. Choose `storage: 'session'` for one tab. | Same. Pass an options object to the plugin and global helpers. |
 | URL by default | Off. Enable `urlHash: true`. | Off. Enable `urlHash: true`. |
-| URL only, no storage | `storage: false, urlHash: true`. No key or reload marker. With both destinations off, values stay in memory. | `storage: false, urlHash: true` skips storage. Blocked storage and quota errors leave enabled URL sync working. |
+| URL only, no storage | `storage: false, urlHash: true`. No key or reload marker. With both destinations off, values stay in memory. The exported `getStorage(false)` also skips browser storage. | `storage: false, urlHash: true` skips storage. Blocked storage and quota errors leave enabled URL sync working. |
 | Shared link | Only supplied fields change by default. Set `urlHash.resetMissing` to reset fields omitted from a recognized link. | Same behavior with `urlHash.resetMissing`. |
 | Explicit clears | `urlHash.writeEmpty` includes empty fields, empty lists and default checkbox states. | Same behavior with `urlHash.writeEmpty`. |
 | Build a link | `createFormUrl()` for selected values or `serializeFormValuesToUrlHash()` for a compact fragment. | `window.saveForm(form, { storage: false })` returns the form fragment without the map prefix or any writes. |

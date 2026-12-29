@@ -22,18 +22,18 @@ import type {
     WriteStoredFormOptions
 } from './types.js'
 
-const DEF_STORAGE = 'local' as const // alternative is 'session', but localStorage is more commonly used for form saving
+const DEF_STORAGE = 'local' as const
 
-// Returns browser storage only on the client. This keeps the module safe for SSR.
-export const getWindowStorage = (storageName: BrowserStorageName): Storage | null => {
+// Disabled storage, SSR and blocked access all leave the caller without a store.
+export const getStorage = (
+    storageName: BrowserStorageName | false = DEF_STORAGE
+): Storage | null => {
     if (typeof window !== 'undefined') {
         try {
             // Access might throw an error if cookies/storage are blocked
             if (storageName === 'session') {
                 return window.sessionStorage
             }
-            // JavaScript callers may still pass obsolete names. Never redirect them to local storage.
-            // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
             return storageName === 'local' ? window.localStorage : null
         } catch {
             // return null below
@@ -91,9 +91,6 @@ export const mergeFormValues = <TValues extends FormSaverValuesConstraint<TValue
     return result
 }
 
-export const getStorage = (storageName: BrowserStorageName = DEF_STORAGE): Storage | null =>
-    getWindowStorage(storageName)
-
 // Applies the optional save transform once so multiple persistence targets can share it.
 export const prepareFormValuesForSave = <TValues extends FormSaverValuesConstraint<TValues>>(
     values: Partial<TValues>,
@@ -105,7 +102,7 @@ export const readStoredForm = <TValues extends FormSaverValuesConstraint<TValues
     storageKey: string,
     options: ReadStoredFormOptions = {}
 ): StoredFormSaverData<TValues> | null => {
-    const storage = getWindowStorage(options.storage ?? DEF_STORAGE)
+    const storage = getStorage(options.storage ?? DEF_STORAGE)
     if (storage && storageKey) {
         try {
             return normalizeStoredData<TValues>(safeParseJson(storage.getItem(storageKey)))
@@ -132,7 +129,7 @@ export const writeWithSnapshot = <TValues extends FormSaverValuesConstraint<TVal
     options: WriteStoredFormOptions<TValues>,
     snapshot?: StoredFormSaverData<TValues> | null
 ): StoredFormSaverData<TValues> | null => {
-    const storage = getWindowStorage(options.storage ?? DEF_STORAGE)
+    const storage = getStorage(options.storage ?? DEF_STORAGE)
     if (storage && storageKey) {
         const now = options.now ?? Date.now
         const mergeUnknownKeys = options.mergeUnknownKeys !== false
@@ -161,11 +158,8 @@ export const writeWithSnapshot = <TValues extends FormSaverValuesConstraint<TVal
     return null
 }
 
-export const removeStoredForm = (
-    storageKey: string,
-    storageName: BrowserStorageName = DEF_STORAGE
-): void => {
-    const storage = getWindowStorage(storageName)
+export const removeStoredForm = (storageKey: string, storageName?: BrowserStorageName): void => {
+    const storage = getStorage(storageName)
     if (storage && storageKey) {
         try {
             storage.removeItem(storageKey)
@@ -178,10 +172,10 @@ export const removeStoredForm = (
 export const removeStoredValueKeys = <TValues extends FormSaverValuesConstraint<TValues>>(
     storageKey: string,
     keysToRemove: Array<FormSaverFieldName<TValues>>,
-    storageName: BrowserStorageName = DEF_STORAGE
+    storageName?: BrowserStorageName
 ): StoredFormSaverData<TValues> | null => {
     const existing = readStoredForm<TValues>(storageKey, { storage: storageName })
-    const storage = getWindowStorage(storageName)
+    const storage = getStorage(storageName)
     if (!existing || !storage) {
         return existing
     }
@@ -202,9 +196,9 @@ export const removeStoredValueKeys = <TValues extends FormSaverValuesConstraint<
 // Removes all storage records whose keys start with one of the provided prefixes.
 export const clearStorageKeys = (
     keyPrefix: string | string[],
-    storageName: BrowserStorageName = DEF_STORAGE
+    storageName?: BrowserStorageName
 ): void => {
-    const storage = getWindowStorage(storageName)
+    const storage = getStorage(storageName)
     if (storage && keyPrefix.length) {
         try {
             const prefixes = Array.isArray(keyPrefix) ? keyPrefix : [keyPrefix]

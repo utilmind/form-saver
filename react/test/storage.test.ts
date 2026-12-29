@@ -109,6 +109,26 @@ describe('storage helper', () => {
         sessionStorage = storages.sessionStorage
     })
 
+    it('selects the requested store and avoids both getters when disabled', () => {
+        expect(getStorage()).toBe(localStorage)
+        expect(getStorage('local')).toBe(localStorage)
+        expect(getStorage('session')).toBe(sessionStorage)
+
+        const access = vi.fn()
+        vi.stubGlobal(
+            'window',
+            Object.defineProperties(
+                {},
+                {
+                    localStorage: { get: access },
+                    sessionStorage: { get: access }
+                }
+            )
+        )
+        expect(getStorage(false)).toBeNull()
+        expect(access).not.toHaveBeenCalled()
+    })
+
     it('returns null and ignores writes/removals when browser storage is unavailable', () => {
         vi.unstubAllGlobals()
 

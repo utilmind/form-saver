@@ -761,6 +761,8 @@ The React version stores a JSON envelope:
 
 If the browser denies access to storage or rejects a write, the form remains editable. FormSaver never switches storage areas or enables URL sharing on its own. With `urlHash` enabled it can still read and update the link. Without another destination, edits can be lost on reload.
 
+The exported `getStorage()` helper defaults to local storage. Pass `'session'` for the current tab. Passing `false` returns `null` without accessing either browser storage property.
+
 A failed storage write does not trigger `onSave` or advance `lastSavedAt`, even if the URL changed. Storage helpers catch browser errors internally. The DOM hook's `saveForm()` returns `null` on a failed write. If a pending write fails during `beforeunload`, FormSaver tries to update the enabled hash. Browsers may reload the old address or skip the event, so this cannot guarantee recovery.
 
 The React and jQuery storage formats are independent. Use separate storage keys if both implementations run on the same origin.
