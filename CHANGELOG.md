@@ -2,14 +2,14 @@
 
 Vanilla, React and jQuery have independent version numbers. Each entry lists its own release status.
 
-## form-saver-vanilla 0.1.0 — Unreleased
+## form-saver-vanilla 0.1.0 — 2026-12-29
 
 - First release for native HTML forms. [Full and Lite](./vanilla/README.md) ship in one package with ES modules, standalone browser scripts and TypeScript declarations. Neither build needs a runtime dependency.
 - Import `form-saver-vanilla/lite` for local or session drafts. The DOM controller handles dynamically added fields, debounced changes, focused autosave and pending edits on unload. The default delays are 99 ms and 30 seconds.
 - Import `form-saver-vanilla` for Full. Enable `urlHash` for partial links, map prefixes, URL-only forms and recovery of focused edits on reload. Use `createFormUrl()` to generate a link without changing the address.
 - Both builds share the React DOM draft format. Scoped resets leave excluded fields alone. Run `npm run pack:vanilla` to verify the installed archive or `npm run pack:all` to prepare all three packages.
 
-## form-saver-react 0.4.0 — Unreleased
+## form-saver-react 0.4.0 — 2026-12-29
 
 ### Upgrading from 0.3.0
 
@@ -25,7 +25,7 @@ Vanilla, React and jQuery have independent version numbers. Each entry lists its
 - Fixed duplicate `mapBeforeSave` calls when a storage write fails during DOM link restoration. Fixed native reset with a control named `reset`.
 - React and Vanilla preserve special field names such as `constructor`, `toString` and `__proto__`. Their link helpers serialize explicit nulls as empty values and still read legacy nullable links.
 
-## form-saver-jquery 3.0.0 — Unreleased
+## form-saver-jquery 3.0.0 — 2026-12-29
 
 ### Upgrading from 2.0.0
 
