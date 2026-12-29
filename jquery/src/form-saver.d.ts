@@ -1,7 +1,7 @@
 /// <reference types="jquery" />
 
 type FormSaverStorage = 'local' | 'session'
-type FormSaverDraft = Record<string, unknown> & { _fs_ts?: number }
+type FormSaverDraft = Record<string, unknown>
 type FormSaverTarget = JQuery | HTMLElement | string
 
 interface FormSaverHashOptions {

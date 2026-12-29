@@ -9,7 +9,7 @@ import {
     isPersistableInput,
     type SupportedControl as Control
 } from '../../core/domControls.js'
-import { getStorage, safeParseJson } from '../../core/storage.js'
+import { getStorage, parseDraft, safeParseJson } from '../../core/storage.js'
 import {
     combineHash,
     decodeHashParamComponent,
@@ -48,10 +48,7 @@ function checkOptions(options?: FormSaverOptions) {
 
 function read(storage: Storage | null, key: string) {
     try {
-        const data = storage && safeParseJson(storage.getItem(key))
-        if (data && typeof data === 'object') {
-            return data as FormSaverDraft
-        }
+        return storage && parseDraft<FormSaverDraft>(storage.getItem(key))
     } catch {
         // Blocked storage must not prevent URL restoration.
     }
@@ -77,7 +74,7 @@ function unloadKey(key: string, mode?: FormSaverOptions['storage']) {
     return 'fs-unload-field:' + (mode || 'local') + ':' + key
 }
 
-function takeFocus(key: string, mode: FormSaverOptions['storage'], data: FormSaverDraft) {
+function takeFocus(key: string, mode: FormSaverOptions['storage'], savedAt?: number) {
     try {
         const session = window.sessionStorage
         const id = unloadKey(key, mode)
@@ -95,7 +92,7 @@ function takeFocus(key: string, mode: FormSaverOptions['storage'], data: FormSav
             return
         }
         const marker = safeParseJson(raw) as { savedAt: number; name: string } | null
-        if (marker && marker.savedAt === data._fs_ts) {
+        if (marker && marker.savedAt === savedAt) {
             return marker.name
         }
     } catch {
@@ -205,21 +202,25 @@ function save(form: JQuery, config: FormSaverOptions, trigger?: Trigger) {
             } else {
                 // Preserve valHooks, including old jQuery's null for an empty multi-select.
                 const raw = $(field).val() as string | string[] | number | null | undefined
-                value =
-                    raw !== undefined && raw !== null && raw !== ''
-                        ? raw
-                        : type === 'select-multiple'
-                          ? []
-                          : undefined
+                // A cleared HTML default must override the markup when the draft is restored.
+                if (
+                    raw !== undefined &&
+                    raw !== null &&
+                    (raw !== '' || ('defaultValue' in field && field.defaultValue))
+                ) {
+                    value = raw
+                } else if (type === 'select-multiple') {
+                    value = []
+                }
             }
             if (storage) {
                 store[name] = Array.isArray(value) ? JSON.stringify(value) : value
             }
             // Keep the compact storage format independent of URL output.
-            if (encode && writeEmpty && value === undefined) {
-                value = type === 'checkbox' ? Number((field as HTMLInputElement).checked) : ''
-            }
-            if (encode && value !== undefined) {
+            if (encode && (writeEmpty || (value !== undefined && value !== ''))) {
+                if (value === undefined) {
+                    value = type === 'checkbox' ? Number((field as HTMLInputElement).checked) : ''
+                }
                 if (Array.isArray(value)) {
                     const items = value.filter(Boolean)
                     if (items.length || writeEmpty) {
@@ -243,26 +244,23 @@ function save(form: JQuery, config: FormSaverOptions, trigger?: Trigger) {
         )
         let saved = false
         if (storage) {
-            if (disabled) {
-                store._fs_disabled = disabled
-            }
-            store._fs_ts = Date.now()
-            saved = update(storage, storageKey, JSON.stringify(store))
+            const savedAt = Date.now()
+            saved = update(
+                storage,
+                storageKey,
+                JSON.stringify({ values: store, meta: { savedAt, disabled } })
+            )
             if (unloading && saved) {
                 const field = document.activeElement as Control | null
                 const marker =
                     field?.name && field.type !== 'password' && controls.indexOf(field) >= 0
-                        ? JSON.stringify({ name: field.name, savedAt: store._fs_ts })
+                        ? JSON.stringify({ name: field.name, savedAt })
                         : undefined
                 update(getStorage('session'), unloadKey(storageKey, config.storage), marker)
             }
         }
         if (config.urlHash && (!unloading || !saved)) {
-            history.replaceState(
-                history.state,
-                '',
-                location.origin + location.pathname + location.search + hash
-            )
+            history.replaceState(history.state, '', location.href.split('#', 1)[0] + hash)
         }
         return hash
     }
@@ -309,7 +307,9 @@ function load(form: JQuery, config: FormSaverOptions, navigation?: boolean) {
     } = hashOptions
     const resetMissing = hashOptions.resetMissing
     const storage = getStorage(config.storage)
-    let data = (!navigation && read(storage, storageKey)) || {}
+    const draft = !navigation && read(storage, storageKey)
+    const meta: { savedAt?: number; disabled?: string[] } = draft ? draft.meta : {}
+    let data = draft ? draft.values : {}
     const controls = scan(form, config.includePasswords)
     const groups = groupByName(controls)
     const hash = !urlHash ? '' : getFormOwnedHashBody(location.hash, !!keepPrefix)
@@ -326,12 +326,9 @@ function load(form: JQuery, config: FormSaverOptions, navigation?: boolean) {
             recognized = true
         }
         if (multiple(groups[name])) {
+            const list = (values[name] ||= []) as string[]
             const items = arraySeparator ? raw.split(arraySeparator) : [raw]
-            const list = (values[name] || []) as string[]
-            for (const item of items) {
-                list.push(decodeHashParamComponent(item))
-            }
-            values[name] = list
+            items.forEach((item) => list.push(decodeHashParamComponent(item)))
         } else {
             values[name] = decodeHashParamComponent(raw)
         }
@@ -358,7 +355,7 @@ function load(form: JQuery, config: FormSaverOptions, navigation?: boolean) {
         return field.type === 'checkbox' ? Number(field.defaultChecked) : ''
     }
 
-    // The compact draft omits empty text and unchanged single checkboxes.
+    // The compact draft omits initially empty text and unchanged single checkboxes.
     function reloadValue(name: string) {
         const value = stored(name)
         return value === null && writeEmpty && name in groups ? resetValue(groups[name]) : value
@@ -374,7 +371,7 @@ function load(form: JQuery, config: FormSaverOptions, navigation?: boolean) {
     }
 
     if (!navigation && storage) {
-        const focused = takeFocus(storageKey, config.storage, data)
+        const focused = takeFocus(storageKey, config.storage, meta.savedAt)
         if (config.onLoadStorage) {
             data = config.onLoadStorage(data) || {}
         }
@@ -412,7 +409,7 @@ function load(form: JQuery, config: FormSaverOptions, navigation?: boolean) {
                 const flag = recognized ? fromHash('d-' + name) : null
                 const disabled =
                     flag === null && !(recognized && resetMissing)
-                        ? Array.isArray(data._fs_disabled) && data._fs_disabled.indexOf(name) >= 0
+                        ? Array.isArray(meta.disabled) && meta.disabled.indexOf(name) >= 0
                         : Number(flag) > 0
                 if (disabled) {
                     el.prop('disabled', true)
@@ -495,7 +492,7 @@ function load(form: JQuery, config: FormSaverOptions, navigation?: boolean) {
     if (!changed) {
         return false
     }
-    const result = (!recognized && data._fs_ts) || 1
+    const result = (!recognized && meta.savedAt) || 1
     form.trigger('restore', result)
     return result
 }
@@ -511,12 +508,7 @@ window.clearStorageKeys = (prefix, area) => {
     try {
         for (let i = 0; i < storage.length; ++i) {
             const key = storage.key(i)
-            for (const item of prefixes) {
-                if (key !== null && key.indexOf(item) === 0) {
-                    keys.push(key)
-                    break
-                }
-            }
+            if (key !== null && prefixes.some((item) => key.indexOf(item) === 0)) keys.push(key)
         }
     } catch {
         return
@@ -529,7 +521,7 @@ window.removeStoredJsonKeys = (key, names, area) => {
     const data = read(storage, key)
     if (data) {
         $.makeArray(names).forEach((name) => {
-            delete data[name]
+            delete data.values[name]
         })
         update(storage, key, JSON.stringify(data))
     }

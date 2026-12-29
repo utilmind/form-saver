@@ -16,6 +16,7 @@ import { fieldNames, setField } from './fields.js'
 import type {
     BrowserStorageName,
     FormSaverFieldName,
+    FormSaverMeta,
     FormSaverValuesConstraint,
     ReadStoredFormOptions,
     StoredFormSaverData,
@@ -54,13 +55,16 @@ export const safeParseJson = (value: string | null): unknown => {
     return null
 }
 
-// Accept older envelopes, exposing only the metadata supported by the current API.
-const normalizeStoredData = <TValues extends FormSaverValuesConstraint<TValues>>(
-    raw: unknown
-): StoredFormSaverData<TValues> | null => {
-    const data = raw as Partial<StoredFormSaverData<TValues>> | null
-    return data?.values && typeof data.values === 'object' && typeof data.meta?.savedAt === 'number'
-        ? { values: data.values, meta: { savedAt: data.meta.savedAt } }
+type Draft<T> = { values: T; meta: FormSaverMeta }
+
+export function parseDraft<T extends object>(raw: string | null): Draft<T> | null {
+    const data = safeParseJson(raw) as Partial<Draft<T>> | null
+    return data &&
+        data.values &&
+        typeof data.values === 'object' &&
+        data.meta &&
+        typeof data.meta.savedAt === 'number'
+        ? (data as Draft<T>)
         : null
 }
 
@@ -105,7 +109,9 @@ export const readStoredForm = <TValues extends FormSaverValuesConstraint<TValues
     const storage = getStorage(options.storage ?? DEF_STORAGE)
     if (storage && storageKey) {
         try {
-            return normalizeStoredData<TValues>(safeParseJson(storage.getItem(storageKey)))
+            const data = parseDraft<Partial<TValues>>(storage.getItem(storageKey))
+            // Expose only the public metadata, including for older versioned drafts.
+            return data ? { values: data.values, meta: { savedAt: data.meta.savedAt } } : null
         } catch {
             // return null below
         }

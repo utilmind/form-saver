@@ -74,7 +74,7 @@ test('special text and checkbox names round-trip between jQuery, Vanilla Full an
     window.loadForm($form, options)
     assert.deepEqual(collectDomFormValues(form), expected)
     assert.equal(window.saveForm($form, options), hash)
-    const stored = JSON.parse(window.localStorage.getItem(options.storageKey))
+    const stored = JSON.parse(window.localStorage.getItem(options.storageKey)).values
     assert.deepEqual(JSON.parse(stored.__proto__), ['a', 'b'])
     assert.deepEqual(readFormValuesFromUrlHash(hash, collectDomFormDefaultValues(form)), expected)
 })
@@ -268,11 +268,14 @@ for (const area of ['localStorage', 'sessionStorage', 'URL-only']) {
             window[area].setItem(
                 'draft',
                 JSON.stringify({
-                    notes: 'old',
-                    enabled: 0,
-                    role: 'a',
-                    flags: '["a,b"]',
-                    'tags[]': '["C++"]'
+                    values: {
+                        notes: 'old',
+                        enabled: 0,
+                        role: 'a',
+                        flags: '["a,b"]',
+                        'tags[]': '["C++"]'
+                    },
+                    meta: { savedAt: 1 }
                 })
             )
         }
@@ -319,11 +322,14 @@ test('a React location link patches a jQuery draft without sharing the other set
     window.localStorage.setItem(
         'poster',
         JSON.stringify({
-            city: 'Berlin',
-            font: 'Arial',
-            visible: 1,
-            notes: 'draft',
-            'tags[]': '["C++"]'
+            values: {
+                city: 'Berlin',
+                font: 'Arial',
+                visible: 1,
+                notes: 'draft',
+                'tags[]': '["C++"]'
+            },
+            meta: { savedAt: 1 }
         })
     )
     $form.initFormSaver({ storageKey: 'poster', urlHash: { keepPrefix: true } })

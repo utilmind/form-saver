@@ -34,6 +34,21 @@ function setup(t, html = '<input name="city" value="Paris">') {
     return { window, form, field, saves, init, fire, tick }
 }
 
+test('restores an empty draft over the HTML default without changing native reset', (t) => {
+    const { form, field, init, fire, tick } = setup(t)
+    const saver = init()
+    field.value = ''
+    fire('change')
+    tick(99)
+    saver.destroy()
+    form.reset()
+    assert.equal(field.value, 'Paris')
+    init()
+    assert.equal(field.value, '')
+    form.reset()
+    assert.equal(field.value, 'Paris')
+})
+
 test('partial drafts leave missing Object names alone and save them as ordinary fields', (t) => {
     const names = ['constructor', 'toString', 'hasOwnProperty', '__proto__']
     const { window, form, init } = setup(

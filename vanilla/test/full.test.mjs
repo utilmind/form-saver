@@ -40,6 +40,22 @@ function setup(t, hash = '') {
     return { window, urlHash, fields, history, location, init, fire, navigate, seed, read }
 }
 
+for (const writeEmpty of [false, true]) {
+    test('keeps cleared text in storage with writeEmpty=' + writeEmpty, (t) => {
+        const { init, fields, read, location, history, urlHash } = setup(t, '#map&font=Verdana')
+        const saver = init({ urlHash: { ...urlHash, writeEmpty } })
+        fields.font.value = ''
+        saver.saveForm()
+        assert.equal(read().font, '')
+        assert.equal(location.hash.includes('&font='), writeEmpty)
+        history.replaceState(null, '', '#map')
+        fields.font.form.reset()
+        assert.equal(fields.font.value, 'Arial')
+        saver.loadForm()
+        assert.equal(fields.font.value, '')
+    })
+}
+
 for (const storage of ['localStorage', 'sessionStorage']) {
     test('partial links patch ' + storage + ' on startup and live edits on navigation', (t) => {
         const { init, fields, seed, read, navigate, fire, location } = setup(

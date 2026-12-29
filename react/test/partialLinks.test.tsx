@@ -218,6 +218,35 @@ it('writes explicit clears and checkbox defaults for controlled forms, including
     expect(window.location.hash).toContain('show=1')
 })
 
+it.each([false, true])(
+    'restores cleared text over DOM defaults with writeEmpty=%s',
+    (writeEmpty) => {
+        const { result } = renderHook(() =>
+            useFormSaverDom({ ...options, urlHash: { ...urlHash, writeEmpty } })
+        )
+        const { container } = render(
+            <form ref={result.current.ref}>
+                <input name="city" defaultValue="Paris" />
+            </form>
+        )
+        const city = container.querySelector('input') as HTMLInputElement
+        fireEvent.change(city, { target: { value: '' } })
+        act(() => {
+            result.current.saveForm()
+        })
+        expect(window.location.hash).toBe(writeEmpty ? '#map&city=' : '#map')
+        window.history.replaceState(null, '', '#map')
+        expect(readStoredForm(storageKey)?.values.city).toBe('')
+        const form = container.querySelector('form') as HTMLFormElement
+        form.reset()
+        expect(city.value).toBe('Paris')
+        act(() => {
+            result.current.loadForm()
+        })
+        expect(city.value).toBe('')
+    }
+)
+
 it('applies writeEmpty during DOM saves and manual hash restoration without sharing excluded fields', () => {
     const { result } = renderHook(() =>
         useFormSaverDom({ ...options, urlHash: { ...urlHash, writeEmpty: true } })

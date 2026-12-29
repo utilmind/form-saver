@@ -167,6 +167,19 @@ afterEach(() => {
     vi.useRealTimers()
 })
 describe('useFormSaver', () => {
+    it('restores explicitly cleared controlled text instead of initial values', () => {
+        const first = render(<ControlledDemo />)
+        fireEvent.change(getInput(first.container, 'title'), { target: { value: '' } })
+        fireEvent.change(getTextarea(first.container, 'notes'), { target: { value: '' } })
+        fireEvent.click(first.getByText('save'))
+        first.unmount()
+        const second = render(<ControlledDemo />)
+        expect(getInput(second.container, 'title').value).toBe('')
+        expect(getTextarea(second.container, 'notes').value).toBe('')
+        fireEvent.click(second.getByText('reset'))
+        expect(getInput(second.container, 'title').value).toBe(INITIAL_VALUES.title)
+    })
+
     it('restores known controlled values after mount', async () => {
         writeStoredForm<SettingsFormValues>(STORAGE_KEY, {
             title: 'Restored title',

@@ -72,7 +72,7 @@ A save captures the form as a whole. For example, changing a checkbox may save t
 | Browser history | `replace` by default, optional `historyMode: 'push'` inside `urlHash`. Both preserve `history.state`. | `replaceState` only, preserving `history.state`. |
 | Arrays in a link | Comma-separated by default. Custom separator or repeated parameters with `arraySeparator: false`. | Same compact format. Both use `urlHash.arraySeparator`. |
 | Literal plus and space | Raw `+` means space. Use `%2B` for plus. | Same. Both also accept `%20` for a space. |
-| Stored data | `{ values, meta }` with `meta.savedAt` only. Older versioned drafts remain readable. | One flat JSON draft with `_fs_ts` and optional `_fs_disabled`. |
+| Stored data | `{ values, meta }` with `meta.savedAt` only. Older versioned drafts remain readable. | `{ values, meta }` with `meta.savedAt` and optional `meta.disabled`. Cleared text defaults persist as `""`. Lists use JSON strings. |
 | Fields missing from a newer form | `mergeUnknownKeys: true` preserves other stored keys on save. Controlled restore uses known fields by default (`restoreUnknownKeys: false`). | A normal save replaces the stored object with the current form's values. |
 | Cleanup | Remove stored forms, individual values, or keys by prefix. Separate helpers clear or rebuild the hash. | Remove individual JSON keys or clear storage keys by prefix. Specify `'session'` for session storage. |
 

@@ -153,6 +153,6 @@ A normal save cancels both timers. There is no idle interval. Pending edits are 
 
 New controls participate in the next edit or save. Call `loadForm()` to restore fields inserted after initialization. Disabled controls can participate. Readonly text fields, hidden inputs (`type="hidden"`), file inputs and buttons are excluded. A single checkbox saves a boolean. Groups of checkboxes and multiple selects save arrays.
 
-Vanilla and React can share a storage key when fields have matching names and value types. The jQuery plugin has its own storage format. Excluding a previously saved field does not erase its old value when merging unknown keys. Clear old drafts before changing which data may be retained.
+Vanilla and React can share a storage key when fields have matching names and value types. jQuery uses the same draft envelope but encodes checkbox and list values differently. Give it a separate key. Excluding a previously saved field does not erase its old value when merging unknown keys. Clear old drafts before changing which data may be retained.
 
 Run `npm test --workspace form-saver-vanilla` for the built ESM and standalone script tests. The root `npm run check` also verifies draft and URL interoperability with React and URL interoperability with jQuery.

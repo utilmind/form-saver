@@ -18,7 +18,7 @@
         clearTimeout(timer);
         timer = setTimeout(function () {
             var saved = JSON.parse(localStorage.getItem(key) || '{}');
-            status.text((saved.note || '') === note.val() ? 'Saved locally' : 'Unsaved');
+            status.text((saved.values && saved.values.note || '') === note.val() ? 'Saved locally' : 'Unsaved');
         }, 180);
     }
 

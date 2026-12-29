@@ -24,7 +24,7 @@ Choose one package for each form. To test a local checkout, [build local archive
 | [form-saver-react](./react/README.md) · [npm](https://www.npmjs.com/package/form-saver-react) | `npm install form-saver-react@0.3.0` | React 18+ and Next.js, with controlled state or native form controls |
 | [form-saver-jquery](./jquery/README.md) · [npm](https://www.npmjs.com/package/form-saver-jquery) | `npm install form-saver-jquery@2.0.0` | HTML forms on sites using jQuery 1.7 through 3.x, including WordPress and PHP sites |
 
-Both packages support browser storage and URL hash synchronization. They use different storage formats. Give each storage-backed form a unique `storageKey`. For links without browser storage, use [URL-only mode](./react/README.md#url-only-mode) (`storage: false, urlHash: true`). Keep sensitive values out of saved forms and shared URLs.
+Both packages support browser storage and URL hash synchronization. All three adapters store `{ values, meta: { savedAt } }`. jQuery represents checkbox and list values differently. Give each storage-backed form a unique `storageKey`. For links without browser storage, use [URL-only mode](./react/README.md#url-only-mode) (`storage: false, urlHash: true`). Keep sensitive values out of saved forms and shared URLs.
 
 ## React example
 
@@ -115,7 +115,7 @@ Match the field names, control types, available choices and checkbox defaults. A
 
 Both packages write spaces as `+`, literal plus signs as `%2B` and commas inside items as `%2C`. They accept repeated array parameters and `%20` spaces. See [jQuery migration notes](./jquery/README.md#url-encoding-and-older-links) for older JSON links.
 
-The packages still have separate storage formats. To share only the link state, use `storage: false, urlHash: true` in both packages. Use `urlHash.keyField` to reject a link missing a required parameter and restore the entire draft instead.
+To share only the link state, use `storage: false, urlHash: true` in both packages. Use `urlHash.keyField` to reject a link missing a required parameter and restore the entire draft instead.
 
 ## React hook package
 

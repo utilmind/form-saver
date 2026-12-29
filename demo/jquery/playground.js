@@ -31,7 +31,7 @@
 
     function inspect() {
         var data = mode === 'url' ? null : JSON.parse(storage.getItem(key));
-        $('#timestamp').text(data && data._fs_ts ? new Date(data._fs_ts).toLocaleTimeString() : '—');
+        $('#timestamp').text(data && data.meta && data.meta.savedAt ? new Date(data.meta.savedAt).toLocaleTimeString() : '—');
         $('#hash').text(location.hash || 'No hash');
         $('#json').text(data ? JSON.stringify(data, null, 2) : 'Nothing stored');
     }

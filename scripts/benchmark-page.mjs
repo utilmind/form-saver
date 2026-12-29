@@ -18,7 +18,7 @@ window.benchmark = async ({ mode, count, urlHash }) => {
         urlHash
     }
     const savedAt = Date.now()
-    const draft = jquery ? { ...values, _fs_ts: savedAt } : { values, meta: { savedAt } }
+    const draft = { values, meta: { savedAt } }
     localStorage.setItem(options.storageKey, JSON.stringify(draft))
 
     const { promise, resolve } = Promise.withResolvers()
@@ -92,7 +92,7 @@ window.benchmark = async ({ mode, count, urlHash }) => {
             throw new Error('Incorrect URL in ' + mode)
         }
         const data = JSON.parse(localStorage.getItem(options.storageKey))
-        const stored = jquery ? data : data.values
+        const stored = data.values
         if (
             stored[field.name] !== 'Edited ' + i ||
             names.slice(1).some((name) => stored[name] !== values[name])

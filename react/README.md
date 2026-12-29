@@ -765,7 +765,7 @@ The exported `getStorage()` helper defaults to local storage. Pass `'session'` f
 
 A failed storage write does not trigger `onSave` or advance `lastSavedAt`, even if the URL changed. Storage helpers catch browser errors internally. The DOM hook's `saveForm()` returns `null` on a failed write. If a pending write fails during `beforeunload`, FormSaver tries to update the enabled hash. Browsers may reload the old address or skip the event, so this cannot guarantee recovery.
 
-The React and jQuery storage formats are independent. Use separate storage keys if both implementations run on the same origin.
+React and jQuery share the draft envelope but encode checkbox and list values differently. Use separate storage keys if both implementations run on the same origin.
 
 ## Multiple related forms
 
