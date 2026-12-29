@@ -4,6 +4,8 @@ Vanilla, React and jQuery have independent version numbers. Each package lists i
 
 ## Unreleased
 
+- jQuery now stores a cleared radio group as JSON `null`. Reloading a draft preserves the cleared selection even when `writeEmpty` omits it from the URL. Native reset still restores the HTML default.
+
 - React now isolates records when `storageKey` changes in either hook. Pending edits and unchanged URL parameters from the previous record no longer populate the new draft.
 
 - React now uses the shared edit timers in both hooks. Disabling a controlled form cancels pending timers. Single-field edits compare only the edited value.

@@ -5,6 +5,7 @@ import {
     isPersistableInput,
     type SupportedControl as Control
 } from '../../core/domControls.js'
+import { getField } from '../../core/fields.js'
 import { getStorage, parseDraft, safeParseJson } from '../../core/storage.js'
 import {
     combineHash,
@@ -124,15 +125,13 @@ function scan(form: JQuery, passwords?: boolean) {
 }
 
 function groupByName(controls: Control[]) {
-    const groups = dictionary<Control[]>()
+    const groups = dictionary<Control[] | undefined>()
     controls.forEach((field) => {
         const name = field.name
-        if (!(name in groups)) {
-            groups[name] = []
-        }
-        groups[name].push(field)
+        const group = (groups[name] ||= [])
+        group.push(field)
     })
-    return groups
+    return groups as Record<string, Control[]>
 }
 
 function multiple(group?: Control[]) {
@@ -169,7 +168,7 @@ function save(form: JQuery, config: FormSaverOptions, trigger?: Trigger) {
         const params = (urlHash || !trigger) && createHashWriter(writeEmpty)
         for (const field of controls) {
             const { name, type } = field
-            let value: string | number | string[] | undefined
+            let value: string | number | string[] | null | undefined
             if (type === 'radio' || type === 'checkbox') {
                 // Text fields and selects need no name index during a save.
                 groups ||= groupByName(controls)
@@ -188,7 +187,8 @@ function save(form: JQuery, config: FormSaverOptions, trigger?: Trigger) {
                             selected.push(item.value)
                         }
                     })
-                    value = type === 'radio' ? selected[0] : selected
+                    // An absent draft key leaves HTML defaults alone. A cleared radio must override them.
+                    value = type === 'radio' ? (selected.length ? selected[0] : null) : selected
                 }
             } else {
                 // Preserve valHooks, including old jQuery's null for an empty multi-select.
@@ -211,7 +211,7 @@ function save(form: JQuery, config: FormSaverOptions, trigger?: Trigger) {
             }
             // Keep the compact storage format independent of URL output.
             if (params) {
-                if (value === undefined) {
+                if (value == null) {
                     value =
                         writeEmpty && type === 'checkbox'
                             ? Number((field as HTMLInputElement).checked)
@@ -298,15 +298,17 @@ function load(form: JQuery, config: FormSaverOptions, navigation?: boolean) {
     const controls = scan(form, config.includePasswords)
     const groups = groupByName(controls)
     const hash = urlHash ? getFormOwnedHashBody(location.hash, keepPrefix) : ''
-    const values = dictionary<string | string[] | undefined>()
+    const values = dictionary<string | string[] | null | undefined>()
     let recognized = false as boolean
     forEachHashParam(hash, (name, raw) => {
-        recognized ||= name in groups
-        if (multiple(groups[name])) {
+        const group = groups[name] as Control[] | undefined
+        recognized ||= !!group
+        if (multiple(group)) {
             const list = (values[name] ||= []) as string[]
             raw.split(',').forEach((item) => list.push(decodeHashParamComponent(item)))
         } else {
-            values[name] = decodeHashParamComponent(raw)
+            values[name] =
+                !raw && group && group[0].type === 'radio' ? null : decodeHashParamComponent(raw)
         }
     })
 
@@ -316,11 +318,7 @@ function load(form: JQuery, config: FormSaverOptions, navigation?: boolean) {
             ? value.length === 1 && !value[0]
                 ? '[]'
                 : JSON.stringify(value)
-            : (value ?? null)
-    }
-
-    function stored(name: string) {
-        return Object.prototype.hasOwnProperty.call(data, name) ? data[name] : null
+            : value
     }
 
     function resetValue(group: Control[]) {
@@ -333,8 +331,10 @@ function load(form: JQuery, config: FormSaverOptions, navigation?: boolean) {
 
     // The compact draft omits initially empty text and unchanged single checkboxes.
     function reloadValue(name: string) {
-        const value = stored(name)
-        return value === null && writeEmpty && name in groups ? resetValue(groups[name]) : value
+        const value = getField(data, name)
+        return value === undefined && writeEmpty && name in groups
+            ? resetValue(groups[name])
+            : value
     }
 
     let recovering = false
@@ -342,8 +342,15 @@ function load(form: JQuery, config: FormSaverOptions, navigation?: boolean) {
         if (recovering && name in values) {
             return reloadValue(name)
         }
-        const value = recognized ? fromHash(name) : null
-        return value === null && !(recognized && resetMissing) ? stored(name) : value
+        if (recognized) {
+            if (name in values) {
+                return fromHash(name)
+            }
+            if (resetMissing) {
+                return resetValue(groups[name])
+            }
+        }
+        return getField(data, name)
     }
 
     if (!navigation && storage) {
@@ -357,8 +364,10 @@ function load(form: JQuery, config: FormSaverOptions, navigation?: boolean) {
             focused &&
             fromHash(focused) !== reloadValue(focused) &&
             Object.keys(values).every((name) => {
-                const value = reloadValue(name)
-                return name === focused || (fromHash(name) === String(value) && value !== null)
+                const value = reloadValue(name) as string | number | null | undefined
+                return (
+                    name === focused || fromHash(name) === (value == null ? value : String(value))
+                )
             })
         ) {
             recovering = true
@@ -382,9 +391,9 @@ function load(form: JQuery, config: FormSaverOptions, navigation?: boolean) {
             const { type, name } = field
             const el = $(field) as Plugins
             if (el.hasClass(disabledClass)) {
-                const flag = recognized ? fromHash('d-' + name) : null
+                const flag = recognized ? fromHash('d-' + name) : undefined
                 const disabled =
-                    flag === null && !(recognized && resetMissing)
+                    flag === undefined && !(recognized && resetMissing)
                         ? Array.isArray(meta.disabled) && meta.disabled.indexOf(name) >= 0
                         : Number(flag) > 0
                 if (disabled) {
@@ -396,19 +405,19 @@ function load(form: JQuery, config: FormSaverOptions, navigation?: boolean) {
                 }
             }
             let value = resolve(name)
-            if (navigation && !resetMissing && value === null) {
+            if (navigation && value === undefined) {
                 return
-            }
-            if (value === null && recognized && resetMissing) {
-                value = resetValue(groups[name])
             }
             const transform = el.data('load') as ((value: unknown) => unknown) | undefined
             if (transform) {
-                value = transform(value)
+                value = transform(value ?? null)
+                if (value === null) {
+                    return
+                }
             }
             const radio = type === 'radio'
             if (radio || type === 'checkbox') {
-                if (value === null || (radio && !value && value !== '')) {
+                if (radio ? value !== null && typeof value !== 'string' : value == null) {
                     return
                 }
                 const input = field as HTMLInputElement

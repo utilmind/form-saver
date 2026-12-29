@@ -184,7 +184,7 @@ When a focused control is saved during `beforeunload`, a session marker identifi
 
 Version 2.0.0 uses the same URL format as FormSaver React. Names and values follow form encoding. A space becomes `+`, a literal plus becomes `%2B`, and `%20` still reads as a space. Both `tags[]` and `tags%5B%5D` identify the field named `tags[]`.
 
-A single checkbox writes `1` or `0` when included in the URL. Only the exact value `1` turns it on. Other explicit values, including `0`, `true`, `false` and an empty value, turn it off. Same-name checkbox groups keep literal option values. For radios, `#status=` clears the selection and `#status=null` selects the option with `value="null"` if present.
+A single checkbox writes `1` or `0` when included in the URL. Only the exact value `1` turns it on. Other explicit values, including `0`, `true`, `false` and an empty value, turn it off. Same-name checkbox groups keep literal option values. For radios, `#status=` clears the selection and `#status=null` selects the option with `value="null"` if present. Drafts store a cleared radio group as JSON `null`, distinct from a selected empty string or the string `"null"`. An absent draft key leaves the selection alone. Native reset still honors the HTML `checked` attribute. Use a nonempty option value to share a selection in a URL.
 
 For a multi-select named `tags[]` with values `a,b`, `C++` and `New York`, the output is `#tags%5B%5D=a%2Cb,C%2B%2B,New+York`. Only literal commas separate items. A comma in a text field remains part of the text.
 

@@ -1884,6 +1884,94 @@ for (const file of [pkg.main, pkg.unpkg]) {
             })
         })
 
+        const radioMarkup =
+            '<input type="radio" name="status" value="a" checked>' +
+            '<input type="radio" name="status" value="null">' +
+            '<input name="city">'
+
+        test('distinguishes an absent radio, a cleared group and literal option values', (t) => {
+            const window = loadPlugin(t, source)
+            const form = window
+                .jQuery('#filters')
+                .html(radioMarkup + '<input type="radio" name="status" value="">')
+            const radios = form.find(':radio')
+            const options = { storageKey: 'draft', debounceMs: 0 }
+            window.localStorage.setItem('draft', draft({ city: 'Paris' }))
+            form.initFormSaver(options)
+            assert.equal(radios[0].checked, true)
+
+            for (const index of [-1, 1, 2]) {
+                radios[0].checked = false
+                if (index >= 0) {
+                    radios[index].checked = true
+                }
+                form.saveForm()
+                const saved = JSON.parse(window.localStorage.getItem('draft')).values
+                assert.equal(saved.status, index < 0 ? null : radios[index].value)
+                form[0].reset()
+                assert.equal(radios[0].checked, true)
+                window.loadForm(form, options)
+                const checked = radios.filter(':checked')
+                assert.equal(checked.length, index < 0 ? 0 : 1)
+                if (index >= 0) {
+                    assert.equal(checked[0], radios[index])
+                }
+            }
+
+            // An empty link parameter clears even a group with a literal empty option.
+            window.history.replaceState(null, '', '#status=')
+            window.loadForm(form, { storage: false, urlHash: true })
+            assert.equal(radios.filter(':checked').length, 0)
+        })
+
+        for (const storage of ['local', 'session']) {
+            for (const writeEmpty of [false, true]) {
+                test(
+                    'keeps a radio cleared by a link across reload with ' +
+                        storage +
+                        ' and writeEmpty=' +
+                        writeEmpty,
+                    (t) => {
+                        const window = loadPlugin(t, source)
+                        const options = {
+                            storageKey: 'draft',
+                            storage,
+                            debounceMs: 0,
+                            urlHash: { writeEmpty }
+                        }
+                        window.history.replaceState(null, '', '#status=&city=Paris')
+                        const form = window
+                            .jQuery('#filters')
+                            .html(radioMarkup)
+                            .initFormSaver(options)
+                        assert.equal(form.find(':checked').length, 0)
+                        const city = form.find('[name=city]')
+                        city.val('Rome').trigger('change')
+                        const hash = writeEmpty ? '#status=&city=Rome' : '#city=Rome'
+                        assert.equal(window.location.hash, hash)
+                        city[0].focus()
+                        city.val('Berlin')
+                        window.dispatchEvent(new window.Event('beforeunload'))
+                        const reload = loadPlugin(t, source)
+                        reload.history.replaceState(null, '', hash)
+                        Object.assign(reload.performance, {
+                            getEntriesByType: () => [{ type: 'reload' }]
+                        })
+                        Object.assign(reload.localStorage, window.localStorage)
+                        Object.assign(reload.sessionStorage, window.sessionStorage)
+                        const restored = reload
+                            .jQuery('#filters')
+                            .html(radioMarkup)
+                            .initFormSaver(options)
+                        assert.equal(restored.find('[name=city]').val(), 'Berlin')
+                        assert.equal(restored.find(':checked').length, 0)
+                        restored[0].reset()
+                        assert.equal(restored.find(':checked').val(), 'a')
+                    }
+                )
+            }
+        }
+
         test('persists a cleared single select and honors an explicit empty option', (t) => {
             const window = loadPlugin(t, source)
             const form = window
