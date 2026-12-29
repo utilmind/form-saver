@@ -57,7 +57,7 @@ const readMarkers = (): PageUnloadMarkers => {
     }
 }
 
-const writeMarker = (
+export const writePageUnloadMarker = (
     storageKey: string,
     storageName: BrowserStorageName,
     marker: PageUnloadMarker | null
@@ -111,7 +111,7 @@ const scheduleMarkerRemoval = (
             currentMarker.fieldName === marker.fieldName &&
             currentMarker.savedAt === marker.savedAt
         ) {
-            writeMarker(storageKey, storageName, null)
+            writePageUnloadMarker(storageKey, storageName, null)
         }
     }, 0)
 }
@@ -205,7 +205,7 @@ const handleBeforeUnload = (): void => {
             return
         }
 
-        writeMarker(
+        writePageUnloadMarker(
             group.storageKey,
             group.storage,
             latestSaved && group.focusedFieldName

@@ -4,17 +4,21 @@ This table describes [React 0.3.0](./react/README.md) and [jQuery 2.0.0](./jquer
 
 Choose `useFormSaver` for controlled React state. For a direct comparison with `jQuery(form).initFormSaver()`, use `useFormSaverDom` or its wrapper `FormSaverScope`. Both operate on named controls in a form or a smaller DOM subtree.
 
-## Vanilla Lite (unreleased)
+## Vanilla Full and Lite (unreleased)
 
-[Vanilla Lite](./vanilla/README.md) runs without a framework. The tables below compare the two published packages.
+[Both Vanilla builds](./vanilla/README.md) run without a framework. The tables below compare the two published packages.
 
-| Behavior | Vanilla Lite | Comparison |
+| Behavior | Vanilla | Comparison |
 | --- | --- | --- |
 | Initialization | `initFormSaver(root, options)` or `FormSaver.init()` | Native delegated events, including dynamically inserted controls like React DOM |
 | Storage | Local or session, explicit key, merge unknown keys by default | Reads and writes React drafts. The jQuery format is separate |
 | Timing | Change, 99 ms debounce, 30 s focused autosave, unload flush | Same default delays as React and jQuery |
 | Selection and reset | Named controls, scoped reset, ignores `.no-save` controls and containers | Uses the React DOM value model. Reset leaves excluded fields alone |
-| URL | No reads or writes | Both published packages support hash synchronization |
+| URL | Full opts in with `urlHash`. Lite never touches the URL | Full uses the React options and the shared React/jQuery wire format |
+| Link-only mode | Full supports `storage: false` with `urlHash` enabled | Same as React. jQuery uses `noUseStorage: 1` |
+| Partial links | Full merges by default, supports replacement, string `keyField` and map prefixes | Like React DOM, initial links patch drafts and navigation patches live fields |
+| Link generation | Full exports `createFormUrl` and supports `push` or `replace` history | Same helper and history modes as React |
+| Shared drafts | Full writes eligible fields from the current container to the URL | Other saved keys can remain in storage without appearing in the link |
 | Framework features | None | React controlled inputs and jQuery Typeahead stay in their adapters |
 
 ## When a change is saved

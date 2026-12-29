@@ -53,7 +53,7 @@ window.benchmark = async ({ mode, count, urlHash }) => {
     const host = document.createElement('div')
     document.body.append(host)
     const start = performance.now()
-    if (jquery || mode === 'lite') {
+    if (jquery || mode === 'lite' || mode === 'full') {
         host.innerHTML =
             '<form>' + names.map((name) => '<input name="' + name + '">').join('') + '</form>'
         if (jquery) {

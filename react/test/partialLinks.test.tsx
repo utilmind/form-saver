@@ -3,6 +3,7 @@
 import { act, cleanup, fireEvent, render } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { initFormSaver } from '../../vanilla/src/index'
 import {
     createFormUrl,
     FormSaverScope,
@@ -63,6 +64,30 @@ const Dom = () => (
 
 for (const Component of [Controlled, Dom]) {
     describe(Component.name, () => {
+        it('opens a Vanilla link and sends an edited link back to Vanilla', () => {
+            const form = document.createElement('form')
+            form.innerHTML = '<input name="city"><input name="country">'
+            const saver = initFormSaver(form, { storage: false, urlHash })
+            const city = form.querySelector('input')
+            if (!city) {
+                throw new Error('Missing city')
+            }
+            city.value = 'C++ & Zürich'
+            saver.saveForm()
+            saver.destroy()
+
+            const view = render(<Component />)
+            const input = view.getByDisplayValue('C++ & Zürich')
+            fireEvent.change(input, { target: { value: 'New York' } })
+            fireEvent.blur(input)
+            expect(window.location.hash).toContain('#map&city=New+York')
+            view.unmount()
+            form.reset()
+            const reopened = initFormSaver(form, { storage: false, urlHash })
+            expect(city.value).toBe('New York')
+            reopened.destroy()
+        })
+
         it('patches saved settings on mount and live edits on hashchange', () => {
             writeStoredForm(storageKey, { city: 'Berlin', country: 'Germany', font: 'Arial' })
             const view = render(<Component />)

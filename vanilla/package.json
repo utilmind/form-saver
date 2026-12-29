@@ -5,6 +5,10 @@
     "type": "module",
     "license": "MIT",
     "exports": {
+        ".": {
+            "types": "./dist/vanilla/src/index.d.ts",
+            "import": "./dist/form-saver.js"
+        },
         "./lite": {
             "types": "./dist/vanilla/src/lite.d.ts",
             "import": "./dist/form-saver.lite.js"

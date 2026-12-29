@@ -59,3 +59,20 @@ The table shows **mount and restore / one edit and save** in milliseconds from t
 | 500 | 2.5 / 0.710 | 37.3 / 3.620 | 32.7 / 1.510 | 32.1 / 1.555 |
 
 Lite and jQuery use the same generated HTML. Lite delegates events to the container. React renders the input tree. This workload covers text fields and immediate saves, so timings include each integration's own work. The results do not predict the cost of rendering a real application or handling third-party widgets.
+
+## Vanilla Full
+
+The same browser workload now includes Full in both scenarios and Lite in the storage-only scenario. Each Vanilla run loads its own standalone browser script. The shared controller and the separate destinations bring Lite to 5,600 minified bytes, 2,364 gzip bytes and 2,113 Brotli bytes. Full uses 12,156 minified bytes, 4,718 gzip bytes and 4,273 Brotli bytes. Both figures include the license banner.
+
+Median **mount and restore / one edit and save** in milliseconds from the same run:
+
+| Destination | Inputs | Full | Lite | jQuery | React DOM | React controlled |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| localStorage | 10 | 0.4 / 0.045 | 0.5 / 0.045 | 2.7 / 0.190 | 3.6 / 0.075 | 3.2 / 0.175 |
+| localStorage | 100 | 1.1 / 0.160 | 1.1 / 0.130 | 6.7 / 0.800 | 8.0 / 0.270 | 7.4 / 0.380 |
+| localStorage | 500 | 2.4 / 0.655 | 2.4 / 0.690 | 33.2 / 3.530 | 31.4 / 1.340 | 30.4 / 1.440 |
+| localStorage + URL | 10 | 0.7 / 0.245 | — | 2.4 / 0.340 | 3.2 / 0.360 | 2.4 / 0.340 |
+| localStorage + URL | 100 | 2.2 / 1.060 | — | 6.5 / 1.405 | 8.9 / 1.305 | 6.9 / 1.105 |
+| localStorage + URL | 500 | 7.7 / 4.450 | — | 35.6 / 6.270 | 35.5 / 5.590 | 26.3 / 3.870 |
+
+For 500 fields, enabling URL updates increased the cost of a Full edit from 0.655 to 4.450 ms. With live input synchronization on large forms, use a debounce if the application can tolerate a short delay.

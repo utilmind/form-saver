@@ -1,10 +1,15 @@
-# FormSaver Vanilla Lite
+# FormSaver Vanilla
 
-Lite saves named browser controls to localStorage or sessionStorage. It runs without React, jQuery or other runtime dependencies. It never reads or updates the URL.
+Full and Lite save named browser controls without runtime dependencies. Both use the same DOM controller, timers and React-compatible storage format. Full also supports URL synchronization. Choose one build per page.
+
+| Build | Workspace import | Standalone browser file | Native ES module |
+| --- | --- | --- | --- |
+| Full | `form-saver-vanilla` | `dist/form-saver.min.js` | `dist/form-saver.js` |
+| Lite | `form-saver-vanilla/lite` | `dist/form-saver.lite.min.js` | `dist/form-saver.lite.js` |
 
 This workspace is private and unreleased. From the repository root, run `npm ci` with Node.js 24 and then `npm run build:vanilla`.
 
-## Browser script
+## Browser script (Full)
 
 Serve the generated browser file and initialize after the form exists. The paths below assume the checkout is the server root.
 
@@ -14,17 +19,18 @@ Serve the generated browser file and initialize after the form exists. The paths
     <label><input type="checkbox" name="rotate"> Rotate</label>
 </form>
 
-<script src="/vanilla/dist/form-saver.lite.min.js"></script>
+<script src="/vanilla/dist/form-saver.min.js"></script>
 <script>
     const settings = FormSaver.init('#settings', {
-        storageKey: 'map-settings'
+        storageKey: 'map-settings',
+        urlHash: { keepFirstHashPart: true }
     })
 </script>
 ```
 
 ## ES modules and TypeScript
 
-Within this workspace, the Lite entry includes TypeScript declarations. For native browser modules, import directly from the built `/vanilla/dist/form-saver.lite.js` file.
+Both workspace entries include TypeScript declarations. For native browser modules, use the built ES files directly. Lite works well for settings that should stay local.
 
 ```js
 import { initFormSaver } from 'form-saver-vanilla/lite'
@@ -39,11 +45,56 @@ const saver = initFormSaver('#settings', {
 
 Pass a container element or a selector for the first matching element. An unmatched selector throws. Repeated initialization returns the existing instance and keeps its original options. Call `destroy()` before removing a container or changing its configuration.
 
-## Options
+## URL synchronization (Full)
+
+Enable `urlHash: true` alongside a storage key to sync eligible fields to the address bar. Use the object form to customize it. The default is `false`. Share only values suitable for a public link. Exclude private fields with `.no-save`.
+
+```js
+import { initFormSaver, createFormUrl } from 'form-saver-vanilla'
+
+const urlHash = { keepFirstHashPart: true, keyField: 'city' }
+const saver = initFormSaver('#settings', {
+    storageKey: 'poster',
+    urlHash
+})
+
+const paris = createFormUrl(
+    'https://example.org/?tab=admin#48.86,2.35,12z&font=Arial',
+    { city: 'Paris', country: 'France' },
+    urlHash
+)
+// https://example.org/?tab=admin#48.86,2.35,12z&city=Paris&country=France
+```
+
+The browser equivalent is `FormSaver.createFormUrl(baseUrl, values, options)`. It uses an absolute URL, includes only the fields supplied (including explicit empty values) and leaves the page and storage untouched. To share all current fields, pass `saver.getValues()`.
+
+| Option inside `urlHash` | Default | Behavior |
+| --- | --- | --- |
+| `keepFirstHashPart` | `false` | Reserve the first segment for a map or router, including the empty slot in `#&city=Paris` |
+| `keyField` | Unset | Require a nonempty parameter before accepting a link. An invalid link falls back to the draft on startup and leaves live edits alone on navigation |
+| `restoreMode` | `'merge'` | Apply only explicit fields over the saved draft on load or live values on hash changes. Use `'replace'` for a complete snapshot |
+| `arraySeparator` | `','` | Encode each item separately. Use `false` for repeated names. Match this setting across apps |
+| `historyMode` | `'replace'` | Use `'push'` for a new history entry on each changed hash |
+| `restore` | `true` | Set to `false` to keep writing the URL while ignoring incoming links |
+
+To use the URL alone, omit the storage key and disable storage explicitly.
+
+```js
+const filters = FormSaver.init('#filters', {
+    storage: false,
+    urlHash: true,
+    saveEvent: 'input',
+    debounceMs: 0
+})
+```
+
+This mode never touches localStorage or sessionStorage. A browser can reload the old address before a pending change reaches history. Immediate input saves, as above, put edits in the URL before F5. With storage enabled, a session marker lets a reload prefer a newer focused draft when the other parameters match. A blocked storage write still allows URL synchronization.
+
+## Common options
 
 | Option | Default | Behavior |
 | --- | --- | --- |
-| `storageKey` | Required | Give each independent draft its own nonempty key |
+| `storageKey` | Required with storage | Give each independent draft its own nonempty key |
 | `storage` | `'localStorage'` | Use `'sessionStorage'` to keep drafts in one tab |
 | `restoreOnInit` | `true` | Restore matching controls during initialization |
 | `mergeUnknownKeys` | `true` | Preserve saved keys currently missing from the form. Set to `false` to replace the entire draft |
@@ -63,14 +114,16 @@ A normal save cancels both timers. There is no idle interval. Pending edits are 
 | Method | Result |
 | --- | --- |
 | `getValues()` | Read eligible fields without writing |
-| `saveForm()` | Save immediately and return the draft, or `null` on failure |
+| `saveForm()` | Save immediately. Return the draft or `null` when nothing was saved, including an unchanged URL-only hash |
 | `loadForm()` | Restore the current draft and return it, or `null` if unavailable |
 | `resetValues()` | Reset eligible controls to markup defaults and save |
 | `clearStoredValues()` | Cancel pending saves and remove the draft without changing the form |
+| `clearUrlHashValues()` | Full only. Remove form parameters, keeping the reserved first segment |
+| `restoreUrlHashFromStorage()` | Full only. Rebuild the URL from eligible stored fields without changing the form |
 | `destroy()` | Cancel outstanding work and detach listeners. Call `saveForm()` first to keep pending edits |
 
 New controls participate in the next edit or save. Call `loadForm()` to restore fields inserted after initialization. Disabled controls can participate. Readonly text fields, hidden inputs (`type="hidden"`), file inputs and buttons are excluded. A single checkbox saves a boolean. Groups of checkboxes and multiple selects save arrays.
 
-Lite and React can share a storage key when fields have matching names and value types. The jQuery plugin has its own storage format. Excluding a previously saved field does not erase its old value when merging unknown keys. Clear old drafts before changing which data may be retained.
+Vanilla and React can share a storage key when fields have matching names and value types. The jQuery plugin has its own storage format. Excluding a previously saved field does not erase its old value when merging unknown keys. Clear old drafts before changing which data may be retained.
 
-Run `npm test --workspace form-saver-vanilla` for the built ESM and standalone script tests. The root `npm run check` also verifies interoperability with React.
+Run `npm test --workspace form-saver-vanilla` for the built ESM and standalone script tests. The root `npm run check` also verifies draft and URL interoperability with React and URL interoperability with jQuery.

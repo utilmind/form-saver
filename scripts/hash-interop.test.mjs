@@ -19,6 +19,8 @@ const { JSDOM } = require('jsdom')
 const jquery = readFileSync(require.resolve('jquery'), 'utf8')
 const plugin = readFileSync(new URL('../jquery/dist/form-saver.js', import.meta.url), 'utf8')
 
+const vanilla = readFileSync(new URL('../vanilla/dist/form-saver.min.js', import.meta.url), 'utf8')
+
 const markup = `<form>
     <input name="q + %">
     <input name="enabled" type="checkbox" checked>
@@ -45,6 +47,7 @@ function setup(t) {
     t.after(() => window.close())
     window.eval(jquery)
     window.eval(plugin)
+    window.eval(vanilla)
     const form = window.document.querySelector('form')
     return { window, form, defaults: collectDomFormDefaultValues(form) }
 }
@@ -56,7 +59,7 @@ for (const [prefix, arraySeparator] of [
     ['map+view', false]
 ]) {
     test(
-        'React and jQuery exchange hashes with prefix ' +
+        'React, jQuery and Vanilla exchange hashes with prefix ' +
             prefix +
             ' and separator ' +
             arraySeparator,
@@ -76,7 +79,14 @@ for (const [prefix, arraySeparator] of [
             const body = serializeFormValuesToUrlHash(values, defaults, arraySeparator)
             const reactHash = keep ? '#' + prefix + '&' + body.slice(1) : body
 
-            window.location.hash = reactHash
+            window.history.replaceState(null, '', reactHash)
+            const urlHash = { keepFirstHashPart: keep, arraySeparator }
+            const saver = window.FormSaver.init(form, { storage: false, urlHash })
+            assert.deepEqual(collectDomFormValues(form), values)
+            window.history.replaceState(null, '', keep && prefix ? '#' + prefix : '/')
+            saver.saveForm()
+            assert.equal(window.location.hash, reactHash)
+            form.reset()
             const $form = window.jQuery(form)
             window.loadForm($form, options)
             assert.deepEqual(collectDomFormValues(form), values)
@@ -87,6 +97,22 @@ for (const [prefix, arraySeparator] of [
             form.querySelector('select').options[1].selected = false
             const edited = collectDomFormValues(form)
             const jqueryHash = window.saveForm($form, options)
+            form.reset()
+            window.history.replaceState(null, '', jqueryHash)
+            saver.loadForm()
+            assert.deepEqual(collectDomFormValues(form), edited)
+            form.querySelector('textarea').value = 'Vanilla + React'
+            saver.saveForm()
+            const fromVanilla = collectDomFormValues(form)
+            const vanillaHash = window.location.hash
+            saver.destroy()
+            form.reset()
+            window.loadForm($form, options)
+            assert.deepEqual(collectDomFormValues(form), fromVanilla)
+            assert.deepEqual(
+                readFormValuesFromUrlHash(vanillaHash, defaults, false, keep, arraySeparator),
+                fromVanilla
+            )
             const restored = readFormValuesFromUrlHash(
                 jqueryHash,
                 defaults,
@@ -131,6 +157,16 @@ for (const area of ['localStorage', 'sessionStorage', 'URL-only']) {
         window.loadForm(window.jQuery(form), options)
         assert.deepEqual(collectDomFormValues(form), readFormValuesFromUrlHash(hash, defaults))
         assert.equal(window.saveForm(window.jQuery(form), { noUseStorage: 1, noUseHash: 1 }), hash)
+        const jqueryValues = collectDomFormValues(form)
+        form.reset()
+        window.history.replaceState(null, '', hash)
+        const saver = window.FormSaver.init(form, {
+            storageKey: 'vanilla',
+            storage: area === 'URL-only' ? false : area,
+            urlHash: { restoreMode: 'replace' }
+        })
+        assert.deepEqual(collectDomFormValues(form), jqueryValues)
+        saver.destroy()
     })
 }
 
@@ -145,6 +181,14 @@ test('a React location link patches a jQuery draft without sharing the other set
     assert.equal(
         url,
         'https://example.org/?tab=admin#map&city=New+York&country=USA&notes=&tags%5B%5D=&visible=0'
+    )
+    assert.equal(
+        window.FormSaver.createFormUrl(
+            base,
+            { city: 'New York', country: 'USA', notes: '', 'tags[]': [], visible: false },
+            { keepFirstHashPart: true }
+        ),
+        url
     )
     window.history.replaceState(null, '', url)
     const $form = window

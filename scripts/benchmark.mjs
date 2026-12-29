@@ -20,9 +20,10 @@ assert.equal(output.length, 1)
 const scripts = [
     readFileSync(require.resolve('jquery'), 'utf8'),
     readFileSync('jquery/dist/form-saver.js', 'utf8'),
-    readFileSync('vanilla/dist/form-saver.lite.min.js', 'utf8'),
     output[0].code
 ]
+const lite = readFileSync('vanilla/dist/form-saver.lite.min.js', 'utf8')
+const full = readFileSync('vanilla/dist/form-saver.min.js', 'utf8')
 const browser = await chromium.launch({ channel: process.env.BENCH_CHANNEL || 'chrome' })
 
 function median(numbers) {
@@ -46,7 +47,7 @@ try {
         route.fulfill({ contentType: 'text/html', body: '<!doctype html><body>' })
     )
     for (const urlHash of [false, true]) {
-        const modes = ['jquery', 'dom', 'controlled']
+        const modes = ['jquery', 'dom', 'controlled', 'full']
         if (!urlHash) {
             modes.push('lite')
         }
@@ -58,6 +59,9 @@ try {
                     await page.goto('http://localhost/')
                     for (const content of scripts) {
                         await page.addScriptTag({ content })
+                    }
+                    if (mode === 'lite' || mode === 'full') {
+                        await page.addScriptTag({ content: mode === 'lite' ? lite : full })
                     }
                     const sample = await page.evaluate(
                         ({ mode, count, urlHash }) => {

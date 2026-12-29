@@ -11,7 +11,7 @@ FormSaver saves form drafts and settings in the browser.
 
 [Compare React and jQuery](./FEATURE-COMPARISON.md) for save timing, URL and storage precedence, and features specific to each package. See the [post-release plan](./TODO-sync-functionality.md) for proposed changes.
 
-[Vanilla Lite](./vanilla/README.md) is available in this checkout for native DOM forms and browser storage. It has no runtime dependencies and has not been published to npm.
+[Vanilla Full and Lite](./vanilla/README.md) are available in this checkout for native DOM forms without runtime dependencies. Full supports shareable URL hashes and URL-only mode. Lite uses browser storage only. Both builds are unreleased.
 
 ## Installation
 
