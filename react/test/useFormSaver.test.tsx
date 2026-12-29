@@ -504,7 +504,7 @@ describe('useFormSaver', () => {
             '/#39.41,-84.20x39.32,-84.40&title=Hash+title&enabled=1'
         )
 
-        const { container } = render(<ControlledDemo urlHash={{ keepFirstHashPart: true }} />)
+        const { container } = render(<ControlledDemo urlHash={{ keepPrefix: true }} />)
 
         await waitFor(() => {
             expect(getInput(container, 'title').value).toBe('Hash title')

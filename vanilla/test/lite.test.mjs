@@ -132,7 +132,7 @@ test('React draft, delayed restore, unknown keys, callbacks and session isolatio
     const draft = { values: { city: 'Berlin', other: true }, meta: { savedAt: 123 } }
     window.sessionStorage.setItem('draft', JSON.stringify(draft))
     const restored = t.mock.fn()
-    const saver = init({ storage: 'sessionStorage', restoreOnInit: false, onRestore: restored })
+    const saver = init({ storage: 'session', restoreOnInit: false, onRestore: restored })
     assert.equal(field.value, 'Paris')
     assert.deepEqual(saver.loadForm(), draft)
     assert.equal(field.value, 'Berlin')
@@ -140,10 +140,9 @@ test('React draft, delayed restore, unknown keys, callbacks and session isolatio
     assert.deepEqual(saver.saveForm().values, draft.values)
     assert.equal(window.localStorage.length, 0)
     saver.destroy()
-    assert.deepEqual(
-        init({ storage: 'sessionStorage', mergeUnknownKeys: false }).saveForm().values,
-        { city: 'Berlin' }
-    )
+    assert.deepEqual(init({ storage: 'session', mergeUnknownKeys: false }).saveForm().values, {
+        city: 'Berlin'
+    })
 })
 
 test('default change waits 99 ms, coalesces edits and cancels autosave', (t) => {

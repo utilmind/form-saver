@@ -4,7 +4,10 @@ Vanilla, React and jQuery have independent version numbers. Each package lists i
 
 ## Unreleased
 
-- **Breaking change.** Removed `restoreMode` without an alias. For React and Vanilla Full use `urlHash.resetMissing`, for jQuery use `resetMissing`. Omit it for the former `'merge'` behavior or set it to `true` for `'replace'`.
+- **Breaking changes.** Use `storage: 'local'` (default), `'session'` or `false` in React, Vanilla Full and jQuery. Lite requires storage. Rename React and Vanilla `keepFirstHashPart` and jQuery `keep1stHash` to `urlHash.keepPrefix`. React replaces `restoreOnMount` with `restoreOnInit`, now available in controlled mode too. Disabling it skips initial URL synchronization.
+- **jQuery migration.** URL sync is off by default. Enable `urlHash: true` or move hash options such as `keyField` and `arraySeparator` under `urlHash`. Replace `noUseStorage`, `storePasswords` and `load` with `storage`, `includePasswords` and `restoreOnInit`. See the [migration guide](./jquery/README.md). Removed the startup `reset` option. Disabled states now use the same JSON draft as field values. Legacy side keys are neither read nor deleted.
+
+- **Breaking change.** Removed `restoreMode` without an alias. Use `urlHash.resetMissing` in all URL-enabled packages. Omit it for the former `'merge'` behavior or set it to `true` for `'replace'`.
 - Added independent `writeEmpty` in the same locations. Both flags default to `false`. Enable writing to include cleared fields, empty lists and unchanged checkbox states. Empty parameters clear matching fields even when missing parameters are preserved. React and Vanilla Full now encode explicit null values as empty parameters in `createFormUrl`. Nullable templates still accept the previous `null` spelling.
 
 - Added `npm run pack:vanilla` and included Vanilla in `npm run pack:all`. The Vanilla archive contains Full and Lite ES modules, standalone scripts and declarations. Packaging checks the installed archive in an isolated project.

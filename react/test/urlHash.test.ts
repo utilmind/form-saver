@@ -313,7 +313,7 @@ describe('URL hash form values', () => {
 
         const restored = restoreUrlHashFromStorage<HashSettings>('hash-settings', {
             defaultValues: TEMPLATE,
-            keepFirstHashPart: true
+            keepPrefix: true
         })
 
         expect(restored?.values.searchQuery).toBe('stored query')

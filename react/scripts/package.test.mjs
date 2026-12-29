@@ -46,7 +46,7 @@ test('the built public ESM entry loads its complete module graph', () => {
         formSaver.createFormUrl(
             'https://example.org/?tab=admin#map&old=x',
             { city: 'Paris', country: 'France' },
-            { keepFirstHashPart: true }
+            { keepPrefix: true }
         ),
         'https://example.org/?tab=admin#map&city=Paris&country=France'
     )

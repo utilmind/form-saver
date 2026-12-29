@@ -40,12 +40,12 @@ export const useFormSaverDom = <TRoot extends HTMLElement = HTMLElement>(
 ): UseFormSaverDomResult<TRoot> => {
     const {
         storageKey = '',
-        storage = 'localStorage',
+        storage = 'local',
         enabled: requestedEnabled = true,
         debounceMs = DEF_FORM_SAVER_DEBOUNCE_MS,
         saveEvent = DEF_FORM_SAVER_SAVE_EVENT,
         autosaveMs = DEF_FORM_SAVER_AUTOSAVE_MS,
-        restoreOnMount = true,
+        restoreOnInit = true,
         urlHash = false,
         mergeUnknownKeys = true,
         includePasswords = false,
@@ -60,7 +60,7 @@ export const useFormSaverDom = <TRoot extends HTMLElement = HTMLElement>(
         writeEmpty,
         urlHashHistoryMode,
         keyField,
-        keepFirstHashPart,
+        keepPrefix,
         urlHashArraySeparator
     } = resolveUrlHashOptions(urlHash)
     const enabled = requestedEnabled && (storage !== false || urlHashEnabled)
@@ -115,7 +115,7 @@ export const useFormSaverDom = <TRoot extends HTMLElement = HTMLElement>(
             resetMissing,
             writeEmpty,
             keyField,
-            keepFirstHashPart,
+            keepPrefix,
             urlHashArraySeparator,
             urlHashHistoryMode
         }),
@@ -129,7 +129,7 @@ export const useFormSaverDom = <TRoot extends HTMLElement = HTMLElement>(
             resetMissing,
             writeEmpty,
             keyField,
-            keepFirstHashPart,
+            keepPrefix,
             urlHashArraySeparator,
             urlHashHistoryMode
         ]
@@ -157,15 +157,11 @@ export const useFormSaverDom = <TRoot extends HTMLElement = HTMLElement>(
             return
         }
         const instance = controller.current
-        if (instance) {
-            if (restoreOnMount) {
-                instance.loadForm()
-            } else {
-                instance.syncHash(instance.getValues())
-            }
+        if (instance && restoreOnInit) {
+            instance.loadForm()
         }
         setHasRestored(true)
-    }, [root, enabled, persistence, restoreOnMount])
+    }, [root, enabled, persistence, restoreOnInit])
 
     const saveForm = useCallback(() => controller.current?.saveForm() ?? null, [])
     const loadForm = useCallback(() => controller.current?.loadForm() ?? null, [])
@@ -200,8 +196,8 @@ export const useFormSaverDom = <TRoot extends HTMLElement = HTMLElement>(
             }
             controller.current?.cancel()
         }
-        clearFormValuesFromUrlHash(urlHashHistoryMode, keepFirstHashPart)
-    }, [keepFirstHashPart, storage, urlHashEnabled, urlHashHistoryMode])
+        clearFormValuesFromUrlHash(urlHashHistoryMode, keepPrefix)
+    }, [keepPrefix, storage, urlHashEnabled, urlHashHistoryMode])
 
     const restoreUrlHashFromStorage = useCallback(() => {
         if (storage === false) {
@@ -212,13 +208,13 @@ export const useFormSaverDom = <TRoot extends HTMLElement = HTMLElement>(
             defaultValues: enabled && urlHashEnabled ? undefined : hashDefaults(),
             historyMode: urlHashHistoryMode,
             writeEmpty,
-            keepFirstHashPart,
+            keepPrefix,
             arraySeparator: urlHashArraySeparator
         })
     }, [
         enabled,
         hashDefaults,
-        keepFirstHashPart,
+        keepPrefix,
         storage,
         storageKey,
         urlHashArraySeparator,

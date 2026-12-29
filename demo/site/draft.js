@@ -7,7 +7,7 @@
         status = $('#saved'),
         timer;
 
-    form.initFormSaver({storageKey: key, noUseHash: 1});
+    form.initFormSaver({storageKey: key});
     if (note.val()) {
         status.text('Restored');
     }

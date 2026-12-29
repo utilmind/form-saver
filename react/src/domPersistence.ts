@@ -44,7 +44,7 @@ export function connectDomPersistence(
         resetMissing,
         writeEmpty,
         keyField,
-        keepFirstHashPart,
+        keepPrefix,
         urlHashArraySeparator: arraySeparator,
         urlHashHistoryMode: historyMode
     } = config
@@ -71,7 +71,7 @@ export function connectDomPersistence(
             selectUrlHashValues<FormSaverValues>(combined, template),
             historyMode,
             template,
-            keepFirstHashPart,
+            keepPrefix,
             arraySeparator,
             writeEmpty
         )
@@ -138,7 +138,7 @@ export function connectDomPersistence(
                     storage: hashChange ? false : storage,
                     resetMissing,
                     keyField,
-                    keepFirstHashPart,
+                    keepPrefix,
                     arraySeparator
                 }
             )
@@ -186,7 +186,7 @@ export function connectDomPersistence(
     return {
         save,
         load,
-        methods: { cancel: controls.cancel, syncHash },
+        methods: { cancel: controls.cancel },
         retryOnUnload: storage !== false,
         subscribeUnload: (flush: () => Draft | null) =>
             subscribeToPageUnload({

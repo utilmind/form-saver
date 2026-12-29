@@ -39,7 +39,7 @@ export const resolveUrlHashOptions = (urlHash: boolean | FormSaverUrlHashOptions
         restoreFromUrlHash: urlHashEnabled && options?.restore !== false,
         urlHashHistoryMode: options?.historyMode ?? 'replace',
         keyField: options?.keyField,
-        keepFirstHashPart: options?.keepFirstHashPart === true,
+        keepPrefix: options?.keepPrefix === true,
         urlHashArraySeparator: options?.arraySeparator
     }
 }
@@ -122,10 +122,10 @@ const stripLeadingHashMarker = (hash: string): string =>
     hash.charAt(0) === '#' ? hash.slice(1) : hash
 
 /** Return the hash portion owned by FormSaver, excluding an optional opaque first segment. */
-export const getFormOwnedHashBody = (hash: string, keepFirstHashPart: boolean): string => {
+export const getFormOwnedHashBody = (hash: string, keepPrefix: boolean): string => {
     const hashBody = stripLeadingHashMarker(hash)
 
-    if (!keepFirstHashPart) {
+    if (!keepPrefix) {
         return hashBody
     }
 
@@ -153,8 +153,8 @@ export const subscribeToHashChanges = (restore: () => void): (() => void) => {
     return () => window.removeEventListener('hashchange', handleChange)
 }
 
-const getHashSearchParams = (hash: string, keepFirstHashPart = false): URLSearchParams =>
-    new URLSearchParams(getFormOwnedHashBody(hash, keepFirstHashPart))
+const getHashSearchParams = (hash: string, keepPrefix = false): URLSearchParams =>
+    new URLSearchParams(getFormOwnedHashBody(hash, keepPrefix))
 
 /** Encode one URLSearchParams component without adding a parameter name. */
 const encodeHashParamComponent = (value: string): string => serializeHashParam('v', value).slice(2)
@@ -164,8 +164,8 @@ export const decodeHashParamComponent = (value: string): string =>
     new URLSearchParams('v=' + value).get('v') || ''
 
 /** Read raw encoded values for one hash parameter. */
-const getRawHashParamValues = (hash: string, name: string, keepFirstHashPart = false): string[] => {
-    const body = getFormOwnedHashBody(hash, keepFirstHashPart)
+const getRawHashParamValues = (hash: string, name: string, keepPrefix = false): string[] => {
+    const body = getFormOwnedHashBody(hash, keepPrefix)
 
     // Match URLSearchParams name decoding, but keep item separators encoded until splitting.
     return body
@@ -187,10 +187,10 @@ const getRawHashParamValues = (hash: string, name: string, keepFirstHashPart = f
 const getSeparatedArrayParamValues = (
     hash: string,
     name: string,
-    keepFirstHashPart: boolean,
+    keepPrefix: boolean,
     arraySeparator: string
 ): string[] =>
-    getRawHashParamValues(hash, name, keepFirstHashPart).flatMap((rawValue) =>
+    getRawHashParamValues(hash, name, keepPrefix).flatMap((rawValue) =>
         rawValue.split(arraySeparator).map(decodeHashParamComponent)
     )
 
@@ -295,7 +295,7 @@ export const readFormValuesFromUrlHash = <TValues extends FormSaverValuesConstra
     hash: string,
     templateValues: TValues,
     restoreUnknownKeys = false,
-    keepFirstHashPart = false,
+    keepPrefix = false,
     arraySeparator: string | false = DEF_FORM_SAVER_HASH_ARRAY_SEPARATOR,
     keyField?: string,
     fillOmitted = true,
@@ -305,7 +305,7 @@ export const readFormValuesFromUrlHash = <TValues extends FormSaverValuesConstra
         return null
     }
 
-    const params = getHashSearchParams(hash, keepFirstHashPart)
+    const params = getHashSearchParams(hash, keepPrefix)
     // Check the link before inferring defaults. Scalar fields use the last occurrence.
     if (keyField) {
         const entries = params.getAll(keyField)
@@ -334,7 +334,7 @@ export const readFormValuesFromUrlHash = <TValues extends FormSaverValuesConstra
         const templateValue = templateValues[key]
         const hashValues =
             arraySeparator && Array.isArray(templateValue)
-                ? getSeparatedArrayParamValues(hash, key, keepFirstHashPart, arraySeparator)
+                ? getSeparatedArrayParamValues(hash, key, keepPrefix, arraySeparator)
                 : params.getAll(key)
         const parsedValue = parseValueByTemplate(hashValues, templateValue)
 
@@ -395,7 +395,7 @@ interface ResolveFormRestoreSourceOptions {
     keyField?: string
     storage?: BrowserStorageName | false
     restoreUnknownKeys?: boolean
-    keepFirstHashPart?: boolean
+    keepPrefix?: boolean
     arraySeparator?: string | false
 }
 
@@ -405,12 +405,12 @@ export const resolveFormRestoreSource = <TValues extends FormSaverValuesConstrai
     templateValues: TValues,
     options: ResolveFormRestoreSourceOptions = {}
 ): FormRestoreSource<TValues> => {
-    const storageName = options.storage ?? 'localStorage'
+    const storageName = options.storage ?? 'local'
     const hashValues = readFormValuesFromUrlHash<TValues>(
         hash,
         templateValues,
         options.restoreUnknownKeys,
-        options.keepFirstHashPart,
+        options.keepPrefix,
         options.arraySeparator,
         options.keyField,
         options.resetMissing === true,
@@ -431,7 +431,7 @@ export const resolveFormRestoreSource = <TValues extends FormSaverValuesConstrai
                 storageName,
                 hashValues,
                 stored,
-                () => getHashSearchParams(hash, options.keepFirstHashPart),
+                () => getHashSearchParams(hash, options.keepPrefix),
                 options.writeEmpty ? templateValues : undefined
             )
         ) {
@@ -532,18 +532,18 @@ export const combineHash = (hash: string, prefix?: string): string => {
 export const createFormUrl = <TValues extends FormSaverValuesConstraint<TValues>>(
     baseUrl: string | URL,
     values: TValues,
-    options: Pick<FormSaverUrlHashOptions, 'keepFirstHashPart' | 'arraySeparator'> = {}
+    options: Pick<FormSaverUrlHashOptions, 'keepPrefix' | 'arraySeparator'> = {}
 ): string => {
     const url = new URL(baseUrl)
     const hash = serializeFormValuesToUrlHash<TValues>(values, {}, options.arraySeparator, true)
-    url.hash = combineHash(hash, options.keepFirstHashPart ? getFirstHashPart(url.hash) : undefined)
+    url.hash = combineHash(hash, options.keepPrefix ? getFirstHashPart(url.hash) : undefined)
     return url.href
 }
 
 const updateBrowserHash = (
     nextHash: string,
     historyMode: FormSaverUrlHashHistoryMode,
-    keepFirstHashPart = false
+    keepPrefix = false
 ): boolean => {
     if (typeof window === 'undefined') {
         return false
@@ -551,7 +551,7 @@ const updateBrowserHash = (
 
     const normalizedHash = combineHash(
         nextHash,
-        keepFirstHashPart ? getFirstHashPart(window.location.hash) : undefined
+        keepPrefix ? getFirstHashPart(window.location.hash) : undefined
     )
 
     if (window.location.hash === normalizedHash) {
@@ -587,26 +587,26 @@ export const writeFormValuesToUrlHash = <TValues extends FormSaverValuesConstrai
     values: Partial<TValues>,
     historyMode: FormSaverUrlHashHistoryMode = 'replace',
     defaultValues: Partial<TValues> = {},
-    keepFirstHashPart = false,
+    keepPrefix = false,
     arraySeparator: string | false = DEF_FORM_SAVER_HASH_ARRAY_SEPARATOR,
     writeEmpty = false
 ): boolean =>
     updateBrowserHash(
         serializeFormValuesToUrlHash(values, defaultValues, arraySeparator, writeEmpty),
         historyMode,
-        keepFirstHashPart
+        keepPrefix
     )
 
 export const clearFormValuesFromUrlHash = (
     historyMode: FormSaverUrlHashHistoryMode = 'replace',
-    keepFirstHashPart = false
-): boolean => updateBrowserHash('', historyMode, keepFirstHashPart)
+    keepPrefix = false
+): boolean => updateBrowserHash('', historyMode, keepPrefix)
 
 export const restoreUrlHashFromStorage = <TValues extends FormSaverValuesConstraint<TValues>>(
     storageKey: string,
     options: RestoreUrlHashFromStorageOptions<TValues> = {}
 ): StoredFormSaverData<TValues> | null => {
-    const storage = options.storage ?? 'localStorage'
+    const storage = options.storage ?? 'local'
     const stored = readStoredForm<TValues>(storageKey, { storage })
     if (!stored) {
         return null
@@ -628,7 +628,7 @@ export const restoreUrlHashFromStorage = <TValues extends FormSaverValuesConstra
         selectUrlHashValues<TValues>(stored.values, defaultValues),
         options.historyMode,
         defaultValues,
-        options.keepFirstHashPart,
+        options.keepPrefix,
         options.arraySeparator,
         options.writeEmpty
     )

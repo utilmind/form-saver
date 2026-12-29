@@ -133,6 +133,6 @@ it('requires a field template outside mounted URL scopes and preserves the map p
     window.history.replaceState(null, '', '/#map')
     expect(restoreUrlHashFromStorage(storageKey)).toBeNull()
     expect(window.location.hash).toBe('#map')
-    restoreUrlHashFromStorage(storageKey, { defaultValues: { city: '' }, keepFirstHashPart: true })
+    restoreUrlHashFromStorage(storageKey, { defaultValues: { city: '' }, keepPrefix: true })
     expect(window.location.hash).toBe('#map&city=Berlin')
 })

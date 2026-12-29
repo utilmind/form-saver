@@ -33,7 +33,7 @@ it('keeps the edit deadline across renders and invokes the latest callbacks exac
         ({ onSave, suffix }) =>
             useFormSaverDom({
                 storageKey,
-                urlHash: { keepFirstHashPart: true },
+                urlHash: { keepPrefix: true },
                 saveEvent: 'input',
                 debounceMs: 100,
                 onSave,
@@ -105,7 +105,7 @@ it('preserves manual restore, transformation vetoes, native reset and error hand
         (allow: boolean) =>
             useFormSaverDom({
                 storageKey,
-                restoreOnMount: false,
+                restoreOnInit: false,
                 onRestore,
                 onError,
                 mapAfterLoad: (values) =>
@@ -192,4 +192,32 @@ it('does not retry an unchanged URL-only save on unload', () => {
     fireEvent.change(city)
     window.dispatchEvent(new Event('beforeunload'))
     expect(mapBeforeSave).toHaveBeenCalledTimes(1)
+})
+
+it('leaves drafts and links untouched when initial restoration is disabled in both hooks', () => {
+    writeStoredForm(storageKey, { city: 'Berlin' })
+    window.history.replaceState(null, '', '#city=Paris')
+    const options = { storageKey, restoreOnInit: false, urlHash: true }
+    const controlled = renderHook(() =>
+        useFormSaver({ ...options, initialValues: { city: 'Rome' } })
+    )
+    const dom = renderHook(() => useFormSaverDom(options))
+    render(
+        <form ref={dom.result.current.ref}>
+            <input name="city" defaultValue="Rome" />
+        </form>
+    )
+    act(() => {
+        vi.advanceTimersByTime(500)
+    })
+    expect(controlled.result.current.values.city).toBe('Rome')
+    expect(dom.result.current.getValues().city).toBe('Rome')
+    expect(window.location.hash).toBe('#city=Paris')
+    expect(readStoredForm(storageKey)?.values.city).toBe('Berlin')
+    act(() => {
+        window.history.replaceState(null, '', '#city=Kyiv')
+        window.dispatchEvent(new Event('hashchange'))
+    })
+    expect(controlled.result.current.values.city).toBe('Kyiv')
+    expect(dom.result.current.getValues().city).toBe('Kyiv')
 })

@@ -69,7 +69,7 @@ test('special text and checkbox names round-trip between jQuery, Vanilla Full an
     saver.restoreUrlHashFromStorage()
     assert.equal(window.location.hash, hash)
     form.reset()
-    const options = { storageKey: 'jquery', debounceMs: 0 }
+    const options = { storageKey: 'jquery', debounceMs: 0, urlHash: true }
     const $form = window.jQuery(form)
     window.loadForm($form, options)
     assert.deepEqual(collectDomFormValues(form), expected)
@@ -90,14 +90,17 @@ for (const adapter of ['Vanilla Full', 'jQuery']) {
             adapter === 'Vanilla Full'
                 ? window.FormSaver.init(form, {
                       storage: false,
-                      urlHash: { keepFirstHashPart: true }
+                      urlHash: { keepPrefix: true }
                   })
                 : null
         const save = () => {
             if (saver) {
                 saver.saveForm()
             } else {
-                window.saveForm(window.jQuery(form), { noUseStorage: 1, keep1stHash: true })
+                window.saveForm(window.jQuery(form), {
+                    storage: false,
+                    urlHash: { keepPrefix: true }
+                })
             }
         }
         const notes = form.querySelector('textarea')
@@ -129,7 +132,7 @@ for (const [prefix, arraySeparator] of [
         (t) => {
             const { window, form, defaults } = setup(t)
             const keep = prefix !== null
-            const options = { keep1stHash: keep, noUseStorage: 1, arraySeparator }
+            const options = { storage: false, urlHash: { keepPrefix: keep, arraySeparator } }
             const values = {
                 'q + %': "Київ, C++ / 50% & #= !'()*~ 🗺️",
                 enabled: false,
@@ -143,8 +146,7 @@ for (const [prefix, arraySeparator] of [
             const reactHash = keep ? '#' + prefix + '&' + body.slice(1) : body
 
             window.history.replaceState(null, '', reactHash)
-            const urlHash = { keepFirstHashPart: keep, arraySeparator }
-            const saver = window.FormSaver.init(form, { storage: false, urlHash })
+            const saver = window.FormSaver.init(form, options)
             assert.deepEqual(collectDomFormValues(form), values)
             window.history.replaceState(null, '', keep && prefix ? '#' + prefix : '/')
             saver.saveForm()
@@ -209,7 +211,7 @@ for (const resetMissing of [false, true]) {
             window.history.replaceState(null, '', hash)
             const saver = window.FormSaver.init(form, {
                 storage: false,
-                urlHash: { keepFirstHashPart: true, resetMissing, writeEmpty }
+                urlHash: { keepPrefix: true, resetMissing, writeEmpty }
             })
             saver.saveForm()
             assert.equal(window.location.hash, expected)
@@ -226,7 +228,10 @@ for (const resetMissing of [false, true]) {
             saver.destroy()
             form.reset()
             window.history.replaceState(null, '', hash)
-            const options = { keep1stHash: true, noUseStorage: 1, resetMissing, writeEmpty }
+            const options = {
+                storage: false,
+                urlHash: { keepPrefix: true, resetMissing, writeEmpty }
+            }
             const $form = window.jQuery(form)
             window.loadForm($form, options)
             assert.deepEqual(collectDomFormValues(form), values)
@@ -255,9 +260,9 @@ for (const area of ['localStorage', 'sessionStorage', 'URL-only']) {
         const hash = '#visible=1'
         window.location.hash = hash
         const options = {
-            resetMissing: true,
             storageKey: 'draft',
-            noUseStorage: area === 'URL-only' ? 1 : area === 'sessionStorage' ? -1 : 0
+            storage: area === 'URL-only' ? false : area === 'sessionStorage' ? 'session' : 'local',
+            urlHash: { resetMissing: true }
         }
         if (area !== 'URL-only') {
             window[area].setItem(
@@ -273,13 +278,13 @@ for (const area of ['localStorage', 'sessionStorage', 'URL-only']) {
         }
         window.loadForm(window.jQuery(form), options)
         assert.deepEqual(collectDomFormValues(form), readFormValuesFromUrlHash(hash, defaults))
-        assert.equal(window.saveForm(window.jQuery(form), { noUseStorage: 1, noUseHash: 1 }), hash)
+        assert.equal(window.saveForm(window.jQuery(form), { storage: false, urlHash: false }), hash)
         const jqueryValues = collectDomFormValues(form)
         form.reset()
         window.history.replaceState(null, '', hash)
         const saver = window.FormSaver.init(form, {
             storageKey: 'vanilla',
-            storage: area === 'URL-only' ? false : area,
+            storage: area === 'URL-only' ? false : area === 'sessionStorage' ? 'session' : 'local',
             urlHash: { resetMissing: true }
         })
         assert.deepEqual(collectDomFormValues(form), jqueryValues)
@@ -293,7 +298,7 @@ test('a React location link patches a jQuery draft without sharing the other set
     const url = createFormUrl(
         base,
         { city: 'New York', country: 'USA', notes: '', 'tags[]': [], visible: false },
-        { keepFirstHashPart: true }
+        { keepPrefix: true }
     )
     assert.equal(
         url,
@@ -303,7 +308,7 @@ test('a React location link patches a jQuery draft without sharing the other set
         window.FormSaver.createFormUrl(
             base,
             { city: 'New York', country: 'USA', notes: '', 'tags[]': [], visible: false },
-            { keepFirstHashPart: true }
+            { keepPrefix: true }
         ),
         url
     )
@@ -321,7 +326,7 @@ test('a React location link patches a jQuery draft without sharing the other set
             'tags[]': '["C++"]'
         })
     )
-    $form.initFormSaver({ storageKey: 'poster', keep1stHash: true })
+    $form.initFormSaver({ storageKey: 'poster', urlHash: { keepPrefix: true } })
     const values = collectDomFormValues(form)
     assert.equal(values.city, 'New York')
     assert.equal(values.font, 'Arial')

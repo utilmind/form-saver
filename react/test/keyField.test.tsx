@@ -9,7 +9,7 @@ import { installTestBrowserStorage } from './testStorage'
 const storageKey = 'filters'
 const draft = { country: 'Germany', city: 'Berlin' }
 const initialValues = { country: '', city: '' }
-const urlHash = { keyField: 'country', keepFirstHashPart: true, resetMissing: true } as const
+const urlHash = { keyField: 'country', keepPrefix: true, resetMissing: true } as const
 const options = { storageKey, initialValues, urlHash, debounceMs: 0 }
 
 beforeEach(() => {
@@ -100,10 +100,10 @@ describe('urlHash.keyField', () => {
         ['#map&country=France', 'France', ''],
         ['#map&country=0', '0', '']
     ])('selects a single source in a DOM scope for %s', (hash, country, city) => {
-        writeStoredForm(storageKey, draft, { storage: 'sessionStorage' })
+        writeStoredForm(storageKey, draft, { storage: 'session' })
         window.location.hash = hash
         const view = render(
-            <FormSaverScope storageKey={storageKey} storage="sessionStorage" urlHash={urlHash}>
+            <FormSaverScope storageKey={storageKey} storage="session" urlHash={urlHash}>
                 <input name="country" aria-label="country" />
                 <input name="city" aria-label="city" />
             </FormSaverScope>
@@ -111,7 +111,7 @@ describe('urlHash.keyField', () => {
         expect(view.getByLabelText('country')).toHaveProperty('value', country)
         expect(view.getByLabelText('city')).toHaveProperty('value', city)
         expect(window.location.hash).toMatch(/^#map&country=/)
-        expect(readStoredForm(storageKey, { storage: 'sessionStorage' })?.values).toEqual({
+        expect(readStoredForm(storageKey, { storage: 'session' })?.values).toEqual({
             country,
             city
         })

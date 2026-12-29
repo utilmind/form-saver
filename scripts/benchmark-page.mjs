@@ -57,7 +57,7 @@ window.benchmark = async ({ mode, count, urlHash }) => {
         host.innerHTML =
             '<form>' + names.map((name) => '<input name="' + name + '">').join('') + '</form>'
         if (jquery) {
-            window.jQuery(host.firstChild).initFormSaver({ ...options, noUseHash: !urlHash })
+            window.jQuery(host.firstChild).initFormSaver(options)
         } else {
             window.FormSaver.init(host.firstChild, options)
         }

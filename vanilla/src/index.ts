@@ -44,26 +44,21 @@ export type FormSaver = FormSaverLite & UrlMethods
 
 export const initFormSaver: (target: HTMLElement | string, options: FormSaverOptions) => FormSaver =
     createInitializer<FormSaverOptions, UrlMethods>((root, options, controls) => {
-        const {
-            storageKey = '',
-            storage = 'localStorage',
-            urlHash = false,
-            mergeUnknownKeys
-        } = options
+        const { storageKey = '', storage = 'local', urlHash = false, mergeUnknownKeys } = options
         const {
             urlHashEnabled,
             restoreFromUrlHash,
             resetMissing,
             writeEmpty,
             keyField,
-            keepFirstHashPart,
+            keepPrefix,
             urlHashArraySeparator: arraySeparator,
             urlHashHistoryMode: historyMode
         } = resolveUrlHashOptions(urlHash)
         if (
             storage === false
                 ? !urlHashEnabled
-                : !storageKey || !['localStorage', 'sessionStorage'].includes(storage)
+                : !storageKey || !['local', 'session'].includes(storage)
         ) {
             throw new Error('Choose a storage key or enable URL-only mode')
         }
@@ -78,7 +73,7 @@ export const initFormSaver: (target: HTMLElement | string, options: FormSaverOpt
                     values,
                     historyMode,
                     template,
-                    keepFirstHashPart,
+                    keepPrefix,
                     arraySeparator,
                     writeEmpty
                 )
@@ -94,7 +89,7 @@ export const initFormSaver: (target: HTMLElement | string, options: FormSaverOpt
                         controls.cancel()
                     }
                     try {
-                        clearFormValuesFromUrlHash(historyMode, keepFirstHashPart)
+                        clearFormValuesFromUrlHash(historyMode, keepPrefix)
                     } catch (error) {
                         options.onError?.(error as Error)
                     }
@@ -170,7 +165,7 @@ export const initFormSaver: (target: HTMLElement | string, options: FormSaverOpt
                         storage: hashChange ? false : storage,
                         keyField,
                         resetMissing,
-                        keepFirstHashPart,
+                        keepPrefix,
                         arraySeparator
                     }
                 )

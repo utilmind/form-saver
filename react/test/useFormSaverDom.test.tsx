@@ -222,7 +222,7 @@ describe('useFormSaverDom', () => {
             '/#39.41,-84.20x39.32,-84.40&title=Hash+DOM+title&enabled=1'
         )
 
-        const { container } = render(<DomDemo urlHash={{ keepFirstHashPart: true }} />)
+        const { container } = render(<DomDemo urlHash={{ keepPrefix: true }} />)
 
         await waitFor(() => {
             expect(getInput(container, 'title').value).toBe('Hash DOM title')

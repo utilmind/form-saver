@@ -22,14 +22,19 @@ import type {
     WriteStoredFormOptions
 } from './types.js'
 
-const DEF_STORAGE = 'localStorage' as const // alternative is 'sessionStorage', but localStorage is more commonly used for form saving
+const DEF_STORAGE = 'local' as const // alternative is 'session', but localStorage is more commonly used for form saving
 
 // Returns browser storage only on the client. This keeps the module safe for SSR.
 export const getWindowStorage = (storageName: BrowserStorageName): Storage | null => {
     if (typeof window !== 'undefined') {
         try {
             // Access might throw an error if cookies/storage are blocked
-            return window[storageName]
+            if (storageName === 'session') {
+                return window.sessionStorage
+            }
+            // JavaScript callers may still pass obsolete names. Never redirect them to local storage.
+            // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
+            return storageName === 'local' ? window.localStorage : null
         } catch {
             // return null below
         }

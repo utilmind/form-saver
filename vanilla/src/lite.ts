@@ -13,8 +13,8 @@ export const initFormSaver: (
     target: HTMLElement | string,
     options: FormSaverLiteOptions
 ) => FormSaverLite = createInitializer<FormSaverLiteOptions, object>((_root, options, controls) => {
-    const { storageKey, storage = 'localStorage' } = options
-    if (!storageKey || !['localStorage', 'sessionStorage'].includes(storage)) {
+    const { storageKey, storage = 'local' } = options
+    if (!storageKey || !['local', 'session'].includes(storage)) {
         throw new Error('Lite requires a storage key and browser storage')
     }
 

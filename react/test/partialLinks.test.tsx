@@ -17,7 +17,7 @@ import { installTestBrowserStorage } from './testStorage'
 
 const storageKey = 'poster'
 const initialValues = { city: '', country: '', font: 'default', one: 'private', two: 'private' }
-const urlHash = { keepFirstHashPart: true }
+const urlHash = { keepPrefix: true }
 const options = { storageKey, urlHash, debounceMs: 0 }
 
 beforeEach(() => {

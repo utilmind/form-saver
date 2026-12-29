@@ -324,13 +324,13 @@ describe('storage helper', () => {
                 query: 'session only'
             },
             {
-                storage: 'sessionStorage',
+                storage: 'session',
                 now: () => 500
             }
         )
 
         expect(localStorage.getItem('settings')).toBeNull()
-        expect(readStoredForm<TestValues>('settings', { storage: 'sessionStorage' })).toEqual({
+        expect(readStoredForm<TestValues>('settings', { storage: 'session' })).toEqual({
             values: {
                 query: 'session only'
             },

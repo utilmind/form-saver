@@ -37,10 +37,10 @@ interface SubscribeToPageUnloadOptions {
 }
 
 const getMarkerId = (storageKey: string, storage: BrowserStorageName): string =>
-    JSON.stringify([storage, storageKey])
+    JSON.stringify([storage + 'Storage', storageKey])
 
 const readMarkers = (): PageUnloadMarkers => {
-    const storage = getStorage('sessionStorage')
+    const storage = getStorage('session')
     if (!storage) {
         return {}
     }
@@ -63,7 +63,7 @@ export const writePageUnloadMarker = (
     storageName: BrowserStorageName,
     marker: PageUnloadMarker | null
 ): void => {
-    const storage = getStorage('sessionStorage')
+    const storage = getStorage('session')
     if (!storage) {
         return
     }

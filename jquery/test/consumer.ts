@@ -6,10 +6,9 @@ const options: FormSaverOptions = {
     saveEvent: 'input',
     debounceMs: '150',
     autosaveMs: false,
-    noUseStorage: -1,
-    resetMissing: true,
-    writeEmpty: true,
-    onLoadStorage: (values) => values
+    storage: 'session',
+    onLoadStorage: (values) => values,
+    urlHash: { resetMissing: true, writeEmpty: true }
 }
 
 const filters: JQuery<HTMLFormElement> = jQuery<HTMLFormElement>('form')

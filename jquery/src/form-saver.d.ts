@@ -4,24 +4,24 @@ type FormSaverFlag = boolean | number
 type FormSaverDraft = Record<string, unknown> & { _fs_ts?: number }
 type FormSaverTarget = JQuery | HTMLElement | string
 
-interface FormSaverOptions {
-    storageKey?: string
-    noUseStorage?: FormSaverFlag
-    noUseHash?: FormSaverFlag
-    keep1stHash?: FormSaverFlag
-    storePasswords?: FormSaverFlag
-    keyField?: string | FormSaverFlag
-    /** Reset omitted fields only when a recognized link is accepted. Defaults to false. */
+interface FormSaverHashOptions {
+    keepPrefix?: boolean
+    keyField?: string | boolean
     resetMissing?: boolean
-    /** Write empty fields and default checkbox states to the hash. Defaults to false. */
     writeEmpty?: boolean
     arraySeparator?: string | false
+}
+
+interface FormSaverOptions {
+    storageKey?: string
+    storage?: 'local' | 'session' | false
+    urlHash?: boolean | FormSaverHashOptions
+    includePasswords?: boolean
+    restoreOnInit?: boolean
     saveEvent?: 'input' | 'change'
     debounceMs?: number | string
     autosaveMs?: number | string | false | null
     onLoadStorage?: (draft: FormSaverDraft) => FormSaverDraft | false | null | undefined
-    load?: FormSaverFlag
-    reset?: string | FormSaverFlag
 }
 
 interface JQuery {
@@ -47,7 +47,7 @@ declare function loadForm(
     noUseStorage?: FormSaverFlag,
     storePasswords?: FormSaverFlag,
     onLoadStorage?: FormSaverOptions['onLoadStorage'],
-    keyField?: FormSaverOptions['keyField']
+    keyField?: string | FormSaverFlag
 ): number | false
 
 declare function clearStorageKeys(prefix: string | string[], session?: FormSaverFlag): void

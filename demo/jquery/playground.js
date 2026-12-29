@@ -11,14 +11,14 @@
         mode = 'local';
     }
 
-    var storage = mode === 'session' ? sessionStorage : localStorage,
+    var storage = mode === 'url' ? null : mode === 'session' ? sessionStorage : localStorage,
         key = 'form-saver-demo-jquery-' + mode,
-        options = {storageKey: key, noUseStorage: 0};
+        options = {storageKey: key, urlHash: true};
 
     if (mode === 'session') {
-        options.noUseStorage = -1;
+        options.storage = 'session';
     } else if (mode === 'url') {
-        options.noUseStorage = 1;
+        options.storage = false;
     }
 
     $('[data-mode="' + mode + '"]').addClass('is-active').attr('aria-current', 'page');

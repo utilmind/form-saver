@@ -19,7 +19,7 @@ function setup(t, hash = '') {
     Object.assign(globalThis, { window, document, Element: window.Element })
     const form = document.forms[0]
     const fields = form.elements
-    const urlHash = { keepFirstHashPart: true }
+    const urlHash = { keepPrefix: true }
     const options = { storageKey: 'draft', urlHash }
     const init = (overrides = {}) => initFormSaver('form', { ...options, ...overrides })
     const fire = (type, target = fields.city) =>
@@ -58,7 +58,7 @@ for (const storage of ['localStorage', 'sessionStorage']) {
             },
             storage
         )
-        const saver = init({ storage })
+        const saver = init({ storage: storage === 'sessionStorage' ? 'session' : 'local' })
         assert.equal(fields.city.value, 'Paris')
         assert.equal(fields.font.value, 'Inter')
         assert.equal(fields.secret.value, '')
@@ -309,7 +309,7 @@ test('createFormUrl is usable outside a browser and keeps explicit empty paramet
         createFormUrl(
             base,
             { city: 'New York', country: '', show: false, tags: ['a,b', 'C++'] },
-            { keepFirstHashPart: true }
+            { keepPrefix: true }
         ),
         'https://example.org/?tab=admin#map&city=New+York&country=&show=0&tags=a%2Cb,C%2B%2B'
     )

@@ -1,6 +1,6 @@
 /** Shared value model, storage envelope and URL options. */
 
-export type BrowserStorageName = 'localStorage' | 'sessionStorage'
+export type BrowserStorageName = 'local' | 'session'
 export type FormSaverSaveEvent = 'change' | 'input'
 export type FormSaverUrlHashHistoryMode = 'replace' | 'push'
 
@@ -49,7 +49,7 @@ export interface FormSaverUrlHashOptions {
     writeEmpty?: boolean
     historyMode?: FormSaverUrlHashHistoryMode
     /** Preserve the opaque first hash segment and synchronize FormSaver values after the first `&`. */
-    keepFirstHashPart?: boolean
+    keepPrefix?: boolean
     /** Join array values with this separator. Defaults to `,`; set to `false` or an empty string to use repeated parameters. */
     arraySeparator?: string | false
 }
@@ -62,7 +62,7 @@ export interface RestoreUrlHashFromStorageOptions<
     /** Outside active URL scopes, these keys specify which stored fields may enter the URL. */
     defaultValues?: Partial<TValues>
     /** Preserve the opaque first hash segment and synchronize FormSaver values after the first `&`. */
-    keepFirstHashPart?: boolean
+    keepPrefix?: boolean
     /** Join array values with this separator. Defaults to `,`; set to `false` or an empty string to use repeated parameters. */
     arraySeparator?: string | false
 }

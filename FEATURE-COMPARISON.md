@@ -15,7 +15,7 @@ Choose `useFormSaver` for controlled React state. For a direct comparison with `
 | Timing | Change, 99 ms debounce, 30 s focused autosave, unload flush | Same default delays as React and jQuery |
 | Selection and reset | Named controls, scoped reset, ignores `.no-save` controls and containers | Uses the React DOM value model. Reset leaves excluded fields alone |
 | URL | Full opts in with `urlHash`. Lite never touches the URL | Full uses the React options and the shared React/jQuery wire format |
-| Link-only mode | Full supports `storage: false` with `urlHash` enabled | Same as React. jQuery uses `noUseStorage: 1` |
+| Link-only mode | Full supports `storage: false` with `urlHash` enabled | Same as React and jQuery |
 | Partial links | Full merges by default, supports replacement, string `keyField` and map prefixes. [Explicit links](./vanilla/README.md#partial-links-and-explicit-values) can include clears omitted from the automatic hash | Like React DOM, initial links patch drafts and navigation patches live fields |
 | Link generation | Full exports `createFormUrl` and preserves `history.state` with `push` or `replace` | Same helper and history modes as React |
 | Shared drafts | Full writes eligible fields from the current container to the URL | Other saved keys can remain in storage without appearing in the link |
@@ -28,16 +28,15 @@ These names describe the current branch. React DOM includes `useFormSaverDom` an
 | Purpose | jQuery | React | Difference |
 | --- | --- | --- | --- |
 | Draft key | `storageKey` | `storageKey` | Required in React with storage enabled. |
-| Destination | `noUseStorage` | `storage` | Local by default. Session uses `-1` vs `'sessionStorage'`. URL-only uses `1` vs `false` with URL sync enabled. |
-| URL sync | `noUseHash` | `urlHash` | jQuery defaults on, React defaults off. React accepts a boolean or an options object. |
-| Map prefix | `keep1stHash` | `urlHash.keepFirstHashPart` | Same behavior, both off by default. |
-| Link validation | `keyField` | `urlHash.keyField` | Both accept a name. jQuery also accepts `true` for the first eligible field. |
-| URL format and restore | `arraySeparator`, `writeEmpty`, `resetMissing` | Same names inside `urlHash` | Defaults are comma, false and false. |
+| Destination | `storage` | `storage` | `'local'` by default, `'session'` for one tab, `false` for no storage. |
+| URL sync | `urlHash` | `urlHash` | Off by default. Enable with true or an options object. |
+| Map prefix | `urlHash.keepPrefix` | `urlHash.keepPrefix` | Same behavior, both off by default. |
+| Link validation | `urlHash.keyField` | `urlHash.keyField` | Both accept a name. jQuery also accepts `true` for the first eligible field. |
+| URL format and restore | `urlHash.arraySeparator`, `urlHash.writeEmpty`, `urlHash.resetMissing` | Same | Defaults are comma, false and false. |
 | Save timing | `saveEvent`, `debounceMs`, `autosaveMs` | Same names | Same defaults. jQuery also accepts numeric strings for delays. |
-| Password controls | `storePasswords` | `includePasswords` (DOM) | Off by default. jQuery requires an explicit storage key for opt-in. Avoid exposing passwords in links. |
-| Initial restore | `load` | `restoreOnMount` (DOM) | Both default to true. Controlled React has no equivalent switch. |
+| Password controls | `includePasswords` | `includePasswords` (DOM) | Off by default. jQuery requires an explicit storage key for opt-in. Avoid exposing passwords in links. |
+| Initial restore | `restoreOnInit` | `restoreOnInit` | Defaults to true. Disabling it leaves later navigation enabled when URL sync is on. |
 | Transform loaded values | `onLoadStorage` | `mapAfterLoad` | Different stages. jQuery transforms the storage draft. React transforms the selected restore data, including links. |
-| Reset at initialization | `reset` | No direct option | jQuery clears a storage key and skips initial restore. |
 | URL behavior | No direct options | `urlHash.restore`, `urlHash.historyMode` | React can ignore incoming links or push history entries. |
 | Persistence and callbacks | No direct options | `enabled`, `mergeUnknownKeys`, `mapBeforeSave`, `onRestore`, `onSave`, `onError` | React supports pausing, draft merging, transforms and callbacks. |
 | DOM selection | Fixed selectors and classes | `controlSelector`, `ignoreSelector` (DOM) | React DOM can customize control discovery and exclusions. |
@@ -53,7 +52,7 @@ These names describe the current branch. React DOM includes `useFormSaverDom` an
 | Long edits without blur | `autosaveMs: 30000`. The first dirty edit starts a timer, including for `range` and `color`. Further edits do not postpone it. Set `0` to disable. | [`autosaveMs`](./jquery/README.md#saving-long-edits) also defaults to 30000 ms. Set `0` to disable. Ordinary saves cancel the timer. |
 | Reload during editing | Flushes pending edits on `beforeunload`. If storage is blocked or full, tries the hash only when enabled. | Same, with immediate hash updates in URL-only mode. |
 | Manual operations | `saveForm()`, `resetValues()`, `clearStoredValues()` and DOM `loadForm()`. | `$form.saveForm()`, `window.saveForm()` and `window.loadForm()`. Manual storage saves use the configured delay. |
-| Lifecycle controls | `enabled` gates automatic restore and save. Controlled mode offers `saveOnMount`, DOM mode offers `restoreOnMount`. | `load: false` skips initial restore. No equivalent runtime switch. |
+| Lifecycle controls | `enabled` gates automatic restore and save. Both modes offer `restoreOnInit`. Controlled mode also offers `saveOnMount`. | `restoreOnInit: false` skips initial restore. No equivalent runtime switch. |
 
 A save captures the form as a whole. For example, changing a checkbox may save the current text too. Neither implementation guarantees recovery if the browser terminates without an unload event.
 
@@ -61,19 +60,19 @@ A save captures the form as a whole. For example, changing a checkbox may save t
 
 | Behavior | React | jQuery |
 | --- | --- | --- |
-| Storage | Requires `storageKey` unless `storage: false`. Defaults to `localStorage`. Choose `storage: 'sessionStorage'` for one tab. | Explicit key recommended. Defaults to local storage. `noUseStorage: -1` selects session storage. Keyless options retain the legacy `[object Object]` key. |
-| URL by default | Off. Enable `urlHash: true`. | On. Disable with `noUseHash: 1`. |
-| URL only, no storage | `storage: false, urlHash: true`. No key or reload marker. With both destinations off, values stay in memory. | `noUseStorage: 1` skips storage even on reset. Blocked storage and quota errors leave enabled URL sync working. |
-| Shared link | Only supplied fields change by default. Set `urlHash.resetMissing` to reset fields omitted from a recognized link. | Same behavior with top-level `resetMissing`. |
-| Explicit clears | `urlHash.writeEmpty` includes empty fields, empty lists and default checkbox states. | Same behavior with top-level `writeEmpty`. |
+| Storage | Requires `storageKey` unless `storage: false`. Defaults to `localStorage`. Choose `storage: 'session'` for one tab. | Explicit key recommended. Defaults to local storage. `storage: 'session'` selects session storage. Keyless options retain the legacy `[object Object]` key. |
+| URL by default | Off. Enable `urlHash: true`. | Off. Enable `urlHash: true`. |
+| URL only, no storage | `storage: false, urlHash: true`. No key or reload marker. With both destinations off, values stay in memory. | `storage: false, urlHash: true` skips storage. Blocked storage and quota errors leave enabled URL sync working. |
+| Shared link | Only supplied fields change by default. Set `urlHash.resetMissing` to reset fields omitted from a recognized link. | Same behavior with `urlHash.resetMissing`. |
+| Explicit clears | `urlHash.writeEmpty` includes empty fields, empty lists and default checkbox states. | Same behavior with `urlHash.writeEmpty`. |
 | Build a link | `createFormUrl()` for selected values or `serializeFormValuesToUrlHash()` for a compact fragment. | `saveForm()` can return the form hash synchronously with storage and URL writes disabled. |
-| Incomplete link | [`urlHash: { keyField: 'country' }`](./react/README.md#required-link-parameter) requires a nonempty parameter. Otherwise use the draft or defaults. Only explicit names are supported. `urlHash: { restore: false }` ignores incoming hash values while retaining URL writes. | `keyField: 'country'` requires a nonempty country to accept the link. Otherwise use storage or leave the form unchanged in URL-only mode. `true` checks the first eligible field. |
+| Incomplete link | [`urlHash: { keyField: 'country' }`](./react/README.md#required-link-parameter) requires a nonempty parameter. Otherwise use the draft or defaults. Only explicit names are supported. `urlHash: { restore: false }` ignores incoming hash values while retaining URL writes. | `urlHash: { keyField: 'country' }` requires a nonempty country to accept the link. Otherwise use storage or leave the form unchanged in URL-only mode. `true` checks the first eligible field. |
 | Reload versus new navigation | With storage, a matching pending edit can override a stale hash on reload. URL-only mode can only recover the hash the browser reloads. | Same, including recovery with `keyField`. |
-| Map prefix | `urlHash: { keepFirstHashPart: true }` | `keep1stHash: true` |
+| Map prefix | `urlHash: { keepPrefix: true }` | `urlHash: { keepPrefix: true }` |
 | Browser history | `replace` by default, optional `historyMode: 'push'` inside `urlHash`. Both preserve `history.state`. | `replaceState` only, preserving `history.state`. |
-| Arrays in a link | Comma-separated by default. Custom separator or repeated parameters with `arraySeparator: false`. | Same compact format. Set `arraySeparator` at the top level in jQuery and inside `urlHash` in React. |
+| Arrays in a link | Comma-separated by default. Custom separator or repeated parameters with `arraySeparator: false`. | Same compact format. Both use `urlHash.arraySeparator`. |
 | Literal plus and space | Raw `+` means space. Use `%2B` for plus. | Same. Both also accept `%20` for a space. |
-| Stored data | `{ values, meta }` with `meta.savedAt` only. Older versioned drafts remain readable. | Flat object with `_fs_ts`. |
+| Stored data | `{ values, meta }` with `meta.savedAt` only. Older versioned drafts remain readable. | One flat JSON draft with `_fs_ts` and optional `_fs_disabled`. |
 | Fields missing from a newer form | `mergeUnknownKeys: true` preserves other stored keys on save. Controlled restore uses known fields by default (`restoreUnknownKeys: false`). | A normal save replaces the stored object with the current form's values. |
 | Cleanup | Remove stored forms, individual values, or keys by prefix. Separate helpers clear or rebuild the hash. | Remove individual JSON keys or clear storage keys by prefix. |
 
@@ -89,7 +88,7 @@ Both packages can [share a hash with map-track-pos](./README.md#sharing-the-hash
 | Same-name checkboxes | DOM mode collects selected values into an array. | Same array format in the URL. Storage uses a JSON string for the group. |
 | Dynamic controls | DOM mode listens on the root and collects matching controls at save time. | Change listeners attach to controls present at initialization. A later full save can still discover new fields. |
 | Exclusions | Storage-backed URL sync includes only eligible fields from active URL forms sharing a key and storage area. `.no-save` on controls or ancestors in DOM mode and with controlled bind refs. DOM also supports `controlSelector`, `ignoreSelector` and `[data-form-saver-ignore]`. | `.no-save` on individual controls or ancestors. |
-| Passwords | DOM mode excludes them unless `includePasswords` is set. Controlled mode persists the values supplied by the app. | Excluded by default. Explicit `storePasswords` option. |
+| Passwords | DOM mode excludes them unless `includePasswords` is set. Controlled mode persists the values supplied by the app. | Excluded by default. Explicit `includePasswords` option. |
 | Transformations and notifications | `mapBeforeSave`, `mapAfterLoad`, `onRestore`, `onSave`, `onError`. | `onLoadStorage`, per-field `.data('load', fn)` and the `restore` event. |
 | Disabled state | Derive it from React state. No automatic attribute persistence. | `.save-disabled-state` supports restoring disabled state on supported controls. |
 | Group actions | Use React state or a separate DOM scope. | `.reset-fields`, `.no-reset` for partial resets, and `.check-all`. |

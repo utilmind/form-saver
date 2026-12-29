@@ -67,19 +67,20 @@ Replace `form-saver.js` with `form-saver.src.js` for the readable script.
 
 ## Basic usage
 
+**Version note.** The examples below target the unreleased adapter. The npm and CDN builds of 2.0.0 enable hash synchronization by default. Add `noUseHash: 1` to storage-only examples when using 2.0.0.
+
 ```html
 <form id="contact-form">
     <label>Subject <input name="subject"></label>
 </form>
 <script>
     jQuery('#contact-form').initFormSaver({
-        storageKey: 'contact-form',
-        noUseHash: 1
+        storageKey: 'contact-form'
     });
 </script>
 ```
 
-Only fields with a `name` are saved. Edit the subject and reload the page to restore it. This example disables URL synchronization. For shareable filters, omit `noUseHash` and use sample values that can safely appear in a link.
+Only fields with a `name` are saved. Edit the subject and reload the page to restore it. This example disables URL synchronization. For shareable filters, set `urlHash: true` and use sample values that can safely appear in a link.
 
 To handle the initial restore, register the listener before calling `initFormSaver`.
 
@@ -103,23 +104,34 @@ All options are optional. This example sets an explicit storage key:
 
     {
       storageKey: "form",
-      noUseStorage: 0,
-      noUseHash: 0,
-      keep1stHash: 0,
-      resetMissing: false,
-      writeEmpty: false,
-      arraySeparator: ",",
+      storage: "local",
+      urlHash: false,
       saveEvent: "change",
       debounceMs: 99,
       autosaveMs: 30000,
-      storePasswords: 0,
-      keyField: null,
+      includePasswords: false,
       onLoadStorage: function (storedData) { return storedData; },
-      load: true,
-      reset: false
+      restoreOnInit: true
     }
 
-Use a unique `storageKey` for each independent draft. When omitted, the plugin keeps the historical key `[object Object]` for options objects. The flags `noUseHash`, `noUseStorage` and `keep1stHash` work with or without an explicit key. Changing from local to session storage leaves existing local drafts untouched. URL updates use `replaceState` and preserve the current `history.state`.
+Use a unique `storageKey` for each independent draft. When omitted, the plugin keeps the historical key `[object Object]` for options objects. Omitting `storage` or passing `undefined` uses local storage. Set `storage: 'session'` for one tab or `storage: false` to skip storage. Changing from local to session storage leaves existing local drafts untouched. URL updates use `replaceState` and preserve the current `history.state`.
+
+Set `restoreOnInit: false` to bind the form without applying a draft or changing the address on startup. Later edits, explicit `loadForm(form, options)` calls and enabled hash navigation still work. Register per-field transformations before initialization, for example `$('#city').data('load', function (value) { return value == null ? value : value.trim(); });`.
+
+Enable URL synchronization with `urlHash: true` or customize it with an object.
+
+```js
+$('#filters').initFormSaver({
+    storageKey: 'filters',
+    urlHash: {
+        keepPrefix: true,
+        keyField: 'city',
+        resetMissing: false,
+        writeEmpty: false,
+        arraySeparator: ','
+    }
+});
+```
 
 Each form schedules its own save. If several forms share a page, enable URL synchronization on only one of them to avoid overwriting each other's hash parameters.
 
@@ -147,7 +159,6 @@ In 2.0.0, focused autosave defaults to **30 seconds** (`autosaveMs: 30000`). Omi
 ```js
 jQuery('#article').initFormSaver({
     storageKey: 'article-draft',
-    noUseHash: 1,
     autosaveMs: 30000
 });
 ```
@@ -160,12 +171,13 @@ Add `.no-save` to an individual control or a container such as `<fieldset class=
 
 ## Restore order
 
-- With `resetMissing: false` (default), a link like `#48.86,2.35,12z&city=Paris&country=France` with `keep1stHash: true` overrides only those two fields. On initial load, other fields use the draft or HTML defaults. After initialization, a same-page `hashchange` keeps other live values, including unsaved edits.
-- Use `resetMissing: true` for snapshots. A recognized form link clears omitted text and lists and restores single checkboxes to their HTML defaults. Map-only links leave the form alone during navigation.
-- Set `keyField` to require a nonempty parameter before accepting a link. On failure, use storage at startup or keep the current form during navigation. In URL-only mode (`noUseStorage: 1`), an incomplete link leaves the form unchanged, with or without a `storageKey`. Set `keyField: true` to check the first eligible field.
-- `noUseHash: 1` disables URL synchronization. `noUseStorage: -1` uses session storage and `noUseStorage: 1` enables hash-only mode.
+The following hash options belong inside `urlHash`.
 
-**Blocked storage.** Version 2.0.0 uses browser storage directly and ignores `window.lStorage` and `window.sStorage`. If access is denied or a write exceeds the quota, the form remains usable. URL synchronization continues only if enabled. FormSaver never redirects the draft to another storage area. If no destination works, edits can be lost on reload. URL-only forms skip storage even on reset.
+- With `resetMissing: false` (default), a link like `#48.86,2.35,12z&city=Paris&country=France` with `keepPrefix: true` overrides only those two fields. On initial load, other fields use the draft or HTML defaults. After initialization, a same-page `hashchange` keeps other live values, including unsaved edits.
+- Use `resetMissing: true` for snapshots. A recognized form link clears omitted text and lists and restores single checkboxes to their HTML defaults. Map-only links leave the form alone during navigation.
+- Set `keyField` to require a nonempty parameter before accepting a link. On failure, use storage at startup or keep the current form during navigation. In URL-only mode (`storage: false, urlHash: true`), an incomplete link leaves the form unchanged, with or without a `storageKey`. Set `keyField: true` to check the first eligible field.
+
+**Blocked storage.** Version 2.0.0 uses browser storage directly and ignores `window.lStorage` and `window.sStorage`. If access is denied or a write exceeds the quota, the form remains usable. URL synchronization continues only if enabled. FormSaver never redirects the draft to another storage area. If no destination works, edits can be lost on reload. URL-only forms skip storage.
 
 When a focused control is saved during `beforeunload`, a session marker identifies its field, storage area, key and save timestamp. On reload, if the hash is stale only for that field, the plugin restores the matching saved data and rebuilds the hash. A new navigation takes the usual link priority. Browsers without navigation timing use the field comparison alone. If session storage is blocked, the reload marker is unavailable and a stale hash can take precedence over a local draft. Hash-only mode has no stored copy for reload recovery.
 
@@ -178,20 +190,22 @@ For a multi-select named `tags[]` with values `a,b`, `C++` and `New York`, the d
 - Multi-selects and groups of same-name checkboxes use arrays. A single checkbox uses `1` or `0` when it differs from its default. By default, empty strings, empty lists and empty list items are omitted.
 - Enable `writeEmpty: true` to emit `city=`, `tags=` and `1` or `0` for single checkboxes even at their defaults. Empty items inside lists remain omitted. The compact storage format stays the same. An explicit `city=` clears the field regardless of `resetMissing`. A required key must still be nonempty.
 - `arraySeparator` defaults to `,`. Set it to `false` or `''` for repeated names, or choose a literal separator such as `';'`. Match React's `urlHash.arraySeparator`. Repeated parameters also work with the default separator. For scalar fields the last value wins.
-- When sharing links, match field names, types and defaults. Use `noUseStorage: 1` to skip storage entirely. Use `resetMissing: true` to ignore the draft when a recognized link omits fields.
+- When sharing links, match field names, types and defaults. Use `storage: false, urlHash: true` to skip storage entirely. Use `resetMissing: true` to ignore the draft when a recognized link omits fields.
 
-**Migrating from 2.0.0.** Remove `restoreMode: 'merge'` or replace `restoreMode: 'replace'` with `resetMissing: true`. The old option is ignored. Both new flags are off by default.
+**Migrating from 2.0.0.** URL synchronization is now opt-in. Replace `noUseHash: 0` with `urlHash: true`. Move `keyField` and `arraySeparator` into the options object under `urlHash`. Rename `keep1stHash` to `urlHash.keepPrefix` and replace `restoreMode: 'replace'` with `urlHash.resetMissing: true`. Replace `noUseStorage` values 0, -1 and 1 with `storage` values `'local'`, `'session'` and `false`. Rename `storePasswords` to `includePasswords` and `load` to `restoreOnInit`. Use booleans for flags. Legacy `noUseStorage: 1` and `-1` are still honored at runtime to keep private drafts out of local storage. The positional global helpers still accept classic flags.
+
+Initialization no longer accepts `reset`. To remove one draft explicitly, use `localStorage.removeItem('form')`. To clear a prefix use `clearStorageKeys('form-')` without a wildcard. The UI helpers and `resetMissing` are independent. Disabled field names for `.save-disabled-state` live in the draft under `_fs_disabled`. Old separate keys are left untouched. The URL still uses `d-` parameters.
 
 **Migrating from 1.2.1.** Regenerate links containing JSON arrays or literal unescaped plus signs. For example, replace `#tags=%5B%22a%22%2C%22b%22%5D` with `#tags=a,b`. JSON-looking text now represents one literal item. Encode field names as well as values. Existing multi-select drafts and field load callbacks still use JSON strings. Same-name checkbox groups now save their selected values together as a JSON string.
 
 ## Sharing the hash with map-track-pos
 
-To share the URL with [map-track-pos](https://github.com/utilmind/map-track-pos), enable `keep1stHash` on the filter form:
+To share the URL with [map-track-pos](https://github.com/utilmind/map-track-pos), enable `keepPrefix` on the filter form:
 
 ```js
 $('#filters').initFormSaver({
     storageKey: 'map-filters',
-    keep1stHash: true
+    urlHash: { keepPrefix: true }
 });
 ```
 
@@ -201,7 +215,7 @@ Moving the map preserves the filters.
 
 The map and the form can initialize in either order. If the form writes first, `#&category=cafes` reserves the empty segment for the map. Clearing the last filter keeps the map position, or removes the hash entirely if the map has no position yet.
 
-By default, `keep1stHash` is off and FormSaver writes `#category=cafes` as before. When you enable it, any existing first segment belongs to the application, even if it looks like a field assignment.
+With `urlHash: true`, FormSaver writes `#category=cafes` without a prefix. When you enable `keepPrefix`, any existing first segment belongs to the application, even if it looks like a field assignment.
 
 ------------------------------------------------------------------------
 

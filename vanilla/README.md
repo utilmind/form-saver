@@ -35,7 +35,7 @@ Serve the selected browser file from the package’s `dist/` directory and initi
 <script>
     const settings = FormSaver.init('#settings', {
         storageKey: 'map-settings',
-        urlHash: { keepFirstHashPart: true }
+        urlHash: { keepPrefix: true }
     })
 </script>
 ```
@@ -49,7 +49,7 @@ import { initFormSaver } from 'form-saver-vanilla/lite'
 
 const saver = initFormSaver('#settings', {
     storageKey: 'map-settings',
-    storage: 'sessionStorage',
+    storage: 'session',
     saveEvent: 'input',
     debounceMs: 300
 })
@@ -64,7 +64,7 @@ Enable `urlHash: true` alongside a storage key to sync eligible fields to the ad
 ```js
 import { initFormSaver, createFormUrl } from 'form-saver-vanilla'
 
-const urlHash = { keepFirstHashPart: true, keyField: 'city' }
+const urlHash = { keepPrefix: true, keyField: 'city' }
 const saver = initFormSaver('#settings', {
     storageKey: 'poster',
     urlHash
@@ -82,7 +82,7 @@ The browser equivalent is `FormSaver.createFormUrl(baseUrl, values, options)`. I
 
 | Option inside `urlHash` | Default | Behavior |
 | --- | --- | --- |
-| `keepFirstHashPart` | `false` | Reserve the first segment for a map or router, including the empty slot in `#&city=Paris` |
+| `keepPrefix` | `false` | Reserve the first segment for a map or router, including the empty slot in `#&city=Paris` |
 | `keyField` | Unset | Require a nonempty parameter before accepting a link. An invalid link falls back to the draft on startup and leaves live edits alone on navigation |
 | `resetMissing` | `false` | Reset omitted text and lists and restore checkbox defaults when a recognized link passes validation. Otherwise, preserve omitted fields. |
 | `writeEmpty` | `false` | Write empty text, unselected radio groups and empty lists as `name=`. Include single checkboxes as `1` or `0` even at their default. |
@@ -107,10 +107,10 @@ This mode never touches localStorage or sessionStorage. A browser can reload the
 
 Disabling storage changes where edits are saved. By default, the automatic hash omits empty text, empty lists and checkboxes at their default state. In the default merge mode a missing parameter leaves that field alone. A fresh form starts with its markup defaults, while navigation within the page keeps live edits.
 
-Suppose the form starts with Paris selected and tag A checked. Clear the city, deselect all tags and set the country to France. The compact address can end in `#map&country=France`. Opening it in a new tab brings back Paris and tag A. To preserve those clear actions, set `urlHash: { keepFirstHashPart: true, writeEmpty: true }`. The address will include `city=&tags=`. Empty items inside a list are still skipped.
+Suppose the form starts with Paris selected and tag A checked. Clear the city, deselect all tags and set the country to France. The compact address can end in `#map&country=France`. Opening it in a new tab brings back Paris and tag A. To preserve those clear actions, set `urlHash: { keepPrefix: true, writeEmpty: true }`. The address will include `city=&tags=`. Empty items inside a list are still skipped.
 
 ```js
-const options = { keepFirstHashPart: true }
+const options = { keepPrefix: true }
 const preset = createFormUrl(location.href, { city: 'Paris', country: 'France' }, options)
 const snapshot = createFormUrl(location.href, saver.getValues(), options)
 ```
@@ -124,7 +124,7 @@ A null value such as an unselected radio group is written as an empty parameter.
 | Option | Default | Behavior |
 | --- | --- | --- |
 | `storageKey` | Required with storage | Give each independent draft its own nonempty key |
-| `storage` | `'localStorage'` | Use `'sessionStorage'` to keep drafts in one tab |
+| `storage` | `'local'` | Use `'session'` to keep drafts in one tab |
 | `restoreOnInit` | `true` | Restore matching controls during initialization |
 | `mergeUnknownKeys` | `true` | Preserve saved keys currently missing from the form. Set to `false` to replace the entire draft |
 | `saveEvent` | `'change'` | Use `'input'` for live edits. Checkboxes, radios and selects always use change |

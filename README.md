@@ -15,6 +15,8 @@ FormSaver saves form drafts and settings in the browser.
 
 ## Installation
 
+**These examples target the unreleased branch.** The npm versions below use the previous API. In particular, jQuery 2.0.0 writes to the URL by default. Use `noUseHash: 1` with that release for private drafts.
+
 Choose one package for each form. To test a local checkout, [build local archives](#local-npm-archives) and follow the installation instructions in the package README.
 
 | Package | Install from npm | Use it for |
@@ -22,7 +24,7 @@ Choose one package for each form. To test a local checkout, [build local archive
 | [form-saver-react](./react/README.md) · [npm](https://www.npmjs.com/package/form-saver-react) | `npm install form-saver-react@0.3.0` | React 18+ and Next.js, with controlled state or native form controls |
 | [form-saver-jquery](./jquery/README.md) · [npm](https://www.npmjs.com/package/form-saver-jquery) | `npm install form-saver-jquery@2.0.0` | HTML forms on sites using jQuery 1.7 through 3.x, including WordPress and PHP sites |
 
-Both packages support browser storage and URL hash synchronization. They use different storage formats. Give each storage-backed form a unique `storageKey`. For links without browser storage, use jQuery `noUseStorage: 1` or [React URL-only mode](./react/README.md#url-only-mode) (`storage: false, urlHash: true`). Keep sensitive values out of saved forms and shared URLs.
+Both packages support browser storage and URL hash synchronization. They use different storage formats. Give each storage-backed form a unique `storageKey`. For links without browser storage, use [URL-only mode](./react/README.md#url-only-mode) (`storage: false, urlHash: true`). Keep sensitive values out of saved forms and shared URLs.
 
 ## React example
 
@@ -60,8 +62,7 @@ Serve `form-saver.js` from the installed package as a classic script after jQuer
 <script src="/js/form-saver.js"></script>
 <script>
     jQuery('#search').initFormSaver({
-        storageKey: 'jquery-search',
-        noUseHash: 1
+        storageKey: 'jquery-search'
     });
 </script>
 ```
@@ -77,9 +78,9 @@ With URL synchronization enabled, [jQuery](./jquery/README.md#restore-order), [R
 | `resetMissing` | `false` | Reset fields omitted from an accepted form link. |
 | `writeEmpty` | `false` | Write explicit empty fields, empty lists and default checkbox states to the URL. |
 
-Set both options inside `urlHash` in React and Vanilla Full, or at the top level in jQuery. For example, `urlHash: { writeEmpty: true }` keeps partial links working while letting users share cleared fields. React and Vanilla Full also provide `createFormUrl()` for building links without changing the address bar.
+Set both options inside `urlHash` in React, Vanilla Full and jQuery. For example, `urlHash: { writeEmpty: true }` keeps partial links working while letting users share cleared fields. React and Vanilla Full also provide `createFormUrl()` for building links without changing the address bar.
 
-**Migration from React 0.3.0 and jQuery 2.0.0.** Remove `restoreMode: 'merge'` or replace `restoreMode: 'replace'` with `resetMissing: true`. There is no compatibility alias. Existing links still use the same parameter names.
+**Migration from React 0.3.0 and jQuery 2.0.0.** Remove `restoreMode: 'merge'` or replace `restoreMode: 'replace'` with `urlHash: { resetMissing: true }`. There is no compatibility alias. Existing links still use the same parameter names.
 
 If the browser fires `beforeunload` while a field is still being edited, FormSaver can save the pending edit and recover it on reload without changing the address bar during unload. This requires writable storage. When navigation timing is unavailable, both implementations fall back to comparing the focused field and other form values.
 
@@ -95,8 +96,8 @@ Zoom in          #50.4501,30.5234,13z&category=parks
 
 The map updates the first segment and preserves everything from the first `&` onward. To make FormSaver preserve the map segment and update only the filters, enable the option for your implementation:
 
-- [React](./react/README.md#sharing-the-hash-with-map-track-pos) uses `urlHash: { keepFirstHashPart: true }`.
-- [jQuery](./jquery/README.md#sharing-the-hash-with-map-track-pos) uses `keep1stHash: true`.
+- [React](./react/README.md#sharing-the-hash-with-map-track-pos) uses `urlHash: { keepPrefix: true }`.
+- [jQuery](./jquery/README.md#sharing-the-hash-with-map-track-pos) uses `urlHash: { keepPrefix: true }`.
 
 Either library can write first. If FormSaver starts with an empty hash, it writes `#&category=cafes`. The map can then fill the empty first segment without losing the filter.
 
@@ -110,11 +111,11 @@ FormSaver for jQuery 2.0.0 uses the React hash format and requires [URLSearchPar
 #query=C%2B%2B+tools&tags=a%2Cb,New+York
 ```
 
-Match the field names, control types, available choices and checkbox defaults. A multi-select named `tags[]` maps to the literal React key `'tags[]'`. In controlled React forms, initialize array fields with an array. Match the map-prefix setting and any custom separator (`urlHash.arraySeparator` in React, `arraySeparator` in jQuery).
+Match the field names, control types, available choices and checkbox defaults. A multi-select named `tags[]` maps to the literal React key `'tags[]'`. In controlled React forms, initialize array fields with an array. Match the map-prefix setting and any custom separator (`urlHash.arraySeparator`).
 
 Both packages write spaces as `+`, literal plus signs as `%2B` and commas inside items as `%2C`. They accept repeated array parameters and `%20` spaces. See [jQuery migration notes](./jquery/README.md#url-encoding-and-older-links) for older JSON links.
 
-The packages still have separate storage formats. To share only the link state, use `storage: false, urlHash: true` in React and `noUseStorage: 1` in jQuery. Use `keyField` to reject a link missing a required parameter and restore the entire draft instead.
+The packages still have separate storage formats. To share only the link state, use `storage: false, urlHash: true` in both packages. Use `urlHash.keyField` to reject a link missing a required parameter and restore the entire draft instead.
 
 ## React hook package
 

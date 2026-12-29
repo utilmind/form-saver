@@ -60,7 +60,7 @@ describe.each(['controlled', 'DOM'])('%s storage failures', (mode) => {
         fireEvent.blur(input)
         expect(window.location.hash).toBe('#q=New+York')
         expect(onSave).not.toHaveBeenCalled()
-        expect(readStoredForm(storageKey, { storage: 'sessionStorage' })).toBeNull()
+        expect(readStoredForm(storageKey, { storage: 'session' })).toBeNull()
     })
 
     it('keeps storage-only edits out of the URL when access is blocked', () => {
@@ -137,7 +137,7 @@ it('reports a failed DOM save as null and retries after space becomes available'
 
 it('keeps explicit session storage usable when localStorage is blocked', () => {
     blockLocalStorage()
-    const { result } = renderHook(() => useFormSaverDom({ storageKey, storage: 'sessionStorage' }))
+    const { result } = renderHook(() => useFormSaverDom({ storageKey, storage: 'session' }))
     const view = render(
         <form ref={result.current.ref}>
             <input name="q" />
@@ -147,5 +147,5 @@ it('keeps explicit session storage usable when localStorage is blocked', () => {
     act(() => {
         result.current.saveForm()
     })
-    expect(readStoredForm(storageKey, { storage: 'sessionStorage' })?.values.q).toBe('Kyiv')
+    expect(readStoredForm(storageKey, { storage: 'session' })?.values.q).toBe('Kyiv')
 })

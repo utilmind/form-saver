@@ -11,6 +11,7 @@ The completed items below target React 0.3.0 and jQuery 2.0.0. [Compare current 
 - [x] **Shared URL format.** [React and jQuery links](./README.md#sharing-links-between-react-and-jquery) use form encoding and compact arrays. Repeated names and custom separators are supported. The new URL format supersedes legacy jQuery JSON links. The root test suite checks both directions against built packages. jQuery URL-only tests cover named and first-field `keyField` checks with and without a storage key.
 - [x] **jQuery browser support.** Use native storage independently of global aliases. Test blocked access, quota errors, reset and cleanup. Require `URLSearchParams` or an application-provided polyfill.
 - [x] **React metadata and storage failures.** Removed `version` while keeping old drafts readable. Tested blocked storage and quota failures in controlled and DOM forms.
+- [x] **Shared options.** Align storage, opt-in URL sync, `urlHash.keepPrefix`, `restoreOnInit` and DOM password settings. Remove jQuery startup deletion and per-field storage writes.
 - [x] **Partial links.** Merge into drafts on mount and live values on hash changes. Use `resetMissing` to reset omitted fields and `writeEmpty` to emit clears and default checkboxes independently. Both default to false.
 - [x] **React links.** Build full or partial links without writing storage or navigating.
 - [x] **Exclusions.** Honor `.no-save` on individual controls and containers in both packages.

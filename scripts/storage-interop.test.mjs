@@ -4,7 +4,7 @@ import { readStoredForm, writeStoredForm } from 'form-saver-react'
 import { initFormSaver } from 'form-saver-vanilla/lite'
 import { JSDOM } from 'jsdom'
 
-for (const storage of ['localStorage', 'sessionStorage']) {
+for (const storage of ['local', 'session']) {
     test('React and Vanilla Lite exchange drafts via ' + storage, (t) => {
         const { window } = new JSDOM(
             '<form><input name="city"><input type="checkbox" name="flag">' +
