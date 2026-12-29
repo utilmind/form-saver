@@ -58,7 +58,8 @@ function normalize(
             noUseStorage: options.noUseStorage,
             keyField: options.keyField,
             arraySeparator: options.arraySeparator,
-            restoreMode: options.restoreMode,
+            resetMissing: options.resetMissing,
+            writeEmpty: options.writeEmpty,
             debounceMs: options.debounceMs
         }
     }
@@ -248,10 +249,14 @@ function save(form: JQuery, options?: Options, trigger?: Trigger) {
             if (storage) {
                 store[name] = Array.isArray(value) ? JSON.stringify(value) : value
             }
+            // Keep the compact storage format independent of URL output.
+            if (encode && config.writeEmpty && value === undefined) {
+                value = type === 'checkbox' ? Number((field as HTMLInputElement).checked) : ''
+            }
             if (encode && value !== undefined) {
                 if (Array.isArray(value)) {
                     const items = value.filter(Boolean)
-                    if (items.length) {
+                    if (items.length || config.writeEmpty) {
                         params.push(serializeHashArray(name, items, arraySeparator))
                     }
                 } else {
@@ -327,7 +332,7 @@ function save(form: JQuery, options?: Options, trigger?: Trigger) {
 function load(form: JQuery, options: Options, navigation?: boolean) {
     const config = normalize(options, {})
     const { storageKey, arraySeparator = DEF_FORM_SAVER_HASH_ARRAY_SEPARATOR } = config
-    const replace = config.restoreMode === 'replace'
+    const resetMissing = config.resetMissing
     const storage = formStorage(config.noUseStorage)
     let data = (!navigation && read(storage, storageKey)) || {}
     const controls = scan(form, config.storePasswords, true)
@@ -371,9 +376,29 @@ function load(form: JQuery, options: Options, navigation?: boolean) {
         return Object.prototype.hasOwnProperty.call(data, name) ? data[name] : null
     }
 
+    function resetValue(group: Control[]) {
+        const field = group[0] as HTMLInputElement
+        if (multiple(group)) {
+            return '[]'
+        }
+        return field.type === 'checkbox' ? Number(field.defaultChecked) : ''
+    }
+
+    // The compact draft omits empty text and unchanged single checkboxes.
+    function reloadValue(name: string) {
+        const value = stored(name)
+        return value === null && config.writeEmpty && name in groups
+            ? resetValue(groups[name])
+            : value
+    }
+
+    let recovering = false
     function resolve(name: string) {
+        if (recovering && name in values) {
+            return reloadValue(name)
+        }
         const value = recognized ? fromHash(name) : null
-        return value === null && !(recognized && replace) ? stored(name) : value
+        return value === null && !(recognized && resetMissing) ? stored(name) : value
     }
 
     if (!navigation && storage) {
@@ -385,13 +410,13 @@ function load(form: JQuery, options: Options, navigation?: boolean) {
         if (
             hash &&
             focused &&
-            fromHash(focused) !== stored(focused) &&
-            Object.keys(values).every(
-                (name) =>
-                    name === focused ||
-                    (stored(name) !== null && fromHash(name) === String(stored(name)))
-            )
+            fromHash(focused) !== reloadValue(focused) &&
+            Object.keys(values).every((name) => {
+                const value = reloadValue(name)
+                return name === focused || (fromHash(name) === String(value) && value !== null)
+            })
         ) {
+            recovering = true
             recognized = false
             required = false
         }
@@ -413,15 +438,11 @@ function load(form: JQuery, options: Options, navigation?: boolean) {
             const { type, name } = field
             const el = $(field) as Plugins
             let value = resolve(name)
-            if (navigation && !replace && value === null) {
+            if (navigation && !resetMissing && value === null) {
                 return
             }
-            if (value === null && recognized && replace) {
-                value = multiple(groups[name])
-                    ? '[]'
-                    : type === 'checkbox'
-                      ? Number((field as HTMLInputElement).defaultChecked)
-                      : ''
+            if (value === null && recognized && resetMissing) {
+                value = resetValue(groups[name])
             }
             const transform = el.data('load') as ((value: unknown) => unknown) | undefined
             if (transform) {
@@ -491,6 +512,7 @@ function load(form: JQuery, options: Options, navigation?: boolean) {
         storageKey,
         keep1stHash: config.keep1stHash,
         noUseHash: config.noUseHash || recognized,
+        writeEmpty: config.writeEmpty,
         noUseStorage: !storage || !recognized || config.noUseStorage,
         arraySeparator
     })

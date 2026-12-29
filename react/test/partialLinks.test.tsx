@@ -1,14 +1,16 @@
 // @vitest-environment jsdom
 
-import { act, cleanup, fireEvent, render } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, renderHook } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { initFormSaver } from '../../vanilla/src/index'
 import {
     createFormUrl,
     FormSaverScope,
+    type FormSaverValues,
     readStoredForm,
     useFormSaver,
+    useFormSaverDom,
     writeStoredForm
 } from '../src/index'
 import { installTestBrowserStorage } from './testStorage'
@@ -129,7 +131,7 @@ it('does not replace a draft when the only hash field is excluded', () => {
             ...options,
             initialValues,
             restoreUnknownKeys: true,
-            urlHash: { ...urlHash, restoreMode: 'replace' }
+            urlHash: { ...urlHash, resetMissing: true }
         })
         return (
             <>
@@ -174,4 +176,95 @@ it('uses the 99 ms default for scheduled saves', () => {
         vi.advanceTimersByTime(1)
     })
     expect(readStoredForm(storageKey)?.values.name).toBe('edited')
+})
+
+it('writes explicit clears and checkbox defaults for controlled forms, including bind-only fields', () => {
+    const { result } = renderHook(() => {
+        const saver = useFormSaver<FormSaverValues>({
+            storageKey,
+            urlHash: { ...urlHash, writeEmpty: true, resetMissing: true },
+            initialValues: {
+                city: '',
+                country: '',
+                tags: [] as string[],
+                show: true,
+                score: 0,
+                hidden: undefined,
+                opt: null
+            }
+        })
+        saver.bind.checkbox('other')
+        return saver
+    })
+    act(() => {
+        result.current.setValues({ city: '', country: '' })
+    })
+    act(() => {
+        result.current.saveForm()
+    })
+    const params = new URLSearchParams(window.location.hash.slice(5))
+    expect(Object.fromEntries(params)).toEqual({
+        city: '',
+        country: '',
+        tags: '',
+        show: '1',
+        other: '0',
+        score: '0',
+        opt: ''
+    })
+    window.history.replaceState(null, '', '#map')
+    result.current.restoreUrlHashFromStorage()
+    expect(window.location.hash).toContain('city=')
+    expect(window.location.hash).toContain('show=1')
+})
+
+it('applies writeEmpty during DOM saves and manual hash restoration without sharing excluded fields', () => {
+    const { result } = renderHook(() =>
+        useFormSaverDom({ ...options, urlHash: { ...urlHash, writeEmpty: true } })
+    )
+    const { container } = render(
+        <form ref={result.current.ref}>
+            <input name="city" defaultValue="Paris" />
+            <input name="show" type="checkbox" defaultChecked />
+            <input className="no-save" name="secret" />
+        </form>
+    )
+    fireEvent.change(container.querySelector('input') as HTMLInputElement, {
+        target: { value: '' }
+    })
+    act(() => {
+        result.current.saveForm()
+    })
+    expect(window.location.hash).toBe('#map&city=&show=1')
+    window.history.replaceState(null, '', '#map')
+    result.current.restoreUrlHashFromStorage()
+    expect(window.location.hash).toBe('#map&city=&show=1')
+})
+
+it('recovers a focused edit when the stale address includes untouched bind defaults', () => {
+    window.history.replaceState(null, '', '/')
+    function BindOnly() {
+        const form = useFormSaver<FormSaverValues>({
+            storageKey,
+            urlHash: { writeEmpty: true },
+            debounceMs: 5000
+        })
+        return (
+            <>
+                <input {...form.bind.text('city')} />
+                <input type="checkbox" {...form.bind.checkbox('show')} />
+            </>
+        )
+    }
+
+    const first = render(<BindOnly />)
+    expect(window.location.hash).toBe('#city=&show=0')
+    const city = first.getByRole('textbox')
+    city.focus()
+    fireEvent.change(city, { target: { value: 'Paris' } })
+    window.dispatchEvent(new Event('beforeunload'))
+    first.unmount()
+    expect(window.location.hash).toBe('#city=&show=0')
+    const second = render(<BindOnly />)
+    expect(second.getByDisplayValue('Paris')).toBeDefined()
 })

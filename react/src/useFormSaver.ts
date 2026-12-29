@@ -174,7 +174,8 @@ export const useFormSaver = <TValues extends FormSaverValuesConstraint<TValues>>
     const {
         urlHashEnabled,
         restoreFromUrlHash,
-        replaceFromHash,
+        resetMissing,
+        writeEmpty,
         urlHashHistoryMode,
         keyField,
         keepFirstHashPart,
@@ -265,7 +266,8 @@ export const useFormSaver = <TValues extends FormSaverValuesConstraint<TValues>>
                     {
                         storage: hashChange ? false : storage,
                         ignoredNames: ignoredFieldNames(boundControls.current),
-                        replaceFromHash,
+                        resetMissing,
+                        writeEmpty,
                         restoreUnknownKeys,
                         keyField,
                         keepFirstHashPart,
@@ -320,7 +322,8 @@ export const useFormSaver = <TValues extends FormSaverValuesConstraint<TValues>>
             return subscribeToHashChanges(() => restore(true))
         }
     }, [
-        replaceFromHash,
+        resetMissing,
+        writeEmpty,
         enabled,
         mapAfterLoadRef,
         onErrorRef,
@@ -376,14 +379,20 @@ export const useFormSaver = <TValues extends FormSaverValuesConstraint<TValues>>
                             ? hashDefaults()
                             : (getRegisteredUrlHashDefaultValues<TValues>(storageKey, storage) ??
                               {})
+                    // Bind-only controls can display a default before their first edit.
+                    const linkValues =
+                        writeEmpty && !mapBeforeSaveRef.current
+                            ? { ...registeredDefaultsRef.current, ...hashValues, ...valuesToSave }
+                            : hashValues
                     writeFormValuesToUrlHash<TValues>(
                         storage === false
-                            ? withoutIgnoredFields<TValues>(hashValues, boundControls.current)
-                            : selectUrlHashValues<TValues>(hashValues, template),
+                            ? withoutIgnoredFields<TValues>(linkValues, boundControls.current)
+                            : selectUrlHashValues<TValues>(linkValues, template),
                         urlHashHistoryMode,
                         template,
                         keepFirstHashPart,
-                        urlHashArraySeparator
+                        urlHashArraySeparator,
+                        writeEmpty
                     )
                 }
 
@@ -417,7 +426,8 @@ export const useFormSaver = <TValues extends FormSaverValuesConstraint<TValues>>
             urlHashEnabled,
             urlHashHistoryMode,
             keepFirstHashPart,
-            urlHashArraySeparator
+            urlHashArraySeparator,
+            writeEmpty
         ]
     )
 
@@ -569,6 +579,7 @@ export const useFormSaver = <TValues extends FormSaverValuesConstraint<TValues>>
             storage,
             defaultValues: enabled && urlHashEnabled ? undefined : hashDefaults(),
             historyMode: urlHashHistoryMode,
+            writeEmpty,
             keepFirstHashPart,
             arraySeparator: urlHashArraySeparator
         })
@@ -580,7 +591,8 @@ export const useFormSaver = <TValues extends FormSaverValuesConstraint<TValues>>
         storageKey,
         urlHashArraySeparator,
         urlHashEnabled,
-        urlHashHistoryMode
+        urlHashHistoryMode,
+        writeEmpty
     ])
 
     const saveForm = useCallback((): void => {

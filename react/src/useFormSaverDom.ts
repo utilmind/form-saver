@@ -56,7 +56,8 @@ export const useFormSaverDom = <TRoot extends HTMLElement = HTMLElement>(
     const {
         urlHashEnabled,
         restoreFromUrlHash,
-        replaceFromHash,
+        resetMissing,
+        writeEmpty,
         urlHashHistoryMode,
         keyField,
         keepFirstHashPart,
@@ -111,7 +112,8 @@ export const useFormSaverDom = <TRoot extends HTMLElement = HTMLElement>(
             setLastSavedAt,
             urlHashEnabled,
             restoreFromUrlHash,
-            replaceFromHash,
+            resetMissing,
+            writeEmpty,
             keyField,
             keepFirstHashPart,
             urlHashArraySeparator,
@@ -124,7 +126,8 @@ export const useFormSaverDom = <TRoot extends HTMLElement = HTMLElement>(
             mergeUnknownKeys,
             urlHashEnabled,
             restoreFromUrlHash,
-            replaceFromHash,
+            resetMissing,
+            writeEmpty,
             keyField,
             keepFirstHashPart,
             urlHashArraySeparator,
@@ -208,6 +211,7 @@ export const useFormSaverDom = <TRoot extends HTMLElement = HTMLElement>(
             storage,
             defaultValues: enabled && urlHashEnabled ? undefined : hashDefaults(),
             historyMode: urlHashHistoryMode,
+            writeEmpty,
             keepFirstHashPart,
             arraySeparator: urlHashArraySeparator
         })
@@ -219,7 +223,8 @@ export const useFormSaverDom = <TRoot extends HTMLElement = HTMLElement>(
         storageKey,
         urlHashArraySeparator,
         urlHashEnabled,
-        urlHashHistoryMode
+        urlHashHistoryMode,
+        writeEmpty
     ])
 
     const getValues = useCallback((): FormSaverValues => {

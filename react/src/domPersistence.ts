@@ -41,7 +41,8 @@ export function connectDomPersistence(
         setLastSavedAt,
         urlHashEnabled,
         restoreFromUrlHash,
-        replaceFromHash,
+        resetMissing,
+        writeEmpty,
         keyField,
         keepFirstHashPart,
         urlHashArraySeparator: arraySeparator,
@@ -71,7 +72,8 @@ export function connectDomPersistence(
             historyMode,
             template,
             keepFirstHashPart,
-            arraySeparator
+            arraySeparator,
+            writeEmpty
         )
     }
 
@@ -134,7 +136,7 @@ export function connectDomPersistence(
                 initial,
                 {
                     storage: hashChange ? false : storage,
-                    replaceFromHash,
+                    resetMissing,
                     keyField,
                     keepFirstHashPart,
                     arraySeparator

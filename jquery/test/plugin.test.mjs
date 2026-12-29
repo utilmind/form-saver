@@ -1377,7 +1377,7 @@ for (const file of [pkg.main, pkg.unpkg]) {
                     form.initFormSaver({
                         storageKey: 'draft',
                         keep1stHash: true,
-                        restoreMode: 'replace',
+                        resetMissing: true,
                         noUseStorage: area === 'sessionStorage' ? -1 : 0
                     })
                     assert.equal(form.find('[name=notes]').val(), '')
@@ -1392,6 +1392,27 @@ for (const file of [pkg.main, pkg.unpkg]) {
                 }
             )
         }
+
+        test('writeEmpty changes URL output without expanding the compact storage draft', (t) => {
+            const window = loadPlugin(t, source)
+            const form = window
+                .jQuery('#filters')
+                .append('<input name="city"><input name="show" type="checkbox" checked>')
+            const options = {
+                storageKey: 'draft',
+                keep1stHash: true,
+                writeEmpty: true,
+                debounceMs: 0
+            }
+            form.initFormSaver(options).saveForm()
+            assert.equal(window.location.hash, '#50.4501,30.5234,12z&category=cafes&city=&show=1')
+            const saved = JSON.parse(window.localStorage.getItem('draft'))
+            assert.equal(saved.city, undefined)
+            assert.equal(saved.show, undefined)
+            window.history.replaceState(null, '', '#map')
+            window.loadForm(form, options)
+            assert.equal(window.location.hash, '#map&category=cafes&city=&show=1')
+        })
 
         test('a location link changes only supplied values and keeps unsaved edits on navigation', (t) => {
             const window = loadPlugin(t, source)
@@ -1516,6 +1537,34 @@ for (const file of [pkg.main, pkg.unpkg]) {
                 assert.equal(reload.location.hash, '#50.4501,30.5234,12z&category=parks')
             })
         }
+
+        test('writeEmpty defaults in a stale hash do not mask a focused edit on reload', (t) => {
+            const window = loadPlugin(t, source)
+            const options = {
+                storageKey: 'filters',
+                keep1stHash: true,
+                writeEmpty: true,
+                debounceMs: 0
+            }
+            const extra = '<input name="city"><input type="checkbox" name="show" checked>'
+            const form = window.jQuery('#filters').append(extra).initFormSaver(options)
+            form.saveForm()
+            const hash = window.location.hash
+            assert.match(hash, /&city=&show=1$/)
+            const field = form.find('input')[0]
+            field.focus()
+            field.value = 'parks'
+            window.dispatchEvent(new window.Event('beforeunload'))
+
+            const reload = loadPlugin(t, source)
+            reload.history.replaceState(null, '', hash)
+            Object.assign(reload.performance, { getEntriesByType: () => [{ type: 'reload' }] })
+            Object.assign(reload.localStorage, window.localStorage)
+            Object.assign(reload.sessionStorage, window.sessionStorage)
+            reload.jQuery('#filters').append(extra).initFormSaver(options)
+            assert.equal(reload.jQuery('input').val(), 'parks')
+            assert.equal(reload.location.hash, '#50.4501,30.5234,12z&category=parks&city=&show=1')
+        })
 
         test('restoring a shared hash in session mode never writes localStorage', async (t) => {
             const window = loadPlugin(t, source)

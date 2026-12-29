@@ -53,7 +53,8 @@ export const initFormSaver: (target: HTMLElement | string, options: FormSaverOpt
         const {
             urlHashEnabled,
             restoreFromUrlHash,
-            replaceFromHash,
+            resetMissing,
+            writeEmpty,
             keyField,
             keepFirstHashPart,
             urlHashArraySeparator: arraySeparator,
@@ -78,7 +79,8 @@ export const initFormSaver: (target: HTMLElement | string, options: FormSaverOpt
                     historyMode,
                     template,
                     keepFirstHashPart,
-                    arraySeparator
+                    arraySeparator,
+                    writeEmpty
                 )
             } catch (error) {
                 options.onError?.(error as Error)
@@ -167,7 +169,7 @@ export const initFormSaver: (target: HTMLElement | string, options: FormSaverOpt
                     {
                         storage: hashChange ? false : storage,
                         keyField,
-                        replaceFromHash,
+                        resetMissing,
                         keepFirstHashPart,
                         arraySeparator
                     }

@@ -89,7 +89,7 @@ for (const storage of ['localStorage', 'sessionStorage']) {
     })
 }
 
-function openFilters(t, hash, restoreMode) {
+function openFilters(t, hash, resetMissing) {
     const { window, init, urlHash, location, navigate } = setup(t, hash)
     const form = window.document.forms[0]
     form.innerHTML = `
@@ -98,7 +98,7 @@ function openFilters(t, hash, restoreMode) {
         <input name="tags" type="checkbox" value="a" checked>
         <input name="tags" type="checkbox" value="b">
         <input name="show" type="checkbox" checked>`
-    const saver = init({ storage: false, urlHash: { ...urlHash, restoreMode } })
+    const saver = init({ storage: false, urlHash: { ...urlHash, resetMissing } })
     return { saver, fields: form.elements, location, navigate, urlHash }
 }
 
@@ -124,7 +124,7 @@ test('URL-only compact and explicit links restore cleared text and lists differe
         show: true
     })
     merged.saver.destroy()
-    const replaced = openFilters(t, compact, 'replace')
+    const replaced = openFilters(t, compact, true)
     assert.deepEqual(replaced.saver.getValues(), values)
     replaced.saver.destroy()
     const shared = openFilters(t, explicit)
@@ -151,14 +151,14 @@ test('returning to a checkbox default omits it from compact links but not explic
     saver.destroy()
 })
 
-test('a map prefix alone cannot signal a cleared URL-only form even in replace mode', (t) => {
-    const { saver, fields, location } = openFilters(t, '#map', 'replace')
+test('a map prefix alone cannot signal a cleared URL-only form even with resetMissing', (t) => {
+    const { saver, fields, location } = openFilters(t, '#map', true)
     fields.city.value = ''
     fields.tags[0].checked = false
     saver.saveForm()
     assert.equal(location.hash, '#map')
     saver.destroy()
-    const reopened = openFilters(t, '#map', 'replace')
+    const reopened = openFilters(t, '#map', true)
     assert.equal(reopened.fields.city.value, 'Paris')
     assert.deepEqual(reopened.saver.getValues().tags, ['a'])
     reopened.saver.destroy()
@@ -227,10 +227,10 @@ test('default storage-only mode leaves the URL alone and requires a destination'
     assert.throws(() => init({ storage: 'cookies' }))
 })
 
-test('replace mode resets omitted fields only for an owned parameter', (t) => {
+test('resetMissing resets omitted fields only for an owned parameter', (t) => {
     const { init, fields, navigate, seed, urlHash } = setup(t, '#map&hidden=ignored')
     seed({ city: 'saved', font: 'Inter', show: false })
-    init({ urlHash: { ...urlHash, restoreMode: 'replace' } })
+    init({ urlHash: { ...urlHash, resetMissing: true } })
     assert.equal(fields.city.value, 'saved')
     navigate('#new&city=Oslo')
     assert.equal(fields.city.value, 'Oslo')

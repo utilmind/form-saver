@@ -270,7 +270,8 @@ export const shouldPreferStorageAfterPageUnload = <
     storageName: BrowserStorageName,
     hashValues: Partial<TValues>,
     stored: StoredFormSaverData<TValues>,
-    getHashParams: () => URLSearchParams
+    getHashParams: () => URLSearchParams,
+    reloadDefaults?: Partial<TValues>
 ): boolean => {
     const marker = readMarker(storageKey, storageName)
     if (!marker) {
@@ -306,7 +307,10 @@ export const shouldPreferStorageAfterPageUnload = <
             continue
         }
 
-        if (!areFormSaverValuesEqual(hashValues[key], getField(stored.values, key))) {
+        // Bind-only controls can write their defaults to the link before the first edit.
+        const saved = getField(stored.values, key)
+        const value = saved === undefined && reloadDefaults ? getField(reloadDefaults, key) : saved
+        if (!areFormSaverValuesEqual(hashValues[key], value)) {
             return false
         }
     }

@@ -7,6 +7,8 @@ const options: FormSaverOptions = {
     debounceMs: '150',
     autosaveMs: false,
     noUseStorage: -1,
+    resetMissing: true,
+    writeEmpty: true,
     onLoadStorage: (values) => values
 }
 

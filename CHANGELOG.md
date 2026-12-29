@@ -4,6 +4,9 @@ Vanilla, React and jQuery have independent version numbers. Each package lists i
 
 ## Unreleased
 
+- **Breaking change.** Removed `restoreMode` without an alias. For React and Vanilla Full use `urlHash.resetMissing`, for jQuery use `resetMissing`. Omit it for the former `'merge'` behavior or set it to `true` for `'replace'`.
+- Added independent `writeEmpty` in the same locations. Both flags default to `false`. Enable writing to include cleared fields, empty lists and unchanged checkbox states. Empty parameters clear matching fields even when missing parameters are preserved. React and Vanilla Full now encode explicit null values as empty parameters in `createFormUrl`. Nullable templates still accept the previous `null` spelling.
+
 - Added `npm run pack:vanilla` and included Vanilla in `npm run pack:all`. The Vanilla archive contains Full and Lite ES modules, standalone scripts and declarations. Packaging checks the installed archive in an isolated project.
 - Fixed Vanilla and React handling of field names such as `constructor`, `toString` and `__proto__` in partial drafts, checkbox groups and URL parameters. Returned value maps keep their normal object prototype.
 - Preserved the current `history.state` when React, Vanilla Full or jQuery updates or clears form parameters in the URL.

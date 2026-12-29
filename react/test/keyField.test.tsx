@@ -9,7 +9,7 @@ import { installTestBrowserStorage } from './testStorage'
 const storageKey = 'filters'
 const draft = { country: 'Germany', city: 'Berlin' }
 const initialValues = { country: '', city: '' }
-const urlHash = { keyField: 'country', keepFirstHashPart: true, restoreMode: 'replace' } as const
+const urlHash = { keyField: 'country', keepFirstHashPart: true, resetMissing: true } as const
 const options = { storageKey, initialValues, urlHash, debounceMs: 0 }
 
 beforeEach(() => {

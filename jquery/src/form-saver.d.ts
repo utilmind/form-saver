@@ -11,7 +11,10 @@ interface FormSaverOptions {
     keep1stHash?: FormSaverFlag
     storePasswords?: FormSaverFlag
     keyField?: string | FormSaverFlag
-    restoreMode?: 'merge' | 'replace'
+    /** Reset omitted fields only when a recognized link is accepted. Defaults to false. */
+    resetMissing?: boolean
+    /** Write empty fields and default checkbox states to the hash. Defaults to false. */
+    writeEmpty?: boolean
     arraySeparator?: string | false
     saveEvent?: 'input' | 'change'
     debounceMs?: number | string

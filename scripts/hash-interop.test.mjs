@@ -191,6 +191,60 @@ for (const [prefix, arraySeparator] of [
     )
 }
 
+for (const resetMissing of [false, true]) {
+    for (const writeEmpty of [false, true]) {
+        test(`partial map links with resetMissing=${resetMissing}, writeEmpty=${writeEmpty}`, (t) => {
+            const { window, form } = setup(t)
+            form.innerHTML = `<input name="city"><input name="font" value="Arial">
+                <input type="checkbox" name="show" checked><input type="checkbox" name="hide">
+                <input type="checkbox" name="flags" value="a"><input type="checkbox" name="flags" value="b">
+                <select name="tags" multiple><option>a</option></select>
+                <input type="radio" name="role" value="a"><textarea name="notes"></textarea>
+                <input class="no-save" name="secret"><input type="password" name="password">`
+            const hash = '#map&city=Paris'
+            const expected =
+                hash +
+                (resetMissing ? (writeEmpty ? '&font=' : '') : '&font=Arial') +
+                (writeEmpty ? '&show=1&hide=0&flags=&tags=&role=&notes=' : '')
+            window.history.replaceState(null, '', hash)
+            const saver = window.FormSaver.init(form, {
+                storage: false,
+                urlHash: { keepFirstHashPart: true, resetMissing, writeEmpty }
+            })
+            saver.saveForm()
+            assert.equal(window.location.hash, expected)
+            const values = collectDomFormValues(form)
+            assert.equal(
+                serializeFormValuesToUrlHash(
+                    values,
+                    collectDomFormDefaultValues(form),
+                    ',',
+                    writeEmpty
+                ),
+                expected.replace('#map&', '#')
+            )
+            saver.destroy()
+            form.reset()
+            window.history.replaceState(null, '', hash)
+            const options = { keep1stHash: true, noUseStorage: 1, resetMissing, writeEmpty }
+            const $form = window.jQuery(form)
+            window.loadForm($form, options)
+            assert.deepEqual(collectDomFormValues(form), values)
+            assert.equal(window.saveForm($form, options), expected)
+            if (writeEmpty) {
+                form.elements.show.checked = false
+                form.elements.hide.checked = true
+                form.elements.flags[0].checked = true
+                form.elements.tags.options[0].selected = true
+                form.elements.role.checked = true
+                form.elements.notes.value = 'old'
+                window.loadForm($form, options)
+                assert.deepEqual(collectDomFormValues(form), values)
+            }
+        })
+    }
+}
+
 for (const area of ['localStorage', 'sessionStorage', 'URL-only']) {
     test('partial links restore the same snapshot with ' + area, (t) => {
         const { window, form } = setup(t)
@@ -201,7 +255,7 @@ for (const area of ['localStorage', 'sessionStorage', 'URL-only']) {
         const hash = '#visible=1'
         window.location.hash = hash
         const options = {
-            restoreMode: 'replace',
+            resetMissing: true,
             storageKey: 'draft',
             noUseStorage: area === 'URL-only' ? 1 : area === 'sessionStorage' ? -1 : 0
         }
@@ -226,7 +280,7 @@ for (const area of ['localStorage', 'sessionStorage', 'URL-only']) {
         const saver = window.FormSaver.init(form, {
             storageKey: 'vanilla',
             storage: area === 'URL-only' ? false : area,
-            urlHash: { restoreMode: 'replace' }
+            urlHash: { resetMissing: true }
         })
         assert.deepEqual(collectDomFormValues(form), jqueryValues)
         saver.destroy()

@@ -9,7 +9,7 @@
 
 FormSaver saves form drafts and settings in the browser.
 
-[Compare React and jQuery](./FEATURE-COMPARISON.md) for save timing, URL and storage precedence, and features specific to each package. See the [post-release plan](./TODO-sync-functionality.md) for proposed changes.
+[Compare React and jQuery](./FEATURE-COMPARISON.md) for save timing, URL and storage precedence, and features specific to each package. See [option names across adapters](./FEATURE-COMPARISON.md#option-names-across-adapters) and the [post-release plan](./TODO-sync-functionality.md) for proposed changes.
 
 [Vanilla Full and Lite](./vanilla/README.md) are available in this checkout for native DOM forms without runtime dependencies. Full supports shareable URL hashes and URL-only mode. Lite uses browser storage only. Both builds are unreleased.
 
@@ -70,7 +70,16 @@ Each form has its own save timer. jQuery 2.0.0 supports [saving while typing](./
 
 ## Restoring a form
 
-With URL synchronization enabled, [jQuery](./jquery/README.md#restore-order) and [React](./react/README.md#build-a-link-without-changing-the-page) apply partial links by default. `#city=Paris` keeps the other saved fields on load and current edits during same-page navigation. For snapshots use `restoreMode: 'replace'` in jQuery or `urlHash: { restoreMode: 'replace' }` in React. React's `createFormUrl()` builds a link from selected fields without changing the address bar.
+With URL synchronization enabled, [jQuery](./jquery/README.md#restore-order), [React](./react/README.md#build-a-link-without-changing-the-page) and [Vanilla Full](./vanilla/README.md#partial-links-and-explicit-values) apply partial links by default. `#city=Paris` keeps the other saved fields on load and current edits during same-page navigation. `#city=` clears the city explicitly.
+
+| Option | Default | When enabled |
+| --- | --- | --- |
+| `resetMissing` | `false` | Reset fields omitted from an accepted form link. |
+| `writeEmpty` | `false` | Write explicit empty fields, empty lists and default checkbox states to the URL. |
+
+Set both options inside `urlHash` in React and Vanilla Full, or at the top level in jQuery. For example, `urlHash: { writeEmpty: true }` keeps partial links working while letting users share cleared fields. React and Vanilla Full also provide `createFormUrl()` for building links without changing the address bar.
+
+**Migration from React 0.3.0 and jQuery 2.0.0.** Remove `restoreMode: 'merge'` or replace `restoreMode: 'replace'` with `resetMissing: true`. There is no compatibility alias. Existing links still use the same parameter names.
 
 If the browser fires `beforeunload` while a field is still being edited, FormSaver can save the pending edit and recover it on reload without changing the address bar during unload. This requires writable storage. When navigation timing is unavailable, both implementations fall back to comparing the focused field and other form values.
 
@@ -111,7 +120,7 @@ The packages still have separate storage formats. To share only the link state, 
 
 React stores values in a JSON envelope per storage key. React 0.3.0 [removes the `version` option](./react/README.md#storage-format) and still reads older drafts. Related forms can preserve each other's fields with `mergeUnknownKeys`. Controlled text binders and DOM scopes save on blur/change by default, with a 30-second focused-control autosave fallback. Both packages use `autosaveMs` in milliseconds and default to `30000`. Set `0` to disable focused autosave. Set `saveEvent: 'input'` to save while typing.
 
-Enable `urlHash: true` to share filters in a link. Empty values and default checkbox states are omitted. A checkbox that differs from its default is encoded as `1` or `0`.
+Enable `urlHash: true` to share filters in a link. By default, empty values and default checkbox states are omitted. A checkbox that differs from its default is encoded as `1` or `0`.
 
 ## Workspace development
 

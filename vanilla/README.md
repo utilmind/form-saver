@@ -84,7 +84,8 @@ The browser equivalent is `FormSaver.createFormUrl(baseUrl, values, options)`. I
 | --- | --- | --- |
 | `keepFirstHashPart` | `false` | Reserve the first segment for a map or router, including the empty slot in `#&city=Paris` |
 | `keyField` | Unset | Require a nonempty parameter before accepting a link. An invalid link falls back to the draft on startup and leaves live edits alone on navigation |
-| `restoreMode` | `'merge'` | Apply only explicit fields over the saved draft on load or live values on hash changes. With `'replace'`, a recognized link clears missing strings and lists and restores checkbox defaults |
+| `resetMissing` | `false` | Reset omitted text and lists and restore checkbox defaults when a recognized link passes validation. Otherwise, preserve omitted fields. |
+| `writeEmpty` | `false` | Write empty text, unselected radio groups and empty lists as `name=`. Include single checkboxes as `1` or `0` even at their default. |
 | `arraySeparator` | `','` | Encode each item separately. Use `false` for repeated names. Match this setting across apps |
 | `historyMode` | `'replace'` | Use `'push'` for a new history entry on each changed hash. Both modes preserve `history.state`. |
 | `restore` | `true` | Set to `false` to keep writing the URL while ignoring incoming links |
@@ -104,9 +105,9 @@ This mode never touches localStorage or sessionStorage. A browser can reload the
 
 ### Partial links and explicit values
 
-Disabling storage changes where edits are saved. The automatic hash still omits empty text, empty lists and checkboxes at their default state. In the default merge mode a missing parameter leaves that field alone. A fresh form starts with its markup defaults, while navigation within the page keeps live edits.
+Disabling storage changes where edits are saved. By default, the automatic hash omits empty text, empty lists and checkboxes at their default state. In the default merge mode a missing parameter leaves that field alone. A fresh form starts with its markup defaults, while navigation within the page keeps live edits.
 
-Suppose the form starts with Paris selected and tag A checked. Clear the city, deselect all tags and set the country to France. The compact address can end in `#map&country=France`. Opening it in a new tab brings back Paris and tag A. To preserve those clear actions, include `city=&tags=`.
+Suppose the form starts with Paris selected and tag A checked. Clear the city, deselect all tags and set the country to France. The compact address can end in `#map&country=France`. Opening it in a new tab brings back Paris and tag A. To preserve those clear actions, set `urlHash: { keepFirstHashPart: true, writeEmpty: true }`. The address will include `city=&tags=`. Empty items inside a list are still skipped.
 
 ```js
 const options = { keepFirstHashPart: true }
@@ -114,9 +115,9 @@ const preset = createFormUrl(location.href, { city: 'Paris', country: 'France' }
 const snapshot = createFormUrl(location.href, saver.getValues(), options)
 ```
 
-The preset changes just two fields. The snapshot includes eligible fields, even empty strings, empty lists and explicit checkbox states. Both calls leave the address bar untouched. Use matching controls on the receiving form and include a nonempty key if it requires `keyField`.
+A null value such as an unselected radio group is written as an empty parameter. The preset changes just two fields. The snapshot includes eligible fields, even empty strings, empty lists and explicit checkbox states. Both calls leave the address bar untouched. Use matching controls on the receiving form and include a nonempty key if it requires `keyField`.
 
-`restoreMode: 'replace'` changes how a recognized link is read. It does not change the automatic hash. A map prefix alone contains no form parameters, so it cannot reset the form.
+`resetMissing: true` changes how a recognized link is read. It does not change how fields are written. A map prefix alone contains no form parameters, so it cannot reset the form.
 
 ## Common options
 

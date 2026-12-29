@@ -43,8 +43,10 @@ export interface FormSaverUrlHashOptions {
      */
     keyField?: string
     restore?: boolean
-    /** Merge explicit parameters into the draft or live form, or replace the complete form. */
-    restoreMode?: 'merge' | 'replace'
+    /** Reset omitted fields only when a recognized link is accepted. Defaults to false. */
+    resetMissing?: boolean
+    /** Write empty fields and default checkbox states to the hash. Defaults to false. */
+    writeEmpty?: boolean
     historyMode?: FormSaverUrlHashHistoryMode
     /** Preserve the opaque first hash segment and synchronize FormSaver values after the first `&`. */
     keepFirstHashPart?: boolean
@@ -55,6 +57,7 @@ export interface FormSaverUrlHashOptions {
 export interface RestoreUrlHashFromStorageOptions<
     TValues extends FormSaverValuesConstraint<TValues> = FormSaverValues
 > extends ReadStoredFormOptions {
+    writeEmpty?: boolean
     historyMode?: FormSaverUrlHashHistoryMode
     /** Outside active URL scopes, these keys specify which stored fields may enter the URL. */
     defaultValues?: Partial<TValues>

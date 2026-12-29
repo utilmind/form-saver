@@ -15,7 +15,10 @@ import {
 type UnsupportedLiteMethod = FormSaverLite['clearUrlHashValues']
 
 export function connect(full: HTMLElement, lite: HTMLElement) {
-    const options: FormSaverOptions = { storage: false, urlHash: { keepFirstHashPart: true } }
+    const options: FormSaverOptions = {
+        storage: false,
+        urlHash: { keepFirstHashPart: true, resetMissing: false, writeEmpty: true }
+    }
     const local: FormSaverLiteOptions = { storageKey: 'settings', debounceMs: 250 }
     const shareable: FormSaver = initFormSaver(full, options)
     const settings: FormSaverLite = initLite(lite, local)

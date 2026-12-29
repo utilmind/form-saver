@@ -106,7 +106,8 @@ All options are optional. This example sets an explicit storage key:
       noUseStorage: 0,
       noUseHash: 0,
       keep1stHash: 0,
-      restoreMode: "merge",
+      resetMissing: false,
+      writeEmpty: false,
       arraySeparator: ",",
       saveEvent: "change",
       debounceMs: 99,
@@ -159,8 +160,8 @@ Add `.no-save` to an individual control or a container such as `<fieldset class=
 
 ## Restore order
 
-- With `restoreMode: 'merge'` (default), a link like `#48.86,2.35,12z&city=Paris&country=France` with `keep1stHash: true` overrides only those two fields. On initial load, other fields use the draft or HTML defaults. After initialization, a same-page `hashchange` keeps other live values, including unsaved edits.
-- Use `restoreMode: 'replace'` for snapshots. A recognized form link clears omitted text and lists and restores single checkboxes to their HTML defaults. Map-only links leave the form alone during navigation.
+- With `resetMissing: false` (default), a link like `#48.86,2.35,12z&city=Paris&country=France` with `keep1stHash: true` overrides only those two fields. On initial load, other fields use the draft or HTML defaults. After initialization, a same-page `hashchange` keeps other live values, including unsaved edits.
+- Use `resetMissing: true` for snapshots. A recognized form link clears omitted text and lists and restores single checkboxes to their HTML defaults. Map-only links leave the form alone during navigation.
 - Set `keyField` to require a nonempty parameter before accepting a link. On failure, use storage at startup or keep the current form during navigation. In URL-only mode (`noUseStorage: 1`), an incomplete link leaves the form unchanged, with or without a `storageKey`. Set `keyField: true` to check the first eligible field.
 - `noUseHash: 1` disables URL synchronization. `noUseStorage: -1` uses session storage and `noUseStorage: 1` enables hash-only mode.
 
@@ -174,9 +175,12 @@ Version 2.0.0 uses the same URL format as FormSaver React. Names and values foll
 
 For a multi-select named `tags[]` with values `a,b`, `C++` and `New York`, the default output is `#tags%5B%5D=a%2Cb,C%2B%2B,New+York`. Only literal commas separate items. A comma in a text field remains part of the text.
 
-- Multi-selects and groups of same-name checkboxes use arrays. A single checkbox uses `1` or `0` when it differs from its default. Empty strings, empty lists and empty list items are omitted.
+- Multi-selects and groups of same-name checkboxes use arrays. A single checkbox uses `1` or `0` when it differs from its default. By default, empty strings, empty lists and empty list items are omitted.
+- Enable `writeEmpty: true` to emit `city=`, `tags=` and `1` or `0` for single checkboxes even at their defaults. Empty items inside lists remain omitted. The compact storage format stays the same. An explicit `city=` clears the field regardless of `resetMissing`. A required key must still be nonempty.
 - `arraySeparator` defaults to `,`. Set it to `false` or `''` for repeated names, or choose a literal separator such as `';'`. Match React's `urlHash.arraySeparator`. Repeated parameters also work with the default separator. For scalar fields the last value wins.
-- When sharing links, match field names, types and defaults. Use `noUseStorage: 1` to skip storage entirely. Use `restoreMode: 'replace'` to ignore the draft when a recognized link omits fields.
+- When sharing links, match field names, types and defaults. Use `noUseStorage: 1` to skip storage entirely. Use `resetMissing: true` to ignore the draft when a recognized link omits fields.
+
+**Migrating from 2.0.0.** Remove `restoreMode: 'merge'` or replace `restoreMode: 'replace'` with `resetMissing: true`. The old option is ignored. Both new flags are off by default.
 
 **Migrating from 1.2.1.** Regenerate links containing JSON arrays or literal unescaped plus signs. For example, replace `#tags=%5B%22a%22%2C%22b%22%5D` with `#tags=a,b`. JSON-looking text now represents one literal item. Encode field names as well as values. Existing multi-select drafts and field load callbacks still use JSON strings. Same-name checkbox groups now save their selected values together as a JSON string.
 
