@@ -11,7 +11,9 @@ Reference revision `4514652` on Windows with an Intel Core i9-11900H, Node 24.18
 | form-saver-jquery 2.0.0 | 8,101 | 3,510 | 3,154 |
 | form-saver-react 0.3.0 | 23,277 | 8,196 | 7,420 |
 
-The plugin uses its shipped minified script. React uses a Vite bundle of all public exports targeting ES2019. Applications importing a subset may ship less code. Both measurements exclude peer dependencies, source maps and declarations.
+The plugin uses its shipped minified script. The React baseline used a Vite bundle of all public exports targeting ES2019. Applications importing a subset may ship less code. Both measurements exclude peer dependencies, source maps and declarations.
+
+Run `npm run size:react` for the current ES2020 build. It measures all exports together, then bundles each hook and `FormSaverScope` separately through the package entry point. Each result includes the shared code used by that import, so the sizes do not add up.
 
 ## Browser timings in milliseconds
 

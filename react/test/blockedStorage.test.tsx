@@ -51,6 +51,33 @@ describe.each(['controlled', 'DOM'])('%s storage failures', (mode) => {
         return { input, onSave }
     }
 
+    it('clears the save timestamp even when storage deletion is blocked', () => {
+        const onError = vi.fn()
+        const options = { storageKey, onError }
+        const { result } =
+            mode === 'controlled'
+                ? renderHook(() => useFormSaver({ ...options, initialValues: { q: 'test' } }))
+                : renderHook(() => useFormSaverDom<HTMLFormElement>(options))
+        if ('ref' in result.current) {
+            render(<form ref={result.current.ref} />)
+        }
+        act(() => {
+            result.current.saveForm()
+        })
+        expect(result.current.lastSavedAt).toBeDefined()
+
+        const remove = vi.spyOn(Storage.prototype, 'removeItem').mockImplementation(() => {
+            throw new DOMException('Blocked', 'SecurityError')
+        })
+        act(() => {
+            result.current.clearStoredValues()
+        })
+        expect(remove).toHaveBeenCalledWith(storageKey)
+        expect(result.current.lastSavedAt).toBeUndefined()
+        expect(readStoredForm(storageKey)).not.toBeNull()
+        expect(onError).not.toHaveBeenCalled()
+    })
+
     it('restores and updates the hash when localStorage access throws', () => {
         blockLocalStorage()
         window.history.replaceState(null, '', '/#q=Paris')

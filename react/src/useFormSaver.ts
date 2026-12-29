@@ -549,17 +549,13 @@ export const useFormSaver = <TValues extends FormSaverValuesConstraint<TValues>>
             return
         }
 
-        try {
-            clearSaveTimer()
-            cancelFocusedAutosave()
-            removeStoredForm(storageKey, storage)
-            isDirtyRef.current = false
-            pendingSaveRef.current = false
-            setLastSavedAt(undefined)
-        } catch (error) {
-            onErrorRef.current?.(error)
-        }
-    }, [clearSaveTimer, cancelFocusedAutosave, onErrorRef, storage, storageKey])
+        clearSaveTimer()
+        cancelFocusedAutosave()
+        removeStoredForm(storageKey, storage)
+        isDirtyRef.current = false
+        pendingSaveRef.current = false
+        setLastSavedAt(undefined)
+    }, [clearSaveTimer, cancelFocusedAutosave, storage, storageKey])
 
     const clearUrlHashValues = useCallback((): void => {
         if (storage === false) {

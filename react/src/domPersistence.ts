@@ -53,6 +53,7 @@ export function connectDomPersistence(
         urlHashHistoryMode: historyMode
     } = config
     const storageOptions = storage === false ? null : { storage, mergeUnknownKeys }
+    const missingStorageKey = storage !== false && !storageKey
     const defaults = () => collectDomFormDefaultValues(root, controlOptions)
     const prepare = (values: FormSaverValues) => {
         const { mapBeforeSave } = callbacks.current
@@ -96,7 +97,7 @@ export function connectDomPersistence(
     }
 
     const save = (unloading: boolean) => {
-        if (storageOptions && !storageKey) {
+        if (missingStorageKey) {
             return null
         }
         try {
@@ -128,7 +129,7 @@ export function connectDomPersistence(
     }
 
     const load = (hashChange: boolean) => {
-        if (storageOptions && !storageKey) {
+        if (missingStorageKey) {
             return null
         }
         try {

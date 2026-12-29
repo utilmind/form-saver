@@ -16,7 +16,7 @@ The React implementation saves values in a single JSON object and restores them 
 
 ## Installation
 
-Use React 18 or later. The package provides ES modules and TypeScript declarations. In a Next.js App Router project, put the hook in a Client Component.
+Use React 18 or later. This branch ships ES2020 modules and TypeScript declarations. For older browsers, transpile the package in your application build. In a Next.js App Router project, put the hook in a Client Component.
 
 ```bash
 npm install form-saver-react@0.3.0

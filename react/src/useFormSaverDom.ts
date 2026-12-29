@@ -177,13 +177,9 @@ export const useFormSaverDom = <TRoot extends HTMLElement = HTMLElement>(
             return
         }
 
-        try {
-            controller.current?.cancel()
-            removeStoredForm(storageKey, storage)
-            setLastSavedAt(undefined)
-        } catch (error) {
-            callbacks.current.onError?.(error)
-        }
+        controller.current?.cancel()
+        removeStoredForm(storageKey, storage)
+        setLastSavedAt(undefined)
     }, [storage, storageKey])
 
     const clearUrlHashValues = useCallback((): void => {
