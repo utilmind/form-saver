@@ -1,9 +1,10 @@
 # Changelog
 
-React and jQuery have independent version numbers. Each package lists its own release status.
+Vanilla, React and jQuery have independent version numbers. Each package lists its own release status.
 
 ## Unreleased
 
+- Added `npm run pack:vanilla` and included Vanilla in `npm run pack:all`. The Vanilla archive contains Full and Lite ES modules, standalone scripts and declarations. Packaging checks the installed archive in an isolated project.
 - Fixed Vanilla and React handling of field names such as `constructor`, `toString` and `__proto__` in partial drafts, checkbox groups and URL parameters. Returned value maps keep their normal object prototype.
 - Preserved the current `history.state` when React, Vanilla Full or jQuery updates or clears form parameters in the URL.
 - Fixed React hash synchronization and manual restoration exposing excluded or stale draft fields. Forms sharing a storage key retain their drafts. Outside active URL forms, standalone `restoreUrlHashFromStorage` now requires `defaultValues` to identify shareable fields.

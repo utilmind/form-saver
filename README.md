@@ -128,6 +128,7 @@ Each library has its own version and package metadata. All workspace manifests s
 
 | Directory | Package | Purpose |
 | --- | --- | --- |
+| [vanilla/](./vanilla/) | `form-saver-vanilla` | Dependency-free Full and Lite builds |
 | [react/](./react/) | `form-saver-react` | React hooks and scope component |
 | [jquery/](./jquery/) | `form-saver-jquery` | Classic jQuery plugin |
 | [demo/react/](./demo/react/) | `form-saver-react-demo` | Local Vite demo |
@@ -158,7 +159,8 @@ Run one of these commands from the repository root. Each command tests the selec
 | --- | --- |
 | `npm run pack:react` | ESM, declarations, source maps and matching TypeScript sources |
 | `npm run pack:jquery` | Readable and minified ES5 scripts plus TypeScript declarations at the package root |
-| `npm run pack:all` | Both independent archives |
+| `npm run pack:vanilla` | Full and Lite ES modules, standalone browser scripts and TypeScript declarations in one archive |
+| `npm run pack:all` | Three independent archives for React, jQuery and Vanilla |
 
 `npm run pack:release` remains a jQuery-only alias. On Windows, `react/_build-and-pack.bat` runs `npm run pack:react`. Running `npm pack` directly in a workspace uses its private development manifest.
 

@@ -46,6 +46,8 @@ export function pack(directory, files, entries) {
         assert.ok(paths.includes(expected), 'Missing entry: ' + expected)
     }
 
-    console.log(join(destination, archive.filename))
+    const path = join(destination, archive.filename)
+    console.log(path)
     console.log(archive.integrity)
+    return path
 }

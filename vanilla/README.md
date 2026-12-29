@@ -4,16 +4,26 @@ Full and Lite save named browser controls without runtime dependencies. Both use
 
 Field names such as `constructor`, `toString` and `__proto__` work like ordinary names. Use `Object.keys(values)` to list saved fields, since a form can also contain a field named `hasOwnProperty`.
 
-| Build | Workspace import | Standalone browser file | Native ES module |
+| Build | ESM import | Standalone browser file | Native ES module |
 | --- | --- | --- | --- |
 | Full | `form-saver-vanilla` | `dist/form-saver.min.js` | `dist/form-saver.js` |
 | Lite | `form-saver-vanilla/lite` | `dist/form-saver.lite.min.js` | `dist/form-saver.lite.js` |
 
-This workspace is private and unreleased. From the repository root, run `npm ci` with Node.js 24 and then `npm run build:vanilla`.
+## Local installation before release
+
+Full and Lite ship together in one package. From the repository root with Node.js 24, run `npm ci` and then `npm run pack:vanilla`. This builds both variants, runs their tests and installs the archive in a temporary project to verify the entry points, types and browser scripts. The workspace stays private.
+
+To try the archive in another project, replace the path below with the path to your checkout.
+
+```sh
+npm install /path/to/form-saver/_packs/form-saver-vanilla-0.1.0.tgz
+```
+
+For a local build without packing, run `npm run build:vanilla` in the repository root.
 
 ## Browser script (Full)
 
-Serve the generated browser file and initialize after the form exists. The paths below assume the checkout is the server root.
+Serve the selected browser file from the package’s `dist/` directory and initialize after the form exists. The example assumes you copied the Full script to `/js/`. Both scripts expose `FormSaver.init`.
 
 ```html
 <form id="settings">
@@ -21,7 +31,7 @@ Serve the generated browser file and initialize after the form exists. The paths
     <label><input type="checkbox" name="rotate"> Rotate</label>
 </form>
 
-<script src="/vanilla/dist/form-saver.min.js"></script>
+<script src="/js/form-saver.min.js"></script>
 <script>
     const settings = FormSaver.init('#settings', {
         storageKey: 'map-settings',
@@ -32,7 +42,7 @@ Serve the generated browser file and initialize after the form exists. The paths
 
 ## ES modules and TypeScript
 
-Both workspace entries include TypeScript declarations. For native browser modules, use the built ES files directly. Lite works well for settings that should stay local.
+Both package entries include TypeScript declarations. For native browser modules, use the built ES files directly. Lite works well for settings that should stay local.
 
 ```js
 import { initFormSaver } from 'form-saver-vanilla/lite'

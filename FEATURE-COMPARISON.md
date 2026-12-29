@@ -6,7 +6,7 @@ Choose `useFormSaver` for controlled React state. For a direct comparison with `
 
 ## Vanilla Full and Lite (unreleased)
 
-[Both Vanilla builds](./vanilla/README.md) run without a framework. In this branch they share event handling, debounce and focused autosave with `useFormSaverDom` and `FormSaverScope`. Controlled React forms use their own state lifecycle. The jQuery adapter shares timers, input filtering, storage access and URL helpers with Vanilla. Direct jQuery handlers preserve synthetic edits and custom value hooks. The tables below compare the two published packages.
+[Both Vanilla builds](./vanilla/README.md) share one npm archive. Import `form-saver-vanilla` for Full or `form-saver-vanilla/lite` for Lite. Both run without a framework. In this branch they share event handling, debounce and focused autosave with `useFormSaverDom` and `FormSaverScope`. Controlled React forms use their own state lifecycle. The jQuery adapter shares timers, input filtering, storage access and URL helpers with Vanilla. Direct jQuery handlers preserve synthetic edits and custom value hooks. The tables below compare the two published packages.
 
 | Behavior | Vanilla | Comparison |
 | --- | --- | --- |
