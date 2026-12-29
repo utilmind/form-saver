@@ -49,6 +49,7 @@ function normalize(
         if (options.storageKey) {
             return options as FormSaverOptions & { storageKey: string }
         }
+
         // Preserve the historic key and never opt keyless forms into password storage.
         return {
             // eslint-disable-next-line @typescript-eslint/no-base-to-string -- matches Web Storage coercion
