@@ -4,6 +4,8 @@ Vanilla, React and jQuery have independent version numbers. Each package lists i
 
 ## Unreleased
 
+- jQuery now restores enabled and disabled states for `.save-disabled-state` controls, including flag-only links such as `#d-city=0`. Disabled flags no longer prevent recovery of a focused edit on reload.
+
 - jQuery now stores a cleared radio group as JSON `null`. Reloading a draft preserves the cleared selection even when `writeEmpty` omits it from the URL. Native reset still restores the HTML default.
 
 - React now isolates records when `storageKey` changes in either hook. Pending edits and unchanged URL parameters from the previous record no longer populate the new draft.
@@ -22,7 +24,7 @@ Vanilla, React and jQuery have independent version numbers. Each package lists i
 - **Breaking jQuery storage change.** Drafts now use `{ values, meta: { savedAt } }` with optional `meta.disabled`. [Migrate old drafts](./jquery/README.md#url-encoding-and-older-links) or change the storage key. `onLoadStorage` receives field values only.
 - Fixed jQuery restoring HTML defaults after clearing inputs and textareas. Native reset still restores the defaults.
 
-- Consolidated storage selection across all adapters. The React `getStorage(false)` helper returns `null` without touching browser storage. The jQuery bundle now fits within 4 KiB gzip.
+- Consolidated storage selection across all adapters. The React `getStorage(false)` helper returns `null` without touching browser storage.
 
 - **Breaking jQuery API change.** Use a single options object for initialization and global save/load calls. Removed positional flags, string shorthand, legacy storage aliases, implicit draft keys and the unscoped reload marker. Supply a nonempty `storageKey` unless `storage: false`. Update URL-only and session callers before upgrading to avoid unintended local writes. Cleanup helpers now select storage by name. All jQuery versions restore in DOM order. Replace `keyField: true` with an explicit name in `urlHash.keyField`. See [migration examples](./jquery/README.md#url-encoding-and-older-links).
 

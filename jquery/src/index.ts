@@ -298,11 +298,23 @@ function load(form: JQuery, config: FormSaverOptions, navigation?: boolean) {
     const controls = scan(form, config.includePasswords)
     const groups = groupByName(controls)
     const hash = urlHash ? getFormOwnedHashBody(location.hash, keepPrefix) : ''
+
+    // A d- parameter can be the only field in a link. Compare it with draft
+    // metadata, not the values dictionary, when recovering a focused edit.
+    const flags = dictionary<number>()
+    for (const field of controls) {
+        if (field.classList.contains(disabledClass)) {
+            flags['d-' + field.name] = Number(
+                Array.isArray(meta.disabled) && meta.disabled.indexOf(field.name) >= 0
+            )
+        }
+    }
+
     const values = dictionary<string | string[] | null | undefined>()
     let recognized = false as boolean
     forEachHashParam(hash, (name, raw) => {
         const group = groups[name] as Control[] | undefined
-        recognized ||= !!group
+        recognized ||= !!group || name in flags
         if (multiple(group)) {
             const list = (values[name] ||= []) as string[]
             raw.split(',').forEach((item) => list.push(decodeHashParamComponent(item)))
@@ -331,6 +343,9 @@ function load(form: JQuery, config: FormSaverOptions, navigation?: boolean) {
 
     // The compact draft omits initially empty text and unchanged single checkboxes.
     function reloadValue(name: string) {
+        if (name in flags) {
+            return flags[name]
+        }
         const value = getField(data, name)
         return value === undefined && writeEmpty && name in groups
             ? resetValue(groups[name])
@@ -390,18 +405,19 @@ function load(form: JQuery, config: FormSaverOptions, navigation?: boolean) {
         try {
             const { type, name } = field
             const el = $(field) as Plugins
-            if (el.hasClass(disabledClass)) {
-                const flag = recognized ? fromHash('d-' + name) : undefined
-                const disabled =
-                    flag === undefined && !(recognized && resetMissing)
-                        ? Array.isArray(meta.disabled) && meta.disabled.indexOf(name) >= 0
-                        : Number(flag) > 0
-                if (disabled) {
-                    el.prop('disabled', true)
-                        .closest('div')
-                        .find('button i')
-                        .removeClass('fa-eye')
-                        .addClass('fa-eye-slash')
+            if (field.classList.contains(disabledClass)) {
+                const flag = 'd-' + name
+                const explicit = recognized && (flag in values || resetMissing)
+                if (explicit || draft) {
+                    const disabled = explicit ? Number(values[flag]) > 0 : !!flags[flag]
+                    if (field.disabled !== disabled) {
+                        field.disabled = disabled
+                        ++changed
+                    }
+                    el.closest('div')
+                        .find('button i.fa-eye, button i.fa-eye-slash')
+                        .toggleClass('fa-eye', !disabled)
+                        .toggleClass('fa-eye-slash', disabled)
                 }
             }
             let value = resolve(name)

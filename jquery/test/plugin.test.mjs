@@ -295,6 +295,115 @@ for (const file of [pkg.main, pkg.unpkg]) {
             assert.equal(resets, 1)
         })
 
+        const disabledMarkup =
+            '<div><input class="save-disabled-state" name="city">' +
+            '<button><i class="fa fa-eye"></i></button><button><i class="fa fa-search"></i></button></div>' +
+            '<input name="country" disabled>'
+
+        test('restores both disabled states and leaves omitted flags alone on navigation', (t) => {
+            const window = loadPlugin(t, source)
+            const clock = useClock(t, window)
+            const form = window.jQuery('#filters').html(disabledMarkup)
+            const city = form[0].elements.city
+            const icon = form.find('i').first()
+            const navigate = (hash) => {
+                window.history.replaceState(null, '', hash)
+                window.dispatchEvent(new window.Event('hashchange'))
+                clock.tick(100)
+            }
+            window.history.replaceState(null, '', '#city=Paris&d-city=1')
+            form.initFormSaver({ storageKey: 'draft', urlHash: true, debounceMs: 0 })
+            clock.tick(100)
+            assert.equal(city.disabled, true)
+            assert.equal(icon.hasClass('fa-eye-slash'), true)
+            navigate('#city=Berlin')
+            assert.equal(city.disabled, true)
+            navigate('#city=Rome&d-city=0&d-country=0')
+            assert.equal(city.value, 'Rome')
+            assert.equal(city.disabled, false)
+            assert.equal(icon.hasClass('fa-eye-slash'), false)
+            assert.equal(icon.hasClass('fa-eye'), true)
+            assert.equal(form.find('i').last().attr('class'), 'fa fa-search')
+            assert.equal(form[0].elements.country.disabled, true)
+            assert.equal(JSON.parse(window.localStorage.getItem('draft')).meta.disabled, undefined)
+            form.saveForm()
+            assert.equal(window.location.hash, '#city=Rome')
+            let restored = 0
+            form.on('restore', () => {
+                ++restored
+            })
+            navigate('#d-city=1')
+            assert.equal(city.disabled, true)
+            navigate('#d-city=0')
+            assert.equal(restored, 2)
+            assert.equal(city.disabled, false)
+            assert.equal(city.value, 'Rome')
+        })
+
+        test('restores enabled drafts, respects explicit flags and leaves fresh markup alone', (t) => {
+            const window = loadPlugin(t, source)
+            const form = window.jQuery('#filters').html(disabledMarkup)
+            const city = form[0].elements.city
+            const options = { storageKey: 'draft', debounceMs: 0 }
+            city.disabled = true
+            form.initFormSaver(options)
+            assert.equal(city.disabled, true)
+            form.saveForm()
+            window.history.replaceState(null, '', '#city=Rome&d-city=0')
+            window.loadForm(form, { ...options, urlHash: true })
+            assert.equal(city.disabled, false)
+            form.saveForm()
+            city.disabled = true
+            window.loadForm(form, options)
+            assert.equal(city.disabled, false)
+        })
+
+        test('URL-only disabled flags honor keyField, keepPrefix and resetMissing', (t) => {
+            const window = loadPlugin(t, source)
+            const form = window.jQuery('#filters').html(disabledMarkup)
+            const city = form[0].elements.city
+            const urlHash = { keepPrefix: true, keyField: 'city' }
+            const options = { storage: false, urlHash }
+            const load = (hash) => {
+                window.history.replaceState(null, '', '#map&' + hash)
+                window.loadForm(form, options)
+            }
+            load('city=Paris&d-city=1')
+            assert.equal(city.disabled, true)
+            load('d-city=0')
+            assert.equal(city.disabled, true)
+            load('city=Rome')
+            assert.equal(city.disabled, true)
+            urlHash.resetMissing = true
+            load('city=Berlin')
+            assert.equal(city.disabled, false)
+            assert.equal(city.value, 'Berlin')
+        })
+
+        for (const flag of ['0', '1']) {
+            test('a d-city=' + flag + ' link preserves a focused edit on reload', (t) => {
+                const window = loadPlugin(t, source)
+                const options = { storageKey: 'draft', urlHash: true }
+                const hash = '#city=Paris&d-city=' + flag + '&note=old'
+                const markup = disabledMarkup + '<input name="note">'
+                window.history.replaceState(null, '', hash)
+                const form = window.jQuery('#filters').html(markup).initFormSaver(options)
+                const note = form[0].elements.note
+                note.focus()
+                note.value = 'latest'
+                window.dispatchEvent(new window.Event('beforeunload'))
+
+                const reload = loadPlugin(t, source)
+                reload.history.replaceState(null, '', hash)
+                Object.assign(reload.performance, { getEntriesByType: () => [{ type: 'reload' }] })
+                Object.assign(reload.localStorage, window.localStorage)
+                Object.assign(reload.sessionStorage, window.sessionStorage)
+                const restored = reload.jQuery('#filters').html(markup).initFormSaver(options)
+                assert.equal(restored[0].elements.note.value, 'latest')
+                assert.equal(restored[0].elements.city.disabled, flag === '1')
+            })
+        }
+
         test('initializes standalone check-all and partial reset utilities only once', (t) => {
             const window = loadPlugin(t, source)
             const form = window

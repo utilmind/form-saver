@@ -211,7 +211,11 @@ The preview contains just the form parameters. If a map owns the first segment, 
 
 **Draft migration.** Like Vanilla and React, jQuery stores `{ values, meta: { savedAt } }`. The timestamp is in milliseconds. To keep a flat draft, move `_fs_ts` to `meta.savedAt`, move the optional `_fs_disabled` list to `meta.disabled` and put all remaining fields in `values`. Unconverted flat drafts are ignored and the next save replaces them. The `onLoadStorage` callback receives only `values`. Use separate keys across adapters because jQuery stores lists as JSON strings and changed checkboxes as numbers.
 
-Initialization no longer accepts `reset`. To remove one draft explicitly, use `localStorage.removeItem('form')`. To clear a prefix use `clearStorageKeys('form-')` without a wildcard. The UI helpers and `resetMissing` are independent. Disabled field names for `.save-disabled-state` live in the draft under `meta.disabled`. Old separate keys are left untouched. The URL still uses `d-` parameters.
+Initialization no longer accepts `reset`. To remove one draft explicitly, use `localStorage.removeItem('form')`. To clear a prefix use `clearStorageKeys('form-')` without a wildcard. The UI helpers and `resetMissing` are independent. Disabled field names for `.save-disabled-state` live in the draft under `meta.disabled`. Old separate keys are left untouched. Only controls with this class participate in disabled-state restoration.
+
+For example, `#city=Paris&d-city=1` disables the city field. Following `#d-city=0` enables it without changing its value, provided any required `keyField` is present. During navigation, omitting `d-city` leaves the current state alone unless `resetMissing` is enabled. With that option, a recognized link enables controls whose flags are missing. A saved draft lists only disabled fields, so restoring it enables other participating controls. With no draft or applicable flag, the HTML state is preserved.
+
+Automatic URL writes include only active flags (`d-city=1`). Avoid naming another field `d-city` if `city` uses this feature.
 
 **Migrating from 1.2.1.** Regenerate links containing JSON arrays or literal unescaped plus signs. For example, replace `#tags=%5B%22a%22%2C%22b%22%5D` with `#tags=a,b`. JSON-looking text now represents one literal item. Encode field names as well as values. Existing multi-select drafts and field load callbacks still use JSON strings. Same-name checkbox groups now save their selected values together as a JSON string.
 
