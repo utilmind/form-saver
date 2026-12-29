@@ -33,7 +33,7 @@ try {
         manifest.files.filter((file) => file.startsWith('dist/')),
         {
             main: 'dist/form-saver.js',
-            types: 'dist/vanilla/src/index.d.ts',
+            types: 'dist/vanilla/src/full.d.ts',
             unpkg: 'dist/form-saver.min.js',
             jsdelivr: 'dist/form-saver.min.js'
         }

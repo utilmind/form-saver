@@ -28,10 +28,10 @@
         "url-hash"
     ],
     "main": "./dist/form-saver.js",
-    "types": "./dist/vanilla/src/index.d.ts",
+    "types": "./dist/vanilla/src/full.d.ts",
     "exports": {
         ".": {
-            "types": "./dist/vanilla/src/index.d.ts",
+            "types": "./dist/vanilla/src/full.d.ts",
             "import": "./dist/form-saver.js"
         },
         "./lite": {
@@ -46,7 +46,7 @@
         "dist/form-saver.lite.js",
         "dist/form-saver.min.js",
         "dist/form-saver.lite.min.js",
-        "dist/vanilla/src/index.d.ts",
+        "dist/vanilla/src/full.d.ts",
         "dist/vanilla/src/lite.d.ts",
         "dist/vanilla/src/controller.d.ts",
         "dist/core/domController.d.ts",

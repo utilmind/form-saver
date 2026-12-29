@@ -3,7 +3,7 @@
 import { act, cleanup, fireEvent, render, renderHook } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { initFormSaver } from '../../vanilla/src/index'
+import { initFormSaver } from '../../vanilla/src/full'
 import {
     createFormUrl,
     FormSaverScope,
