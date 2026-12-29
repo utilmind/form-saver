@@ -4,6 +4,8 @@ Vanilla, React and jQuery have independent version numbers. Each package lists i
 
 ## Unreleased
 
+- Fixed jQuery `includePasswords: true` for password-only edits, focused autosave and reload recovery. Password fields remain excluded by default.
+
 - Fixed jQuery `.reset-fields` when a control named `reset` hides the native form method, including pages with the optional `resetForm()` plugin.
 
 - Fixed React DOM `resetValues()` and `resetDomFormValues()` when a control named `reset` shadows the native form method.

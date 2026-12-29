@@ -118,6 +118,8 @@ Use a unique `storageKey` for each independent draft. URL-only forms can omit th
 
 Set `restoreOnInit: false` to bind the form without applying a draft or changing the address on startup. Later edits, explicit `loadForm(form, options)` calls and enabled hash navigation still work. Register per-field transformations before initialization, for example `$('#city').data('load', function (value) { return value == null ? value : value.trim(); });`.
 
+**Password fields are excluded by default.** With `includePasswords: true`, editing a password alone triggers the configured save event and focused autosave. Saving can expose the value as plain text in browser storage and, with URL sync, in history and shared links. Keep this option off for real credentials. Use `.no-save` to exclude specific fields even when the option is on.
+
 Enable URL synchronization with `urlHash: true` or customize it with an object.
 
 ```js

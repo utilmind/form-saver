@@ -245,7 +245,7 @@ function save(form: JQuery, config: FormSaverOptions, trigger?: Trigger) {
             if (unloading && saved) {
                 const field = document.activeElement as Control | null
                 const marker =
-                    field?.name && field.type !== 'password' && controls.indexOf(field) >= 0
+                    field?.name && controls.indexOf(field) >= 0
                         ? JSON.stringify({ name: field.name, savedAt })
                         : undefined
                 update(getStorage('session'), unloadKey(storageKey, config.storage), marker)
@@ -632,7 +632,7 @@ $.fn.initFormSaver = function (options: FormSaverOptions) {
             }
         }
         // Direct jQuery bindings also receive triggerHandler and non-bubbling edits.
-        scan(form).forEach((field) => {
+        scan(form, config.includePasswords).forEach((field) => {
             const el = $(field)
             const text =
                 field.tagName !== 'SELECT' && field.type !== 'checkbox' && field.type !== 'radio'

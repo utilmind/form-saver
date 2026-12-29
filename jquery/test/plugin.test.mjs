@@ -1242,6 +1242,106 @@ for (const file of [pkg.main, pkg.unpkg]) {
             assert.equal(window.localStorage.length, 0)
         })
 
+        for (const saveEvent of ['change', 'input']) {
+            test('includePasswords saves a password-only ' + saveEvent + ' after debounce', (t) => {
+                const window = loadPlugin(t, source)
+                const clock = useClock(t, window)
+                const form = window
+                    .jQuery('#filters')
+                    .html(
+                        '<input type="password" name="pass"><input type="password" name="skip" class="no-save">'
+                    )
+                form.initFormSaver({
+                    storageKey: 'draft',
+                    includePasswords: true,
+                    restoreOnInit: false,
+                    saveEvent,
+                    debounceMs: 50
+                })
+                form.find('[name=skip]').val('ignored').trigger(saveEvent)
+                clock.tick(50)
+                assert.equal(window.localStorage.draft, undefined)
+                form.find('[name=pass]').val('edit').trigger(saveEvent)
+                clock.tick(49)
+                assert.equal(window.localStorage.draft, undefined)
+                clock.tick(1)
+                assert.deepEqual(JSON.parse(window.localStorage.draft).values, { pass: 'edit' })
+                assert.equal(window.location.hash, '#50.4501,30.5234,12z&category=cafes')
+            })
+        }
+
+        test('includePasswords enables focused autosave and session restore', (t) => {
+            const window = loadPlugin(t, source)
+            const clock = useClock(t, window)
+            const form = window.jQuery('#filters').html('<input type="password" name="pass">')
+            const options = {
+                storageKey: 'draft',
+                storage: 'session',
+                includePasswords: true,
+                autosaveMs: 200
+            }
+            form.initFormSaver(options)
+            const field = form.find('input')
+            field[0].focus()
+            field.val('edit').trigger('input')
+            clock.tick(199)
+            assert.equal(window.sessionStorage.draft, undefined)
+            clock.tick(1)
+            assert.equal(JSON.parse(window.sessionStorage.draft).values.pass, 'edit')
+            assert.equal(window.localStorage.draft, undefined)
+            field.val('')
+            window.loadForm(form, options)
+            assert.equal(field.val(), 'edit')
+        })
+
+        test('passwords stay out of drafts and links by default', (t) => {
+            const window = loadPlugin(t, source)
+            const form = window.jQuery('#filters').append('<input type="password" name="pass">')
+            window.history.replaceState(null, '', '#category=parks&pass=ignored')
+            form.initFormSaver({ storageKey: 'draft', urlHash: true, debounceMs: 0 })
+            const field = form.find('[name=pass]')
+            assert.equal(field.val(), '')
+            field.val('private').trigger('input').trigger('change')
+            assert.equal(window.location.hash, '#category=parks&pass=ignored')
+            form.find('[name=category]').val('shops').trigger('change')
+            window.dispatchEvent(new window.Event('beforeunload'))
+            assert.equal(window.location.hash, '#category=shops')
+            assert.deepEqual(JSON.parse(window.localStorage.draft).values, { category: 'shops' })
+        })
+
+        test('includePasswords recovers a focused edit over a stale hash on reload', (t) => {
+            const window = loadPlugin(t, source)
+            const options = {
+                storageKey: 'draft',
+                urlHash: true,
+                includePasswords: true,
+                debounceMs: 0
+            }
+            const html = '<input type="password" name="pass">'
+            const form = window.jQuery('#filters').html(html).initFormSaver(options)
+            const field = form.find('input')
+            field.val('old')
+            form.saveForm()
+            assert.equal(window.location.hash, '#pass=old')
+            field[0].focus()
+            field.val('new').trigger('input')
+            window.dispatchEvent(new window.Event('beforeunload'))
+            const marker = JSON.parse(window.sessionStorage.getItem('fs-unload-field:local:draft'))
+            assert.deepEqual(marker, {
+                name: 'pass',
+                savedAt: JSON.parse(window.localStorage.draft).meta.savedAt
+            })
+
+            const reload = loadPlugin(t, source)
+            Object.assign(reload.performance, { getEntriesByType: () => [{ type: 'reload' }] })
+            Object.assign(reload.localStorage, window.localStorage)
+            Object.assign(reload.sessionStorage, window.sessionStorage)
+            reload.history.replaceState(null, '', window.location.hash)
+            reload.jQuery('#filters').html(html).initFormSaver(options)
+            assert.equal(reload.jQuery('input').val(), 'new')
+            assert.equal(reload.location.hash, '')
+        })
+
         test('preserves password opt-in and partial reset exclusions', (t) => {
             const window = loadPlugin(t, source)
             const form = window
