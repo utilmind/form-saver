@@ -278,6 +278,7 @@ const filters = useFormSaver({
 Pass the same two options to `useFormSaverDom`, or use `<FormSaverScope storage={false} urlHash>…</FormSaverScope>`. For a map, use `urlHash: { keepFirstHashPart: true }` to preserve the first segment, even when empty.
 
 - Omit `storageKey`. Any supplied key is ignored. FormSaver never accesses local or session storage, even on reload. Existing drafts remain untouched.
+- The automatic hash omits empty strings, empty lists and checkboxes at their defaults. With the default merge mode, omitted fields keep their initial or live values. To share explicit clears, use `createFormUrl(location.href, { city: '', tags: [] })` with matching receiving fields. A bare map prefix cannot clear the form, even in replace mode.
 - A recognized link restores the form. Otherwise the form starts with its defaults. With both storage and URL sync off, edits stay in memory and the URL is untouched.
 - `clearUrlHashValues()` clears the form parameters and cancels pending saves without resetting the inputs. `clearStoredValues()` does nothing and the hook's `restoreUrlHashFromStorage()` returns `null`. A save updates `lastSavedAt` and fires `onSave` only when it changes the hash.
 - Normal save timing still applies. On `beforeunload`, FormSaver tries to write pending edits to the hash. A browser can reload the previous URL, with no stored fallback. Call `saveForm()` before a programmatic reload or opt into `saveEvent: 'input', debounceMs: 0` to update the link as you type.

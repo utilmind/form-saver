@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { URL } from 'node:url'
 import { createFormUrl, initFormSaver } from 'form-saver-vanilla'
 import { JSDOM } from 'jsdom'
 
@@ -87,6 +88,81 @@ for (const storage of ['localStorage', 'sessionStorage']) {
         assert.equal(fields.city.value, 'unsaved')
     })
 }
+
+function openFilters(t, hash, restoreMode) {
+    const { window, init, urlHash, location, navigate } = setup(t, hash)
+    const form = window.document.forms[0]
+    form.innerHTML = `
+        <input name="city" value="Paris">
+        <input name="country">
+        <input name="tags" type="checkbox" value="a" checked>
+        <input name="tags" type="checkbox" value="b">
+        <input name="show" type="checkbox" checked>`
+    const saver = init({ storage: false, urlHash: { ...urlHash, restoreMode } })
+    return { saver, fields: form.elements, location, navigate, urlHash }
+}
+
+test('URL-only compact and explicit links restore cleared text and lists differently', (t) => {
+    const { saver, fields, location, urlHash } = openFilters(t, '#map')
+    fields.city.value = ''
+    fields.country.value = 'France'
+    fields.tags[0].checked = false
+    saver.saveForm()
+    const compact = location.hash
+    const values = saver.getValues()
+    const explicit = new URL(createFormUrl(location.href, values, urlHash)).hash
+    assert.equal(compact, '#map&country=France')
+    assert.equal(explicit, '#map&city=&country=France&tags=&show=1')
+    assert.equal(location.hash, compact)
+    saver.destroy()
+
+    const merged = openFilters(t, compact)
+    assert.deepEqual(merged.saver.getValues(), {
+        city: 'Paris',
+        country: 'France',
+        tags: ['a'],
+        show: true
+    })
+    merged.saver.destroy()
+    const replaced = openFilters(t, compact, 'replace')
+    assert.deepEqual(replaced.saver.getValues(), values)
+    replaced.saver.destroy()
+    const shared = openFilters(t, explicit)
+    assert.deepEqual(shared.saver.getValues(), values)
+    shared.saver.destroy()
+})
+
+test('returning to a checkbox default omits it from compact links but not explicit links', (t) => {
+    const { saver, fields, location, navigate, urlHash } = openFilters(t, '#map')
+    fields.show.checked = false
+    saver.saveForm()
+    assert.match(location.hash, /&show=0/)
+    fields.show.checked = true
+    saver.saveForm()
+    const compact = location.hash
+    assert.doesNotMatch(compact, /show=/)
+    const explicit = createFormUrl(location.href, saver.getValues(), urlHash)
+
+    navigate('#other&show=0')
+    navigate(compact)
+    assert.equal(fields.show.checked, false)
+    navigate(explicit)
+    assert.equal(fields.show.checked, true)
+    saver.destroy()
+})
+
+test('a map prefix alone cannot signal a cleared URL-only form even in replace mode', (t) => {
+    const { saver, fields, location } = openFilters(t, '#map', 'replace')
+    fields.city.value = ''
+    fields.tags[0].checked = false
+    saver.saveForm()
+    assert.equal(location.hash, '#map')
+    saver.destroy()
+    const reopened = openFilters(t, '#map', 'replace')
+    assert.equal(reopened.fields.city.value, 'Paris')
+    assert.deepEqual(reopened.saver.getValues().tags, ['a'])
+    reopened.saver.destroy()
+})
 
 test('missing or empty key uses storage on load and ignores invalid navigation', (t) => {
     const { init, fields, seed, navigate, urlHash } = setup(t, '#map&city=Paris')

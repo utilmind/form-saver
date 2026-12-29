@@ -16,7 +16,7 @@ Choose `useFormSaver` for controlled React state. For a direct comparison with `
 | Selection and reset | Named controls, scoped reset, ignores `.no-save` controls and containers | Uses the React DOM value model. Reset leaves excluded fields alone |
 | URL | Full opts in with `urlHash`. Lite never touches the URL | Full uses the React options and the shared React/jQuery wire format |
 | Link-only mode | Full supports `storage: false` with `urlHash` enabled | Same as React. jQuery uses `noUseStorage: 1` |
-| Partial links | Full merges by default, supports replacement, string `keyField` and map prefixes | Like React DOM, initial links patch drafts and navigation patches live fields |
+| Partial links | Full merges by default, supports replacement, string `keyField` and map prefixes. [Explicit links](./vanilla/README.md#partial-links-and-explicit-values) can include clears omitted from the automatic hash | Like React DOM, initial links patch drafts and navigation patches live fields |
 | Link generation | Full exports `createFormUrl` and preserves `history.state` with `push` or `replace` | Same helper and history modes as React |
 | Shared drafts | Full writes eligible fields from the current container to the URL | Other saved keys can remain in storage without appearing in the link |
 | Framework features | None | React controlled inputs and jQuery Typeahead stay in their adapters |
