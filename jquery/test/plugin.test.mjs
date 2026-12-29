@@ -1,13 +1,14 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
+import process from 'node:process'
 import { describe, test } from 'node:test'
 import { URL } from 'node:url'
 import { parse } from 'acorn'
 import { JSDOM } from 'jsdom'
 
 const require = createRequire(import.meta.url)
-const jquery = readFileSync(require.resolve('jquery'), 'utf8')
+const jquery = readFileSync(process.env.JQUERY_FILE || require.resolve('jquery'), 'utf8')
 const pkg = require('../dist/package.json')
 
 function blockStorage(window, name) {
@@ -27,6 +28,9 @@ function loadPlugin(t, source, beforeLoad) {
     t.after(() => window.close())
 
     window.eval(jquery)
+    if (process.env.JQUERY_VERSION) {
+        assert.equal(window.jQuery.fn.jquery, process.env.JQUERY_VERSION)
+    }
     beforeLoad?.(window)
     window.eval(source)
 
@@ -50,6 +54,7 @@ test('the distribution exposes both browser files and keeps jQuery external', ()
             assert.fail('Missing ES5 semicolon on line ' + location.line)
         }
     })
+    assert.equal(pkg.types, './form-saver.d.ts')
     assert.equal(pkg.name, workspace.name)
     assert.equal(pkg.version, workspace.version)
     assert.deepEqual(pkg.peerDependencies, workspace.peerDependencies)
@@ -73,6 +78,155 @@ for (const file of [pkg.main, pkg.unpkg]) {
             assert.equal(typeof window.jQuery.fn.saveForm, 'function')
             assert.equal(typeof window.loadForm, 'function')
             assert.equal(typeof window.saveForm, 'function')
+        })
+
+        test('keeps ignored subtrees and focused autosave without modern DOM helpers', (t) => {
+            const window = loadPlugin(t, source, (page) => {
+                page.Element.prototype.closest = undefined
+                page.Number.isFinite = undefined
+            })
+            const clock = useClock(t, window)
+            const form = window.jQuery('#filters')
+            form.append('<div class="no-save"><input name="secret" value="omit"></div>')
+            form.initFormSaver({ storageKey: 'old', load: false, noUseHash: true, autosaveMs: 50 })
+            const input = form.find('[name=category]')
+            input[0].focus()
+            input.val('Riga').trigger('input')
+            clock.tick(50)
+            const data = JSON.parse(window.localStorage.getItem('old'))
+            assert.equal(data.category, 'Riga')
+            assert.equal(data.secret, undefined)
+        })
+
+        test('keeps legacy keyField selection and writes shared URLs in DOM order', (t) => {
+            const window = loadPlugin(t, source)
+            const form = window
+                .jQuery('#filters')
+                .html(
+                    '<select name="city"><option>Paris</option><option>Berlin</option></select>' +
+                        '<input name="country" value="France"><textarea name="label">Place</textarea>'
+                )
+            const names = form
+                .find(
+                    'input[name]:not([type="password"]):not([type="file"]):not([type="image"]):not([type="hidden"]):not([readonly]),textarea[name]:not([readonly]),select[name]'
+                )
+                .get()
+                .map((el) => el.name)
+            const hash = window.saveForm(form, 'preview', false, true, 1)
+            assert.deepEqual(
+                hash
+                    .slice(1)
+                    .split('&')
+                    .map((item) => item.split('=')[0]),
+                ['city', 'country', 'label']
+            )
+            const first = names[0]
+            const value = first === 'city' ? 'Berlin' : 'Germany'
+            window.history.replaceState(null, '', '#' + first + '=' + value)
+            form.initFormSaver({ noUseStorage: 1, keyField: true })
+            assert.equal(form.find('[name="' + first + '"]').val(), value)
+        })
+
+        test('keeps noConflict, Typeahead, load transforms and restore timestamps', (t) => {
+            const window = loadPlugin(t, source, (page) => page.jQuery.noConflict())
+            const $ = window.jQuery
+            const form = $('#filters')
+            const input = form.find('input').addClass('tt-input')
+            const calls = []
+            $.fn.typeahead = function (command, value) {
+                calls.push([command, value])
+                return this.val(value)
+            }
+            input.data('load', (value) => value.toUpperCase())
+            window.localStorage.setItem('draft', JSON.stringify({ category: 'tea', _fs_ts: 123 }))
+            const options = { storageKey: 'draft', noUseHash: true, debounceMs: 0 }
+            const restores = []
+            form.on('restore', (event, timestamp) => restores.push(timestamp))
+            assert.equal(form.initFormSaver(options).initFormSaver(options), form)
+            assert.deepEqual(calls, [['val', 'TEA']])
+            assert.deepEqual(restores, [123])
+            assert.equal(form.data('isLoadingStorage'), 0)
+            assert.equal(form.data('initFormSaver'), options)
+            assert.equal(form.saveForm(), form)
+            assert.equal(JSON.parse(window.localStorage.getItem('draft')).category, 'TEA')
+        })
+
+        test('supports valHooks and direct synthetic edits with a flat legacy draft', (t) => {
+            const window = loadPlugin(t, source)
+            const $ = window.jQuery
+            const form = $('#filters')
+            const field = form.find('input')
+            const hooks = []
+            $.valHooks.text = {
+                get: (el) => (el.value ? el.value.toUpperCase() : ''),
+                set(el, value) {
+                    hooks.push(value)
+                    el.value = value.toLowerCase()
+                    return value
+                }
+            }
+            window.localStorage.setItem('legacy', '{"category":"Tea","_fs_ts":42}')
+            form.initFormSaver({ storageKey: 'legacy', noUseHash: true, debounceMs: 0 })
+            assert.deepEqual(hooks, ['Tea'])
+            assert.equal(field[0].value, 'tea')
+            field[0].value = 'coffee'
+            field.triggerHandler('change')
+            const data = JSON.parse(window.localStorage.getItem('legacy'))
+            assert.equal(data.category, 'COFFEE')
+            assert.equal(typeof data._fs_ts, 'number')
+            assert.equal(window.saveForm(form, 'legacy', false, true, 1), '#category=COFFEE')
+            window.removeStoredJsonKeys('legacy', 'category')
+            assert.deepEqual(JSON.parse(window.localStorage.getItem('legacy')), {
+                _fs_ts: data._fs_ts
+            })
+        })
+
+        test('preserves disabled-state keys, CSS classes and the optional reset plugin', (t) => {
+            const window = loadPlugin(t, source)
+            const $ = window.jQuery
+            const form = $('#filters').html(
+                '<div><input class="save-disabled-state" name="city">' +
+                    '<button type="button"><i class="fa-eye"></i></button></div>' +
+                    '<button type="button" class="reset-fields"></button>'
+            )
+            window.history.replaceState(null, '', '#city=Berlin&d-city=1')
+            let resets = 0
+            $.fn.resetForm = function () {
+                ++resets
+                return this
+            }
+            form.initFormSaver({ storageKey: 'settings', debounceMs: 0 })
+            assert.equal(form.find('input').prop('disabled'), true)
+            assert.equal(form.find('i').hasClass('fa-eye-slash'), true)
+            form.saveForm()
+            assert.equal(window.localStorage.getItem('settingsd-city'), '1')
+            assert.equal(window.location.hash, '#city=Berlin&d-city=1')
+            form.find('.reset-fields').trigger('click')
+            assert.equal(resets, 1)
+        })
+
+        test('initializes standalone check-all and partial reset utilities only once', (t) => {
+            const window = loadPlugin(t, source)
+            const form = window
+                .jQuery('#filters')
+                .html(
+                    '<div class="group"><input type="checkbox" name="tag" value="a">' +
+                        '<input type="checkbox" name="tag" value="b" checked>' +
+                        '<input name="city" data-def="Paris"><input name="keep" class="no-reset" value="Riga"></div>' +
+                        '<button class="check-all" data-within=".group" data-check="1"></button>' +
+                        '<button class="reset-fields" data-reset-block=".group"></button>'
+                )
+            const changes = []
+            form.find(':checkbox').on('change', function () {
+                changes.push(this.value)
+            })
+            form.initFormSaverUtils().initFormSaverUtils()
+            form.find('.check-all').trigger('click')
+            assert.deepEqual(changes, ['a'])
+            form.find('.reset-fields').trigger('click')
+            assert.equal(form.find(':checked').length, 0)
+            assert.equal(form.find('[name=city]').val(), 'Paris')
+            assert.equal(form.find('[name=keep]').val(), 'Riga')
         })
 
         test('the package entry loads after jQuery and preserves the map position', (t) => {

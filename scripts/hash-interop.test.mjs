@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
+import process from 'node:process'
 import test from 'node:test'
 import { URL } from 'node:url'
 
@@ -16,7 +17,7 @@ import { readFormValuesFromUrlHash } from '../react/dist/core/urlHash.js'
 
 const require = createRequire(new URL('../jquery/package.json', import.meta.url))
 const { JSDOM } = require('jsdom')
-const jquery = readFileSync(require.resolve('jquery'), 'utf8')
+const jquery = readFileSync(process.env.JQUERY_FILE || require.resolve('jquery'), 'utf8')
 const plugin = readFileSync(new URL('../jquery/dist/form-saver.js', import.meta.url), 'utf8')
 
 const vanilla = readFileSync(new URL('../vanilla/dist/form-saver.min.js', import.meta.url), 'utf8')

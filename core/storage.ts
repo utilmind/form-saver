@@ -24,7 +24,7 @@ import type {
 const DEF_STORAGE = 'localStorage' as const // alternative is 'sessionStorage', but localStorage is more commonly used for form saving
 
 // Returns browser storage only on the client. This keeps the module safe for SSR.
-const getWindowStorage = (storageName: BrowserStorageName): Storage | null => {
+export const getWindowStorage = (storageName: BrowserStorageName): Storage | null => {
     if (typeof window !== 'undefined') {
         try {
             // Access might throw an error if cookies/storage are blocked
@@ -37,7 +37,7 @@ const getWindowStorage = (storageName: BrowserStorageName): Storage | null => {
 }
 
 // Parses stored JSON without throwing, because storage may contain stale or invalid data.
-const safeParseJson = (value: string | null): unknown => {
+export const safeParseJson = (value: string | null): unknown => {
     if (value) {
         try {
             return JSON.parse(value)

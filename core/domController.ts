@@ -53,6 +53,46 @@ export interface DomControls {
     cancel: () => void
 }
 
+// Native and synthetic event adapters share one deadline and debounce per form.
+export function createEditTimers() {
+    let debounce: ReturnType<typeof setTimeout> | undefined
+    let deadline: ReturnType<typeof setTimeout> | undefined
+    let editing: Element | undefined
+
+    function cancelAutosave() {
+        clearTimeout(deadline)
+        editing = undefined
+    }
+
+    return {
+        cancelAutosave,
+        scheduleAutosave(field: Element, delay: number, save: () => void) {
+            if (editing !== field && typeof delay === 'number' && delay > 0 && delay < Infinity) {
+                cancelAutosave()
+                editing = field
+                deadline = setTimeout(() => {
+                    editing = undefined
+                    if (document.activeElement === field) {
+                        save()
+                    }
+                }, delay)
+            }
+        },
+        schedule(delay: number, save: () => void) {
+            clearTimeout(debounce)
+            if (delay > 0) {
+                debounce = setTimeout(save, delay)
+            } else {
+                save()
+            }
+        },
+        cancel() {
+            clearTimeout(debounce)
+            cancelAutosave()
+        }
+    }
+}
+
 // The owner decides when to hydrate and how to persist a snapshot.
 export function createDomController<Extra extends object>(
     root: HTMLElement,
@@ -64,18 +104,14 @@ export function createDomController<Extra extends object>(
         debounceMs = DEF_FORM_SAVER_DEBOUNCE_MS,
         autosaveMs = DEF_FORM_SAVER_AUTOSAVE_MS
     } = options
-    let debounce: ReturnType<typeof setTimeout> | undefined
-    let deadline: ReturnType<typeof setTimeout> | undefined
-    let editing: Element | undefined
+    const timers = createEditTimers()
     let lastInput: HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement | undefined
     let savedValue: string | undefined
     let destroyed = false
     let pending = false
 
     const cancel = () => {
-        clearTimeout(debounce)
-        clearTimeout(deadline)
-        editing = undefined
+        timers.cancel()
         lastInput = undefined
         pending = false
         window.removeEventListener('beforeunload', flush)
@@ -148,20 +184,8 @@ export function createDomController<Extra extends object>(
             lastInput = field
             savedValue = undefined
             // The deadline belongs to the first unsaved edit, independent of the debounce.
-            if (
-                Number.isFinite(autosaveMs) &&
-                autosaveMs > 0 &&
-                editing !== field &&
-                (saveEvent !== 'input' || debounceMs > 0)
-            ) {
-                clearTimeout(deadline)
-                editing = field
-                deadline = setTimeout(() => {
-                    editing = undefined
-                    if (document.activeElement === field) {
-                        saveForm()
-                    }
-                }, autosaveMs)
+            if (saveEvent !== 'input' || debounceMs > 0) {
+                timers.scheduleAutosave(field, autosaveMs, saveForm)
             }
             if (saveEvent !== 'input') {
                 markPending()
@@ -172,14 +196,12 @@ export function createDomController<Extra extends object>(
             lastInput = undefined
             return
         }
-        clearTimeout(debounce)
         if (debounceMs > 0) {
             markPending()
-            debounce = setTimeout(saveForm, debounceMs)
         } else {
             pending = true
-            saveForm()
         }
+        timers.schedule(debounceMs, saveForm)
     }
 
     const saver: DomController & Extra = {

@@ -1,6 +1,6 @@
 # FormSaver after the first npm releases
 
-The completed items below target React 0.3.0 and jQuery 2.0.0. [Compare current behavior](./FEATURE-COMPARISON.md) before changing either API. Keep jQuery small. The future TypeScript adapter will share the Vanilla core and preserve the legacy plugin API and Typeahead integration. ES5 syntax is only required for the existing standalone build. Share test cases where behavior overlaps.
+The completed items below target React 0.3.0 and jQuery 2.0.0. [Compare current behavior](./FEATURE-COMPARISON.md) before changing either API. Keep jQuery small. The TypeScript adapter now shares core helpers and timers with Vanilla. Preserve the plugin API, Typeahead integration and ES5 browser builds. Share test cases where behavior overlaps.
 
 ## Agreed work
 

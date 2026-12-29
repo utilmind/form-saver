@@ -11,7 +11,7 @@
 
 import type { FormSaverValue, FormSaverValues, FormSaverValuesConstraint } from './types.js'
 
-const DEF_DOM_CONTROL_SELECTOR = 'input[name], textarea[name], select[name]'
+export const DEF_DOM_CONTROL_SELECTOR = 'input[name], textarea[name], select[name]'
 const DEF_DOM_IGNORE_SELECTOR = '[data-form-saver-ignore], .no-save'
 
 export interface DomControlOptions {
@@ -25,7 +25,7 @@ export interface DomControlOptions {
     ignoreSelector?: string
 }
 
-type SupportedControl = HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement
+export type SupportedControl = HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement
 
 const hasOwnValue = (values: FormSaverValues, name: string): boolean =>
     Object.prototype.hasOwnProperty.call(values, name)
@@ -60,6 +60,18 @@ export const withoutIgnoredFields = <T extends FormSaverValuesConstraint<T>>(
     return filtered
 }
 
+// Legacy adapters may include named buttons, but never files or hidden input data.
+export function isPersistableInput(input: HTMLInputElement, includePasswords?: boolean) {
+    const type = input.type
+    return (
+        !input.readOnly &&
+        type !== 'file' &&
+        type !== 'hidden' &&
+        type !== 'image' &&
+        (type !== 'password' || !!includePasswords)
+    )
+}
+
 // Use the same eligibility rules for delegated events and complete form scans.
 export const isDomControl = (
     ctrl: Element,
@@ -74,14 +86,10 @@ export const isDomControl = (
         const input = field as HTMLInputElement
         const type = input.type
         return (
-            !input.readOnly &&
+            isPersistableInput(input, options.includePasswords) &&
             type !== 'button' &&
-            type !== 'file' &&
-            type !== 'hidden' &&
-            type !== 'image' &&
             type !== 'reset' &&
-            type !== 'submit' &&
-            (type !== 'password' || !!options.includePasswords)
+            type !== 'submit'
         )
     }
 

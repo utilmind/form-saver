@@ -1,0 +1,681 @@
+import {
+    DEF_FORM_SAVER_AUTOSAVE_MS,
+    DEF_FORM_SAVER_DEBOUNCE_MS,
+    DEF_FORM_SAVER_HASH_ARRAY_SEPARATOR
+} from '../../core/defaults.js'
+import { createEditTimers } from '../../core/domController.js'
+import {
+    DEF_DOM_CONTROL_SELECTOR,
+    isIgnoredControl,
+    isPersistableInput,
+    type SupportedControl as Control
+} from '../../core/domControls.js'
+import { getWindowStorage, safeParseJson } from '../../core/storage.js'
+import {
+    combineHash,
+    decodeHashParamComponent,
+    getFirstHashPart,
+    getFormOwnedHashBody,
+    serializeHashArray,
+    serializeHashParam,
+    subscribeToHashChanges
+} from '../../core/urlHash.js'
+
+const $ = jQuery
+const init = 'initFormSaver'
+const loading = 'isLoadingStorage'
+const markerKey = 'fs-unload-field'
+const disabledClass = 'save-disabled-state'
+const selection = 'select, [type="checkbox"], [type="radio"]'
+const fields =
+    'input[name]:not([type="file"]):not([type="image"]):not([type="hidden"]):not([readonly]),textarea[name]:not([readonly]),select[name]'
+
+type Options = string | FormSaverOptions
+type Plugins = JQuery & {
+    typeahead?: (command: string, value: unknown) => void
+    resetForm?: () => void
+}
+type Trigger = 'input' | 'change' | 'autosave' | 'beforeunload'
+
+function delay(value: unknown, fallback = 0) {
+    const n = parseInt(String(value))
+    return n >= 0 ? n : fallback
+}
+
+function normalize(
+    options: Options | undefined,
+    positional: FormSaverOptions
+): FormSaverOptions & { storageKey: string } {
+    if (options && typeof options === 'object') {
+        if (options.storageKey) {
+            return options as FormSaverOptions & { storageKey: string }
+        }
+        // Preserve the historic key and never opt keyless forms into password storage.
+        const {
+            keep1stHash,
+            noUseHash,
+            noUseStorage,
+            keyField,
+            arraySeparator,
+            restoreMode,
+            debounceMs
+        } = options
+        return {
+            // eslint-disable-next-line @typescript-eslint/no-base-to-string -- matches Web Storage coercion
+            storageKey: String(options),
+            keep1stHash,
+            noUseHash,
+            noUseStorage,
+            keyField,
+            arraySeparator,
+            restoreMode,
+            debounceMs
+        }
+    }
+    positional.storageKey = options || 'form'
+    return positional as FormSaverOptions & { storageKey: string }
+}
+
+function formStorage(mode?: FormSaverFlag) {
+    return Number(mode) < 0
+        ? getWindowStorage('sessionStorage')
+        : mode
+          ? null
+          : getWindowStorage('localStorage')
+}
+
+function read(storage: Storage | null, key: string) {
+    try {
+        const data = storage && safeParseJson(storage.getItem(key))
+        if (data && typeof data === 'object') {
+            return data as FormSaverDraft
+        }
+    } catch {
+        // Blocked storage must not prevent URL restoration.
+    }
+}
+
+function update(storage: Storage | null, key: string, value?: string) {
+    if (storage) {
+        try {
+            if (value === undefined) {
+                storage.removeItem(key)
+            } else {
+                storage.setItem(key, value)
+            }
+            return true
+        } catch {
+            // Keep using the URL when the storage quota is exhausted.
+        }
+    }
+    return false
+}
+
+function unloadKey(key: string, mode?: FormSaverFlag) {
+    return markerKey + (Number(mode) < 0 ? ':session:' : ':local:') + key
+}
+
+function takeFocus(key: string, mode: FormSaverFlag | undefined, data: FormSaverDraft) {
+    try {
+        const id = unloadKey(key, mode)
+        const raw = sessionStorage.getItem(id)
+        const legacy = sessionStorage.getItem(markerKey)
+        if (raw) {
+            sessionStorage.removeItem(id)
+        }
+        if (legacy) {
+            sessionStorage.removeItem(markerKey)
+        }
+        const nav = (window.performance as Partial<Performance> | undefined)?.getEntriesByType?.(
+            'navigation'
+        )[0] as PerformanceNavigationTiming | undefined
+        if (nav && nav.type !== 'reload') {
+            return
+        }
+        if (!raw) {
+            return legacy
+        }
+        const marker = safeParseJson(raw) as { savedAt: number; name: string } | null
+        if (marker && marker.savedAt === data._fs_ts) {
+            return marker.name
+        }
+    } catch {
+        // Session storage is optional, even for local drafts.
+    }
+}
+
+function scan(form: JQuery, passwords?: FormSaverFlag, restoring = false) {
+    const controls: Control[] = []
+    const groups = Object.create(null) as Record<string, Control[]>
+    form.each(function () {
+        // Keep 1.7 selector order for restore events and keyField: true.
+        // Serialize in DOM order so shared URLs match the other adapters.
+        const nodes =
+            restoring && $.fn.jquery.indexOf('1.7') === 0
+                ? $(this).find<Control>(fields)
+                : this.querySelectorAll<Control>(DEF_DOM_CONTROL_SELECTOR)
+        for (let i = 0; i < nodes.length; ++i) {
+            const field = nodes[i]
+            if (
+                (field.tagName === 'INPUT' &&
+                    !isPersistableInput(field as HTMLInputElement, !!passwords)) ||
+                (field.tagName === 'TEXTAREA' && (field as HTMLTextAreaElement).readOnly) ||
+                (typeof field.closest === 'function'
+                    ? isIgnoredControl(field, '.no-save')
+                    : $(field).closest('.no-save').length)
+            ) {
+                continue
+            }
+            controls.push(field)
+            const name = field.name
+            if (!(name in groups)) {
+                groups[name] = []
+            }
+            groups[name].push(field)
+        }
+    })
+    return { controls, groups }
+}
+
+function multiple(group?: Control[]) {
+    return (
+        group &&
+        (group[0].type === 'select-multiple' || (group[0].type === 'checkbox' && group.length > 1))
+    )
+}
+
+function timers(form: JQuery) {
+    let instance = form.data('fsTimers') as ReturnType<typeof createEditTimers> | undefined
+    if (!instance) {
+        instance = createEditTimers()
+        form.data('fsTimers', instance)
+    }
+    return instance
+}
+
+function save(form: JQuery, options?: Options, trigger?: Trigger) {
+    const config = normalize(options, {})
+    const { storageKey, arraySeparator = DEF_FORM_SAVER_HASH_ARRAY_SEPARATOR } = config
+    const storage = formStorage(config.noUseStorage)
+    const unloading = trigger === 'beforeunload'
+
+    function write() {
+        if (storage && form.data(loading)) {
+            return
+        }
+        const { controls, groups } = scan(form, config.storePasswords)
+        const store = Object.create(null) as FormSaverDraft
+        const params: string[] = []
+        // Automatic storage-only saves have no caller waiting for a preview.
+        const encode = !config.noUseHash || !trigger
+        for (const field of controls) {
+            const { name, type } = field
+            const group = groups[name]
+            let value: string | number | string[] | undefined
+            if (type === 'radio' || (type === 'checkbox' && group.length > 1)) {
+                if (group[0] !== field) {
+                    continue
+                }
+                const selected = group
+                    .filter((item) => (item as HTMLInputElement).checked)
+                    .map((item) => item.value)
+                value = type === 'radio' ? selected[0] : selected
+            } else if (type === 'checkbox') {
+                const input = field as HTMLInputElement
+                value = input.checked === input.defaultChecked ? undefined : Number(input.checked)
+            } else {
+                // Preserve valHooks, including old jQuery's null for an empty multi-select.
+                const raw = $(field).val() as string | string[] | number | null | undefined
+                value =
+                    raw !== undefined && raw !== null && raw !== ''
+                        ? raw
+                        : type === 'select-multiple'
+                          ? []
+                          : undefined
+            }
+            if (storage) {
+                store[name] = Array.isArray(value) ? JSON.stringify(value) : value
+            }
+            if (encode && value !== undefined) {
+                if (Array.isArray(value)) {
+                    const items = value.filter(Boolean)
+                    if (items.length) {
+                        params.push(serializeHashArray(name, items, arraySeparator))
+                    }
+                } else {
+                    params.push(serializeHashParam(name, String(value)))
+                }
+            }
+            if (field.classList.contains(disabledClass)) {
+                update(storage, storageKey + 'd-' + name, String(Number(field.disabled)))
+                if (field.disabled && encode) {
+                    params.push(serializeHashParam('d-' + name, '1'))
+                }
+            }
+        }
+        const hash = combineHash(
+            params.length ? '#' + params.join('&') : '',
+            config.keep1stHash ? getFirstHashPart(location.hash) : undefined
+        )
+        let saved = false
+        if (storage) {
+            store._fs_ts = Date.now()
+            saved = update(storage, storageKey, JSON.stringify(store))
+            if (unloading && saved) {
+                const field = document.activeElement as Control | null
+                const marker =
+                    field?.name && field.type !== 'password' && controls.indexOf(field) >= 0
+                        ? JSON.stringify({ name: field.name, savedAt: store._fs_ts })
+                        : undefined
+                update(formStorage(-1), unloadKey(storageKey, config.noUseStorage), marker)
+            }
+        }
+        if (!config.noUseHash && (!unloading || !saved)) {
+            history.replaceState(
+                null,
+                '',
+                location.origin + location.pathname + location.search + hash
+            )
+        }
+        return hash
+    }
+
+    const original = form.data(init) as FormSaverOptions | undefined
+    // A preview must not displace a pending storage save.
+    if (!storage && !trigger && !(Number(original?.noUseStorage) > 0)) {
+        return write()
+    }
+    const wait =
+        unloading || trigger === 'autosave' || (!storage && !trigger)
+            ? 0
+            : delay(
+                  config.debounceMs,
+                  !storage && trigger !== 'input' ? 0 : DEF_FORM_SAVER_DEBOUNCE_MS
+              )
+    const clock = timers(form)
+    if (!wait) {
+        clock.cancel()
+        return write()
+    }
+    if (trigger !== 'input') {
+        clock.cancelAutosave()
+    }
+    clock.schedule(wait, () => {
+        if (!config.noUseHash || original?.noUseHash) {
+            clock.cancelAutosave()
+        }
+        try {
+            write()
+        } catch {
+            // A deferred save can outlive its page or a third-party widget.
+        }
+    })
+}
+
+function load(form: JQuery, options: Options, navigation = false) {
+    const config = normalize(options, {})
+    const { storageKey, arraySeparator = DEF_FORM_SAVER_HASH_ARRAY_SEPARATOR } = config
+    const replace = config.restoreMode === 'replace'
+    const storage = formStorage(config.noUseStorage)
+    let data = (!navigation && read(storage, storageKey)) || {}
+    const { controls, groups } = scan(form, config.storePasswords, true)
+    const hash = config.noUseHash ? '' : getFormOwnedHashBody(location.hash, !!config.keep1stHash)
+    const values = Object.create(null) as Record<string, string | string[] | undefined>
+    let recognized = false
+    let required = config.keyField
+    for (const part of hash.replace(/^\?/, '').split('&')) {
+        if (!part) {
+            continue
+        }
+        const index = part.indexOf('=')
+        const name = decodeHashParamComponent(index < 0 ? part : part.slice(0, index))
+        const raw = index < 0 ? '' : part.slice(index + 1)
+        if (name in groups) {
+            recognized = true
+        }
+        if (multiple(groups[name])) {
+            const items = arraySeparator ? raw.split(arraySeparator) : [raw]
+            const previous = values[name]
+            values[name] = (Array.isArray(previous) ? previous : []).concat(
+                items.map(decodeHashParamComponent)
+            )
+        } else {
+            values[name] = decodeHashParamComponent(raw)
+        }
+    }
+
+    function fromHash(name: string) {
+        const value = values[name]
+        return Array.isArray(value)
+            ? value.length === 1 && !value[0]
+                ? '[]'
+                : JSON.stringify(value)
+            : (value ?? null)
+    }
+
+    function stored(name: string) {
+        return Object.prototype.hasOwnProperty.call(data, name) ? data[name] : null
+    }
+
+    function resolve(name: string) {
+        const value = recognized ? fromHash(name) : null
+        return value === null && !(recognized && replace) ? stored(name) : value
+    }
+
+    if (!navigation && storage) {
+        const focused = takeFocus(storageKey, config.noUseStorage, data)
+        if (config.onLoadStorage) {
+            data = config.onLoadStorage(data) || {}
+        }
+        // Only a stale focused field may lose to the reload draft.
+        if (
+            hash &&
+            focused &&
+            fromHash(focused) !== stored(focused) &&
+            Object.keys(values).every(
+                (name) =>
+                    name === focused ||
+                    (stored(name) !== null && fromHash(name) === String(stored(name)))
+            )
+        ) {
+            recognized = false
+            required = false
+        }
+    }
+    if (required && controls.length) {
+        const key = values[typeof required === 'string' ? required : controls[0].name]
+        if (!(Array.isArray(key) ? key[key.length - 1] : key)) {
+            recognized = false
+        }
+    }
+    if (navigation && !recognized) {
+        return false
+    }
+
+    form.data(loading, 1)
+    let changed = false
+    for (const field of controls) {
+        try {
+            const { type, name } = field
+            const el = $(field) as Plugins
+            let value = resolve(name)
+            if (navigation && !replace && value === null) {
+                continue
+            }
+            if (value === null && recognized && replace) {
+                value = multiple(groups[name])
+                    ? '[]'
+                    : type === 'checkbox'
+                      ? Number((field as HTMLInputElement).defaultChecked)
+                      : ''
+            }
+            const transform = el.data('load') as ((value: unknown) => unknown) | undefined
+            if (transform) {
+                value = transform(value)
+            }
+            const radio = type === 'radio'
+            if (radio || type === 'checkbox') {
+                if (value === null || (radio && !value && value !== '')) {
+                    continue
+                }
+                const input = field as HTMLInputElement
+                const list =
+                    !radio &&
+                    groups[name].length > 1 &&
+                    safeParseJson(typeof value === 'string' ? value : null)
+                const checked = radio
+                    ? input.value === value
+                    : Array.isArray(list)
+                      ? list.indexOf(input.value) >= 0
+                      : !!value && Number(value) !== 0
+                if (input.checked !== checked) {
+                    input.checked = checked
+                    if (!radio || checked) {
+                        el.trigger('change')
+                    }
+                    changed = true
+                }
+            } else if (value || value === '') {
+                if (type === 'select-multiple' && typeof value === 'string' && value[0] === '[') {
+                    const selected = safeParseJson(value)
+                    if (
+                        Array.isArray(selected) &&
+                        (selected.length || (field as HTMLSelectElement).selectedIndex >= 0)
+                    ) {
+                        el.val(selected as string[])
+                        changed = true
+                    }
+                    continue
+                }
+                const previous = el.val()
+                if (previous !== value) {
+                    if (el.typeahead && el.hasClass('tt-input')) {
+                        el.typeahead('val', value)
+                    } else {
+                        el.val(value as string)
+                    }
+                    el.trigger('change')
+                    if (navigation || previous === '') {
+                        changed = true
+                    }
+                }
+                if (el.hasClass(disabledClass) && Number(resolve('d-' + name)) > 0) {
+                    el.prop('disabled', true)
+                        .closest('div')
+                        .find('button i')
+                        .removeClass('fa-eye')
+                        .addClass('fa-eye-slash')
+                }
+            }
+        } catch (error) {
+            console.error(error)
+        }
+    }
+
+    // Mirror only towards the other destination. Never copy passwords during restoration.
+    save(form, {
+        storageKey,
+        keep1stHash: config.keep1stHash,
+        noUseHash: config.noUseHash || recognized,
+        noUseStorage: !storage || !recognized || config.noUseStorage,
+        arraySeparator
+    })
+    form.data(loading, 0)
+    if (!changed) {
+        return false
+    }
+    const result = (!recognized && data._fs_ts) || 1
+    form.trigger('restore', result)
+    return result
+}
+
+window.clearStorageKeys = (prefix, session) => {
+    const storage = formStorage(session ? -1 : 0)
+    if (!storage) {
+        return
+    }
+    const prefixes = Array.isArray(prefix) ? prefix : [prefix]
+    const keys: string[] = []
+    try {
+        for (let i = 0; i < storage.length; ++i) {
+            const key = storage.key(i)
+            if (key !== null && prefixes.some((item) => key.indexOf(item) === 0)) {
+                keys.push(key)
+            }
+        }
+    } catch {
+        return
+    }
+    for (const key of keys) {
+        update(storage, key)
+    }
+}
+
+window.removeStoredJsonKeys = (key, names, session) => {
+    const storage = formStorage(session ? -1 : 0)
+    const data = read(storage, key)
+    if (data) {
+        for (const name of Array.isArray(names) ? names : [names]) {
+            delete data[name]
+        }
+        update(storage, key, JSON.stringify(data))
+    }
+}
+
+$.fn.initFormSaverUtils = function () {
+    return this.each(function () {
+        const form = $(this) as Plugins
+        if (form.data('initFormSaverUtils')) {
+            return
+        }
+        form.data('initFormSaverUtils', 1)
+        form.find('.reset-fields').on('click', function (e) {
+            e.preventDefault()
+            const selector = $(this).data('reset-block') as string | undefined
+            const block = selector
+                ? selector[0] === '#'
+                    ? $(selector)
+                    : form.find(selector)
+                : form[0].tagName === 'FORM'
+                  ? undefined
+                  : form
+            let inputs: JQuery
+            if (block?.length) {
+                inputs = block.find(fields).not('.no-reset')
+                inputs.not(selection).each(function () {
+                    const el = $(this) as Plugins
+                    const field = this as HTMLInputElement
+                    field.value = (el.data('def') as string) || field.defaultValue
+                    if (el.hasClass('tt-input')) {
+                        el.typeahead?.('val', field.value)
+                    }
+                })
+                inputs.filter(':checked').prop('checked', false)
+                inputs.filter('select').each(function () {
+                    const select = this as HTMLSelectElement
+                    select.selectedIndex = select.multiple ? -1 : 0
+                })
+                block.trigger('reset')
+            } else {
+                if (form.resetForm) {
+                    form.resetForm()
+                } else {
+                    form.trigger('reset')
+                }
+                inputs = form.find(fields)
+            }
+            inputs.trigger('change').first().trigger('focus')
+        })
+        form.find('.check-all').on('click', function (e) {
+            e.preventDefault()
+            const link = $(this)
+            const check = !!link.data('check')
+            form.find<HTMLInputElement>(
+                String(link.data('within')) + ' input[type="checkbox"]'
+            ).each(function () {
+                if (this.checked !== check) {
+                    this.checked = check
+                    $(this).trigger('change')
+                }
+            })
+        })
+    })
+}
+
+$.fn.initFormSaver = function (options: Options = {}) {
+    return this.each(function () {
+        const form = $(this)
+        if (form.data(init)) {
+            return
+        }
+        form.data(init, options)
+        const config = typeof options === 'string' ? { storageKey: options } : options
+        if (config.reset) {
+            update(
+                formStorage(config.noUseStorage),
+                typeof config.reset === 'string' ? config.reset : config.storageKey || 'form'
+            )
+        } else if (config.load === undefined || config.load) {
+            load(form, options)
+        }
+
+        const interval =
+            config.autosaveMs === undefined ? DEF_FORM_SAVER_AUTOSAVE_MS : delay(config.autosaveMs)
+        const input = config.saveEvent === 'input'
+        const auto = interval && (!input || delay(config.debounceMs, DEF_FORM_SAVER_DEBOUNCE_MS))
+        const clock = timers(form)
+        const edit = (type: Trigger) => {
+            if (!form.data(loading)) {
+                save(form, options, type)
+            }
+        }
+        const change = () => edit('change')
+        const typing = function (this: Control) {
+            if (input) {
+                edit('input')
+            }
+            if (auto && document.activeElement === this) {
+                clock.scheduleAutosave(this, interval, () => edit('autosave'))
+            }
+        }
+        // Direct jQuery bindings also receive triggerHandler and non-bubbling edits.
+        for (const field of scan(form).controls) {
+            const el = $(field)
+            const text =
+                field.tagName !== 'SELECT' && field.type !== 'checkbox' && field.type !== 'radio'
+            if (!input || !text) {
+                el.on('change', change)
+            }
+            if (text && (input || auto)) {
+                el.on('input', typing)
+                if (auto) {
+                    el.on('blur', clock.cancelAutosave)
+                }
+            }
+        }
+        if (!config.noUseHash) {
+            subscribeToHashChanges(() => {
+                if (document.documentElement.contains(form[0])) {
+                    load(form, options, true)
+                }
+            })
+        }
+        window.addEventListener('beforeunload', () => edit('beforeunload'))
+        form.initFormSaverUtils()
+    })
+}
+
+$.fn.saveForm = function () {
+    return this.each(function () {
+        const form = $(this)
+        save(form, form.data(init) as Options | undefined)
+    })
+}
+
+window.saveForm = (target, options, keep1stHash, noUseHash, noUseStorage, storePasswords) =>
+    save(
+        $(target as HTMLElement),
+        normalize(options, { keep1stHash, noUseHash, noUseStorage, storePasswords })
+    )
+
+window.loadForm = (
+    target,
+    options,
+    keep1stHash,
+    noUseHash,
+    noUseStorage,
+    storePasswords,
+    onLoadStorage,
+    keyField
+) =>
+    load(
+        $(target as HTMLElement),
+        normalize(options, {
+            keep1stHash,
+            noUseHash,
+            noUseStorage,
+            storePasswords,
+            onLoadStorage,
+            keyField
+        })
+    )

@@ -30,7 +30,7 @@
 
 Use jQuery 1.7 through 3.x. FormSaver is a classic ES5 browser script. It registers `jQuery.fn.initFormSaver` on the global jQuery instance, including in WordPress no-conflict mode. Load jQuery once, followed by one FormSaver script.
 
-Version 2.0.0 requires `URLSearchParams` even when URL updates are disabled, because saving also builds the return value. For older browsers such as IE11, load a compatible polyfill before FormSaver.
+Use a browser with `URLSearchParams`. Manual saves can still build a link when URL updates are disabled. The TypeScript adapter skips link generation for automatic storage-only edits. For older browsers such as IE11, load a compatible polyfill before FormSaver.
 
 ### npm
 
@@ -211,7 +211,17 @@ npm install ../form-saver/_packs/form-saver-jquery-2.0.0.tgz
 
 ## Development
 
-From a source checkout, use `jquery/src/form-saver.src.js` directly or run `npm run build:jquery` for the minified `jquery/dist/form-saver.js`.
+The adapter in `jquery/src/index.ts` uses shared TypeScript modules from `core/`. From a checkout, run `npm run build:jquery` and load `jquery/dist/form-saver.src.js` or `jquery/dist/form-saver.js`. Update any local script tags that pointed at the old source file. The npm and CDN script paths stay the same.
+
+On jQuery 1.7, mixed input, textarea and select groups can have a different selector order from the DOM. Restoration preserves that order for `keyField: true` and change handlers. New links use DOM order like Vanilla and React. Existing links remain readable.
+
+The adapter build includes `form-saver.d.ts`. For a TypeScript application using classic scripts, install `@types/jquery` as a development dependency and include the package declarations in your application (for example, in `globals.d.ts`).
+
+```ts
+/// <reference types="form-saver-jquery" />
+```
+
+This adds the three jQuery methods and the four global helpers to the type system. Continue loading the scripts in the browser as described above.
 
 From the repository root, run `npm test --workspace form-saver-jquery` to build and test both scripts. Run `npm run size` to compare minified, gzip and Brotli sizes.
 

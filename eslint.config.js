@@ -14,6 +14,7 @@ const tsconfigRootDir = dirname(fileURLToPath(import.meta.url))
 
 const TS_FILES = [
     'core/**/*.ts',
+    'jquery/src/**/*.ts',
     'vanilla/src/**/*.ts',
     'react/src/**/*.{ts,tsx}',
     'react/test/**/*.{ts,tsx}',
@@ -47,7 +48,7 @@ export default [
         files: TS_FILES,
         languageOptions: {
             parserOptions: {
-                project: ['./react/tsconfig.eslint.json'],
+                project: ['./react/tsconfig.eslint.json', './jquery/tsconfig.json'],
                 tsconfigRootDir
             }
         },

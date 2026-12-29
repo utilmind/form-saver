@@ -4,6 +4,9 @@ React and jQuery have independent version numbers. Each package lists its own re
 
 ## Unreleased
 
+- Migrated jQuery to a TypeScript adapter with shared edit timers, DOM filters, URL and storage helpers. Both classic ES5 scripts retain their package paths. TypeScript declarations now cover the plugins and global helpers. From a source checkout, run `npm run build:jquery` and load `jquery/dist/form-saver.src.js` instead of `jquery/src/form-saver.src.js`.
+- Kept the legacy jQuery 1.7 restore order for `keyField: true` and events. New links can reorder parameters on mixed forms to match the DOM order used by React and Vanilla.
+- Fixed whole-form `.reset-fields` buttons without a target block, including the optional `resetForm()` integration.
 - Moved React DOM and FormSaverScope to the Vanilla DOM controller. Both React hooks reuse the storage read for change detection when merging a draft. The public API is unchanged.
 - Added Vanilla Full with optional URL sync, URL-only mode, partial links, map prefixes, shared link generation and reload recovery. Full and Lite share one DOM controller.
 - Added Vanilla Lite for native DOM controls with local or session drafts, debounced saves, focused autosave and pending edits on reload. ESM and standalone browser builds share the React storage format.

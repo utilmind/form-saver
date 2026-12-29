@@ -155,7 +155,7 @@ Run one of these commands from the repository root. Each command tests the selec
 | Command | Contents |
 | --- | --- |
 | `npm run pack:react` | ESM, declarations, source maps and matching TypeScript sources |
-| `npm run pack:jquery` | Readable and minified ES5 scripts at the package root |
+| `npm run pack:jquery` | Readable and minified ES5 scripts plus TypeScript declarations at the package root |
 | `npm run pack:all` | Both independent archives |
 
 `npm run pack:release` remains a jQuery-only alias. On Windows, `react/_build-and-pack.bat` runs `npm run pack:react`. Running `npm pack` directly in a workspace uses its private development manifest.

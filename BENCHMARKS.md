@@ -101,3 +101,27 @@ Separate full benchmark runs showed substantial variation even for unchanged jQu
 | localStorage + URL | 500 | 55.8 / 8.635 | 47.3 / 8.325 |
 
 Edit times were similar for small forms and lower for both 500-field cases in this run. Mount times moved in both directions. Treat small timing differences as noise until replicated.
+
+## jQuery TypeScript adapter
+
+The baseline is `fe9b99d`. The plugin still ships as a standalone ES5 script with jQuery external. The adapter bundles shared DOM filters, timing, storage access and hash helpers. It retains its own flat drafts, reload markers, value hooks and direct event bindings. Sizes exclude declarations and jQuery.
+
+| Build | Minified before / after | gzip before / after | Brotli before / after |
+| --- | ---: | ---: | ---: |
+| jQuery | 8,101 / 10,429 | 3,510 / 4,310 | 3,154 / 3,871 |
+| React | 24,565 / 24,781 | 8,741 / 8,814 | 7,899 / 7,997 |
+| Vanilla Lite | 5,980 / 6,186 | 2,525 / 2,598 | 2,259 / 2,329 |
+| Vanilla Full | 12,539 / 12,749 | 4,862 / 4,947 | 4,411 / 4,482 |
+
+For the four-version matrix, set `JQUERY_DIR` to a local directory containing trusted jQuery browser scripts named `1.7.js`, `1.12.4.js`, `2.2.4.js` and `3.7.1.js`. Run `npm run test:jquery:matrix` for both plugin files and URL interoperability, then `npm run benchmark` for 10, 100 and 500 fields. Unset the variable to restore the normal benchmark across all adapters.
+
+Separate runs varied enough to reverse the apparent result for 500 inputs with URL updates. The table uses a local paired variant of the benchmark in Chrome 159, alternating builds in the same session with nine samples per build and version. The jQuery 1.7 pair was repeated after adjusting its restore order. Each cell shows median **mount and restore / one edit and save** in ms for 500 text fields.
+
+| jQuery | Storage before | Storage after | Storage + URL before | Storage + URL after |
+| --- | ---: | ---: | ---: | ---: |
+| 1.7 | 31.7 / 2.060 | 28.2 / 0.550 | 34.2 / 5.915 | 32.8 / 4.295 |
+| 1.12.4 | 31.2 / 2.710 | 26.9 / 0.565 | 48.8 / 6.855 | 37.0 / 5.765 |
+| 2.2.4 | 30.8 / 2.400 | 26.0 / 0.550 | 34.7 / 6.080 | 28.9 / 4.580 |
+| 3.7.1 | 31.9 / 3.075 | 26.5 / 0.545 | 39.3 / 7.175 | 30.8 / 4.995 |
+
+Automatic storage-only saves skip URL encoding. Direct calls can still return the generated hash. The measurements cover immediate saves on text input and exclude third-party widget costs.

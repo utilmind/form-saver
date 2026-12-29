@@ -7,6 +7,9 @@ import process from 'node:process'
 import { chromium } from 'playwright-core'
 import { build } from 'vite'
 
+// Optional local fixtures let us compare the same plugin on older jQuery builds.
+const jqueryDir = process.env.JQUERY_DIR
+const versions = ['1.7', '1.12.4', '2.2.4', '3.7.1']
 const require = createRequire(import.meta.url)
 const { output } = await build({
     configFile: false,
@@ -22,6 +25,12 @@ const scripts = [
     readFileSync('jquery/dist/form-saver.js', 'utf8'),
     output[0].code
 ]
+const fixtures = new Map()
+if (jqueryDir) {
+    for (const version of versions) {
+        fixtures.set(version, readFileSync(jqueryDir + '/' + version + '.js', 'utf8'))
+    }
+}
 const lite = readFileSync('vanilla/dist/form-saver.lite.min.js', 'utf8')
 const full = readFileSync('vanilla/dist/form-saver.min.js', 'utf8')
 const browser = await chromium.launch({ channel: process.env.BENCH_CHANNEL || 'chrome' })
@@ -36,7 +45,7 @@ try {
         process.version,
         browser.version(),
         'jQuery',
-        require('jquery/package.json').version,
+        jqueryDir ? versions.join(', ') : require('jquery/package.json').version,
         'React',
         require('react/package.json').version
     )
@@ -47,8 +56,8 @@ try {
         route.fulfill({ contentType: 'text/html', body: '<!doctype html><body>' })
     )
     for (const urlHash of [false, true]) {
-        const modes = ['jquery', 'dom', 'controlled', 'full']
-        if (!urlHash) {
+        const modes = jqueryDir ? [...versions] : ['jquery', 'dom', 'controlled', 'full']
+        if (!jqueryDir && !urlHash) {
             modes.push('lite')
         }
         console.log(urlHash ? 'storage + hash' : 'storage')
@@ -57,8 +66,14 @@ try {
             for (let round = 0; round < 15; ++round) {
                 for (const mode of modes) {
                     await page.goto('http://localhost/')
+                    if (jqueryDir) {
+                        scripts[0] = fixtures.get(mode)
+                    }
                     for (const content of scripts) {
                         await page.addScriptTag({ content })
+                    }
+                    if (jqueryDir && round === 0) {
+                        assert.equal(await page.evaluate(() => globalThis.jQuery.fn.jquery), mode)
                     }
                     if (mode === 'lite' || mode === 'full') {
                         await page.addScriptTag({ content: mode === 'lite' ? lite : full })
@@ -75,7 +90,7 @@ try {
                                 )
                             ])
                         },
-                        { mode, count, urlHash }
+                        { mode: jqueryDir ? 'jquery' : mode, count, urlHash }
                     )
                     results[mode].push(sample)
                 }

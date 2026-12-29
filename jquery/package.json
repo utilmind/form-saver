@@ -9,10 +9,11 @@
         "url": "git+https://github.com/utilmind/form-saver.git",
         "directory": "jquery"
     },
-    "main": "./src/form-saver.src.js",
+    "main": "./dist/form-saver.src.js",
+    "types": "./src/form-saver.d.ts",
     "scripts": {
-        "build": "node scripts/build.mjs",
-        "test": "npm run build && node --test test/*.test.mjs",
+        "build": "tsc -p tsconfig.json && node scripts/build.mjs",
+        "test": "npm run build && tsc -p test/tsconfig.json && node --test test/*.test.mjs",
         "size": "npm run build && node scripts/size.mjs",
         "pack:release": "npm test && node scripts/pack.mjs"
     },
@@ -20,10 +21,13 @@
         "jquery": ">=1.7 <4"
     },
     "devDependencies": {
+        "@types/jquery": "^3.5.34",
         "acorn": "8.19.2",
         "jquery": "^3.7.1",
         "jsdom": "^29.1.1",
-        "terser": "5.51.4"
+        "terser": "5.51.4",
+        "typescript": "~6.0.3",
+        "vite": "^8.0.10"
     },
     "author": {
         "name": "Oleksii Kuznietsov",

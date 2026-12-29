@@ -98,7 +98,7 @@ const stripLeadingHashMarker = (hash: string): string =>
     hash.charAt(0) === '#' ? hash.slice(1) : hash
 
 /** Return the hash portion owned by FormSaver, excluding an optional opaque first segment. */
-const getFormOwnedHashBody = (hash: string, keepFirstHashPart: boolean): string => {
+export const getFormOwnedHashBody = (hash: string, keepFirstHashPart: boolean): string => {
     const hashBody = stripLeadingHashMarker(hash)
 
     if (!keepFirstHashPart) {
@@ -110,7 +110,7 @@ const getFormOwnedHashBody = (hash: string, keepFirstHashPart: boolean): string 
 }
 
 /** Return the opaque first hash segment that another component owns. */
-const getFirstHashPart = (hash: string): string => {
+export const getFirstHashPart = (hash: string): string => {
     const hashBody = stripLeadingHashMarker(hash)
     const delimiterIndex = hashBody.indexOf('&')
 
@@ -140,7 +140,7 @@ const encodeHashParamComponent = (value: string): string => {
 }
 
 /** Decode one raw URLSearchParams component without losing encoded array separators. */
-const decodeHashParamComponent = (value: string): string =>
+export const decodeHashParamComponent = (value: string): string =>
     new URLSearchParams(`value=${value}`).get('value') ?? ''
 
 /** Read raw encoded values for one hash parameter. */
@@ -174,7 +174,12 @@ const getSeparatedArrayParamValues = (
         rawValue.split(arraySeparator).map(decodeHashParamComponent)
     )
 
-const serializeHashParam = (name: string, value: string): string => {
+export function serializeHashArray(name: string, items: string[], separator: string | false) {
+    const prefix = encodeHashParamComponent(name) + '='
+    return prefix + items.map(encodeHashParamComponent).join(separator || '&' + prefix)
+}
+
+export const serializeHashParam = (name: string, value: string): string => {
     const params = new URLSearchParams()
     params.set(name, value)
     return params.toString()
@@ -462,16 +467,7 @@ export const serializeFormValuesToUrlHash = <TValues extends FormSaverValuesCons
                 continue
             }
 
-            if (arraySeparator) {
-                const encodedItems = serializedItems.map(encodeHashParamComponent)
-                serializedParams.push(
-                    `${encodeHashParamComponent(key)}=${encodedItems.join(arraySeparator)}`
-                )
-            } else {
-                for (const item of serializedItems) {
-                    serializedParams.push(serializeHashParam(key, item))
-                }
-            }
+            serializedParams.push(serializeHashArray(key, serializedItems, arraySeparator))
             continue
         }
 
@@ -498,7 +494,7 @@ export const serializeFormValuesToUrlHash = <TValues extends FormSaverValuesCons
     return serialized ? `#${serialized}` : ''
 }
 
-const combineHash = (hash: string, prefix?: string): string => {
+export const combineHash = (hash: string, prefix?: string): string => {
     if (prefix === undefined) {
         return hash
     }
