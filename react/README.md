@@ -198,7 +198,7 @@ const form = useFormSaver<SettingsForm>({
 - `keepFirstHashPart` defaults to `false`. Set it to `true` when another component owns the first hash segment before the first `&`. FormSaver then reads and writes only the remaining hash parameters while leaving that first segment intact. This is the React equivalent of the jQuery `keep1stHash` option and is useful with map viewport trackers.
 - `arraySeparator` defaults to `,`, so arrays are serialized as one compact comma-separated parameter. Set another non-empty string to use a different literal separator, or set it to `false` / `''` to use repeated parameters. Individual items are encoded before joining, so an occurrence of the separator inside a value is preserved.
 - `clearUrlHashValues()` removes only the synchronized FormSaver hash values. When `keepFirstHashPart` is enabled, the preserved first segment remains unchanged.
-- `restoreUrlHashFromStorage()` explicitly rebuilds the compact hash from the complete stored value set. Normally this is unnecessary because `urlHash: true` performs the same synchronization automatically when FormSaver initializes. It is useful when a router keeps the form component mounted while hiding and showing its route.
+- `restoreUrlHashFromStorage()` explicitly rebuilds the compact hash from eligible stored fields. Normally this is unnecessary because `urlHash: true` performs the same synchronization automatically when FormSaver initializes. It is useful when a router keeps the form component mounted while hiding and showing its route.
 
 ### Sharing the hash with map-track-pos
 
@@ -222,7 +222,7 @@ const filters = useFormSaver<FilterSettings>({
 
 ### Restoring the URL hash from storage
 
-Use the standalone `restoreUrlHashFromStorage` helper to rebuild the hash from saved values. Pass `defaultValues` when calling it outside an active FormSaver hook so default checkbox state can be omitted correctly:
+Use the standalone `restoreUrlHashFromStorage` helper to rebuild the hash from saved values. With no active URL-enabled forms for that storage key and storage area, pass `defaultValues` listing only fields safe to share. Without a template the helper returns `null` and leaves the URL unchanged. With active URL forms, explicit defaults can override checkbox defaults but cannot add excluded fields.
 
 ```ts
 restoreUrlHashFromStorage<SettingsForm>('settings-form', {
@@ -768,6 +768,8 @@ Example:
 
 Saving Form A updates `common` and `onlyA`, but does not delete `onlyB` from storage.
 Saving Form B updates `common` and `onlyB`, but does not delete `onlyA` from storage.
+
+When both forms enable `urlHash` and use the same storage area, either can update the URL with fields from both. Only mounted, enabled URL forms contribute field names. DOM forms use their current eligible controls. Controlled forms use `initialValues` and `bind.*` defaults, excluding bound `.no-save` fields. Neither `mergeUnknownKeys` nor `restoreUnknownKeys` makes additional stored fields shareable. Use separate storage keys if a field name is private in one form and public in another.
 
 ## Next.js notes
 

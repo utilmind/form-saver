@@ -87,17 +87,16 @@ export const useFormSaverDom = <TRoot extends HTMLElement = HTMLElement>(
         setRoot(node)
     }, [])
 
+    const hashDefaults = useCallback(() => {
+        const currentRoot = rootRef.current
+        return currentRoot ? collectDomFormDefaultValues(currentRoot, controlOptions) : {}
+    }, [controlOptions])
+
     useBrowserLayoutEffect(() => {
-        if (storage === false || !storageKey) {
-            return
+        if (enabled && urlHashEnabled && storage !== false && storageKey) {
+            return subscribeToUrlHashDefaultValues(storageKey, storage, hashDefaults)
         }
-
-        return subscribeToUrlHashDefaultValues(storageKey, storage, () => {
-            const currentRoot = rootRef.current
-
-            return currentRoot ? collectDomFormDefaultValues(currentRoot, controlOptions) : {}
-        })
-    }, [controlOptions, storage, storageKey])
+    }, [enabled, urlHashEnabled, hashDefaults, storage, storageKey])
 
     // Compare resolved options by value. Inline callbacks and hash objects must
     // not remount the controller or overwrite a field being edited.
@@ -207,11 +206,21 @@ export const useFormSaverDom = <TRoot extends HTMLElement = HTMLElement>(
         }
         return restoreStoredUrlHash<FormSaverValues>(storageKey, {
             storage,
+            defaultValues: enabled && urlHashEnabled ? undefined : hashDefaults(),
             historyMode: urlHashHistoryMode,
             keepFirstHashPart,
             arraySeparator: urlHashArraySeparator
         })
-    }, [keepFirstHashPart, storage, storageKey, urlHashArraySeparator, urlHashHistoryMode])
+    }, [
+        enabled,
+        hashDefaults,
+        keepFirstHashPart,
+        storage,
+        storageKey,
+        urlHashArraySeparator,
+        urlHashEnabled,
+        urlHashHistoryMode
+    ])
 
     const getValues = useCallback((): FormSaverValues => {
         return root ? collectDomFormValues(root, controlOptions) : {}

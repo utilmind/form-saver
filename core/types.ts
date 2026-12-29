@@ -56,6 +56,7 @@ export interface RestoreUrlHashFromStorageOptions<
     TValues extends FormSaverValuesConstraint<TValues> = FormSaverValues
 > extends ReadStoredFormOptions {
     historyMode?: FormSaverUrlHashHistoryMode
+    /** Outside active URL scopes, these keys specify which stored fields may enter the URL. */
     defaultValues?: Partial<TValues>
     /** Preserve the opaque first hash segment and synchronize FormSaver values after the first `&`. */
     keepFirstHashPart?: boolean

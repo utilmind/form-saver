@@ -1,9 +1,5 @@
 import type { DomControls, Draft } from '../../core/domController.js'
-import {
-    collectDomFormDefaultValues,
-    type DomControlOptions,
-    withoutIgnoredFields
-} from '../../core/domControls.js'
+import { collectDomFormDefaultValues, type DomControlOptions } from '../../core/domControls.js'
 import { subscribeToPageUnload } from '../../core/pageUnload.js'
 import { mergeFormValues, readStoredForm, writeStoredForm } from '../../core/storage.js'
 import type { BrowserStorageName, FormSaverValues } from '../../core/types.js'
@@ -12,6 +8,7 @@ import {
     getUrlSaveResult,
     resolveFormRestoreSource,
     type resolveUrlHashOptions,
+    selectUrlHashValues,
     subscribeToHashChanges,
     writeFormValuesToUrlHash
 } from '../../core/urlHash.js'
@@ -65,13 +62,14 @@ export function connectDomPersistence(
             stored && mergeUnknownKeys
                 ? mergeFormValues<FormSaverValues>(stored.values, values, true)
                 : values
+        const template =
+            storage === false
+                ? defaults()
+                : (getRegisteredUrlHashDefaultValues<FormSaverValues>(storageKey, storage) ?? {})
         writeFormValuesToUrlHash<FormSaverValues>(
-            withoutIgnoredFields(
-                combined,
-                root.querySelectorAll('.no-save[name], .no-save [name]')
-            ),
+            selectUrlHashValues<FormSaverValues>(combined, template),
             historyMode,
-            storage === false ? defaults() : getRegisteredUrlHashDefaultValues(storageKey, storage),
+            template,
             keepFirstHashPart,
             arraySeparator
         )

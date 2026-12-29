@@ -76,14 +76,15 @@ export const getRegisteredUrlHashDefaultValues = <
 >(
     storageKey: string,
     storage: BrowserStorageName
-): Partial<TValues> => {
-    const defaultValues: Partial<TValues> = {}
+): Partial<TValues> | undefined => {
+    let defaultValues: Partial<TValues> | undefined
 
     urlHashDefaultValuesSubscriptions.forEach((subscription) => {
         if (subscription.storageKey !== storageKey || subscription.storage !== storage) {
             return
         }
 
+        defaultValues ??= {}
         try {
             Object.assign(defaultValues, subscription.provider())
         } catch {
@@ -92,6 +93,24 @@ export const getRegisteredUrlHashDefaultValues = <
     })
 
     return defaultValues
+}
+
+// Storage can contain stale or private fields from other forms. Only live URL
+// templates authorize names, even when a save reuses an unchanged draft.
+export const selectUrlHashValues = <TValues extends FormSaverValuesConstraint<TValues>>(
+    values: Partial<TValues>,
+    defaults: Partial<TValues>
+): Partial<TValues> => {
+    let selected = values
+    for (const key in values) {
+        if (!Object.prototype.hasOwnProperty.call(defaults, key)) {
+            if (selected === values) {
+                selected = { ...values }
+            }
+            delete selected[key]
+        }
+    }
+    return selected
 }
 
 const stripLeadingHashMarker = (hash: string): string =>
@@ -583,10 +602,19 @@ export const restoreUrlHashFromStorage = <TValues extends FormSaverValuesConstra
     }
 
     const registeredDefaults = getRegisteredUrlHashDefaultValues<TValues>(storageKey, storage)
-    const defaultValues = Object.assign(registeredDefaults, options.defaultValues)
+    if (!registeredDefaults && !options.defaultValues) {
+        return null
+    }
+    const defaultValues = registeredDefaults ?? options.defaultValues ?? {}
+    if (registeredDefaults && options.defaultValues) {
+        Object.assign(
+            defaultValues,
+            selectUrlHashValues<TValues>(options.defaultValues, registeredDefaults)
+        )
+    }
 
     return writeFormValuesToUrlHash<TValues>(
-        stored.values,
+        selectUrlHashValues<TValues>(stored.values, defaultValues),
         options.historyMode,
         defaultValues,
         options.keepFirstHashPart,

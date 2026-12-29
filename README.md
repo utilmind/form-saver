@@ -48,6 +48,8 @@ See the [React API](./react/README.md#api) for typed binders, `useFormSaverDom` 
 
 ## jQuery plugin
 
+[form-saver-jquery 2.0.0](https://github.com/utilmind/form-saver/tree/9bc842d281a7c857b7b5f1f35fc8846aac7ed7fe) was the last release written directly in ES5 JavaScript. See the [readable ES5 source](https://github.com/utilmind/form-saver/blob/9bc842d281a7c857b7b5f1f35fc8846aac7ed7fe/jquery/src/form-saver.src.js) and [historical release notes](./CHANGELOG.md#form-saver-jquery-200--2026-12-28). The TypeScript adapter still builds classic ES5 browser scripts.
+
 Serve `form-saver.js` from the installed package as a classic script after jQuery. This example keeps the draft in browser storage and leaves the URL unchanged.
 
 ```html

@@ -65,7 +65,7 @@ Both packages can [share a hash with map-track-pos](./README.md#sharing-the-hash
 | Common fields | Text, textarea, checkbox, radio, select and multi-select. | Same native control types. |
 | Same-name checkboxes | DOM mode collects selected values into an array. | Same array format in the URL. Storage uses a JSON string for the group. |
 | Dynamic controls | DOM mode listens on the root and collects matching controls at save time. | Change listeners attach to controls present at initialization. A later full save can still discover new fields. |
-| Exclusions | `.no-save` on controls or ancestors in DOM mode and with controlled bind refs. DOM also supports `controlSelector`, `ignoreSelector` and `[data-form-saver-ignore]`. | `.no-save` on individual controls or ancestors. |
+| Exclusions | Storage-backed URL sync includes only eligible fields from active URL forms sharing a key and storage area. `.no-save` on controls or ancestors in DOM mode and with controlled bind refs. DOM also supports `controlSelector`, `ignoreSelector` and `[data-form-saver-ignore]`. | `.no-save` on individual controls or ancestors. |
 | Passwords | DOM mode excludes them unless `includePasswords` is set. Controlled mode persists the values supplied by the app. | Excluded by default. Explicit `storePasswords` option. |
 | Transformations and notifications | `mapBeforeSave`, `mapAfterLoad`, `onRestore`, `onSave`, `onError`. | `onLoadStorage`, per-field `.data('load', fn)` and the `restore` event. |
 | Disabled state | Derive it from React state. No automatic attribute persistence. | `.save-disabled-state` supports restoring disabled state on supported controls. |
