@@ -127,6 +127,74 @@ for (const file of [pkg.main, pkg.unpkg]) {
             assert.equal(form.find('[name="' + first + '"]').val(), value)
         })
 
+        test('a queued keyless save keeps its original flags and excludes passwords', (t) => {
+            const window = loadPlugin(t, source)
+            const clock = useClock(t, window)
+            const form = window
+                .jQuery('#filters')
+                .append('<input type="password" name="secret" value="private">')
+            const options = { load: false, noUseHash: true, storePasswords: true, debounceMs: 20 }
+            const initial = window.location.href
+            form.initFormSaver(options)
+            form.find('[name=category]').val('Tea').trigger('change')
+            options.storageKey = 'later'
+            options.noUseHash = false
+            clock.tick(20)
+            const data = JSON.parse(window.localStorage.getItem('[object Object]'))
+            assert.equal(data.category, 'Tea')
+            assert.equal(data.secret, undefined)
+            assert.equal(window.localStorage.getItem('later'), null)
+            assert.equal(window.location.href, initial)
+        })
+
+        test('appends repeated compact parameters and preserves literal separators', (t) => {
+            const window = loadPlugin(t, source)
+            const form = window
+                .jQuery('#filters')
+                .html(
+                    '<select multiple name="constructor"><option>a,b</option><option>C++</option><option>ice tea</option></select>' +
+                        '<input type="checkbox" name="__proto__" value="x">' +
+                        '<input type="checkbox" name="__proto__" value="y">'
+                )
+            const hash = '#constructor=a%2Cb,C%2B%2B&__proto__=x&constructor=ice+tea&__proto__=y'
+            window.history.replaceState(null, '', hash)
+            form.initFormSaver({ noUseStorage: 1 })
+            assert.deepEqual(Array.from(form.find('select').val()), ['a,b', 'C++', 'ice tea'])
+            assert.equal(form.find(':checked').filter('input').length, 2)
+            assert.equal(
+                window.saveForm(form, 'preview', false, true, 1),
+                '#constructor=a%2Cb,C%2B%2B,ice+tea&__proto__=x,y'
+            )
+        })
+
+        test('manual saves rebuild checkbox groups when the current controls change', (t) => {
+            const window = loadPlugin(t, source)
+            const form = window.jQuery('#filters').initFormSaver({ load: false, noUseStorage: 1 })
+            const preview = () => window.saveForm(form, 'draft', false, true, 1)
+            assert.equal(preview(), '')
+            form.append('<input type="checkbox" name="tag" value="a">')
+            form.find(':checkbox').prop('checked', true)
+            assert.equal(preview(), '#tag=1')
+            form.append('<input type="checkbox" name="tag" value="b" checked>')
+            assert.equal(preview(), '#tag=a,b')
+            form.find(':checkbox').last().remove()
+            assert.equal(preview(), '#tag=1')
+        })
+
+        test('cleanup treats a single key as one string and supports lists', (t) => {
+            const window = loadPlugin(t, source)
+            const storage = window.sessionStorage
+            storage.setItem('draft', '{"city":"Bonn","c":1,"tags":[],"page":2}')
+            window.removeStoredJsonKeys('draft', 'city', true)
+            assert.deepEqual(JSON.parse(storage.getItem('draft')), { c: 1, tags: [], page: 2 })
+            window.removeStoredJsonKeys('draft', ['page', 'tags'], true)
+            assert.deepEqual(JSON.parse(storage.getItem('draft')), { c: 1 })
+            storage.setItem('d', 'keep')
+            window.clearStorageKeys('draft', true)
+            assert.equal(storage.getItem('draft'), null)
+            assert.equal(storage.getItem('d'), 'keep')
+        })
+
         test('keeps noConflict, Typeahead, load transforms and restore timestamps', (t) => {
             const window = loadPlugin(t, source, (page) => page.jQuery.noConflict())
             const $ = window.jQuery

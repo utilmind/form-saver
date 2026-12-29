@@ -125,3 +125,29 @@ Separate runs varied enough to reverse the apparent result for 500 inputs with U
 | 3.7.1 | 31.9 / 3.075 | 26.5 / 0.545 | 39.3 / 7.175 | 30.8 / 4.995 |
 
 Automatic storage-only saves skip URL encoding. Direct calls can still return the generated hash. The measurements cover immediate saves on text input and exclude third-party widget costs.
+
+## jQuery adapter size optimization
+
+Compared with `496de44` using the same build tools and gzip level 9. React and Vanilla Full also use the smaller URL component encoder. The browser scripts retain the license banner and ES5 syntax.
+
+| Build | Minified before / after | gzip before / after | Brotli before / after |
+| --- | ---: | ---: | ---: |
+| jQuery | 10,429 / 9,874 | 4,310 / 4,084 | 3,871 / 3,684 |
+| React | 24,781 / 24,691 | 8,814 / 8,801 | 7,997 / 7,960 |
+| Vanilla Lite | 6,186 / 6,186 | 2,598 / 2,598 | 2,329 / 2,329 |
+| Vanilla Full | 12,749 / 12,658 | 4,947 / 4,932 | 4,482 / 4,470 |
+
+Event binding no longer builds a name index. Saves build it once on the first radio or checkbox. Restoration still indexes all fields to recognize partial links. Grouped checkboxes and repeated URL parameters now accumulate values without intermediate array copies.
+
+The standard four-version workload covers 10, 100 and 500 text fields. At 500 fields the final build took 0.465–0.485 ms per storage-only edit and 4.020–4.965 ms with URL updates. In a separate comparison of 500-field forms with fresh page loads, median mount and restore times moved in both directions. Storage-only saves were faster on all four versions, while URL timings ranged from 17% slower to 17% faster.
+
+To reduce page-to-page variation, a local Chrome 159 comparison also loaded two copies of each jQuery version with separate forms, storage keys and plugin builds on the same page. It alternated batches of five immediate input saves and checked the draft and URL after each batch. Each cell shows median ms per edit across 40 timed batches per build after warm-up. This measures text input saves, excluding initialization and third-party widgets. Both paired comparisons preceded a lint adjustment to the restore counter, outside the timed save path.
+
+| jQuery | Storage before / after | Storage + URL before / after |
+| --- | ---: | ---: |
+| 1.7 | 0.510 / 0.440 | 3.660 / 3.620 |
+| 1.12.4 | 0.560 / 0.520 | 4.370 / 4.280 |
+| 2.2.4 | 0.480 / 0.440 | 3.410 / 3.420 |
+| 3.7.1 | 0.500 / 0.440 | 3.950 / 3.890 |
+
+The same-page run showed a 7–14% improvement for storage alone. With URL updates enabled, differences were within 0.09 ms in either direction. Small changes of this magnitude are sensitive to browser load.

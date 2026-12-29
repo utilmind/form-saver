@@ -133,15 +133,11 @@ const getHashSearchParams = (hash: string, keepFirstHashPart = false): URLSearch
     new URLSearchParams(getFormOwnedHashBody(hash, keepFirstHashPart))
 
 /** Encode one URLSearchParams component without adding a parameter name. */
-const encodeHashParamComponent = (value: string): string => {
-    const params = new URLSearchParams()
-    params.set('value', value)
-    return params.toString().slice('value='.length)
-}
+const encodeHashParamComponent = (value: string): string => serializeHashParam('v', value).slice(2)
 
 /** Decode one raw URLSearchParams component without losing encoded array separators. */
 export const decodeHashParamComponent = (value: string): string =>
-    new URLSearchParams(`value=${value}`).get('value') ?? ''
+    new URLSearchParams('v=' + value).get('v') || ''
 
 /** Read raw encoded values for one hash parameter. */
 const getRawHashParamValues = (hash: string, name: string, keepFirstHashPart = false): string[] => {
