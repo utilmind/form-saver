@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
-import { writeStoredForm } from '../dist/storage.js'
+import { writeStoredForm } from '../dist/index.js'
 
 function withStorage(run) {
     const originalWindow = Object.getOwnPropertyDescriptor(globalThis, 'window')
@@ -68,7 +68,7 @@ test('default and explicit merge saves keep their one read and preserve unknown 
         const second = writeStoredForm(
             'settings',
             { query: undefined, enabled: true },
-            { storage: 'sessionStorage', mergeUnknownKeys: true, now: () => 300 }
+            { storage: 'session', mergeUnknownKeys: true, now: () => 300 }
         )
         assert.deepEqual(counts(), { reads: 2, writes: 2 })
         assert.deepEqual(second, { values: { count: 10, enabled: true }, meta: { savedAt: 300 } })

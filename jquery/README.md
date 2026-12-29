@@ -1,5 +1,8 @@
 # FormSaver for jQuery
 
+[![jQuery 3.0.0](https://img.shields.io/badge/jQuery-v3.0.0-blue)](https://www.npmjs.com/package/form-saver-jquery)
+[![jQuery gzip 3.99 KiB](https://img.shields.io/badge/gzip-3.99%20KiB-00765f)](https://github.com/utilmind/form-saver#bundle-size)
+
 [Try the jQuery playground](https://form-saver.utilmind.com/jquery/) · [All demos](https://form-saver.utilmind.com/)
 
 `form-saver-jquery` saves form drafts in `localStorage`, `sessionStorage` or the URL hash and restores them when the page opens. It works with existing HTML forms, including WordPress sites. [Install the plugin](#installation) and call `initFormSaver` after jQuery loads.
@@ -28,14 +31,16 @@
 
 ## Installation
 
+**Upgrading from 2.0.0?** Version 3.0.0 makes URL sync opt-in, requires an options object and changes the stored draft format. [Migrate drafts and options](#url-encoding-and-older-links) before switching. Use a new storage key if you do not need older drafts.
+
 Use jQuery 1.7 through 3.x. FormSaver is a classic ES5 browser script. It registers `jQuery.fn.initFormSaver` on the global jQuery instance, including in WordPress no-conflict mode. Load jQuery once, followed by one FormSaver script.
 
-Version 2.0.0 requires `URLSearchParams` even when URL updates are disabled, because saving also builds the return value. For older browsers such as IE11, load a compatible polyfill before FormSaver.
+Use a browser with `URLSearchParams`. Manual saves can still build a link when URL updates are disabled. The TypeScript adapter skips link generation for automatic storage-only edits. For older browsers such as IE11, load a compatible polyfill before FormSaver.
 
 ### npm
 
 ```bash
-npm install form-saver-jquery@2.0.0
+npm install form-saver-jquery@3.0.0
 ```
 
 To test a local checkout, [install the local archive](#local-npm-package).
@@ -54,13 +59,13 @@ Load one of the following versioned scripts after jQuery.
 **jsDelivr**
 
 ```html
-<script src="https://cdn.jsdelivr.net/npm/form-saver-jquery@2.0.0/form-saver.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/form-saver-jquery@3.0.0/form-saver.js"></script>
 ```
 
 **unpkg**
 
 ```html
-<script src="https://unpkg.com/form-saver-jquery@2.0.0/form-saver.js"></script>
+<script src="https://unpkg.com/form-saver-jquery@3.0.0/form-saver.js"></script>
 ```
 
 Replace `form-saver.js` with `form-saver.src.js` for the readable script.
@@ -73,13 +78,12 @@ Replace `form-saver.js` with `form-saver.src.js` for the readable script.
 </form>
 <script>
     jQuery('#contact-form').initFormSaver({
-        storageKey: 'contact-form',
-        noUseHash: 1
+        storageKey: 'contact-form'
     });
 </script>
 ```
 
-Only fields with a `name` are saved. Edit the subject and reload the page to restore it. This example disables URL synchronization. For shareable filters, omit `noUseHash` and use sample values that can safely appear in a link.
+Only fields with a `name` are saved. Edit the subject and reload the page to restore it. This example disables URL synchronization. For shareable filters, set `urlHash: true` and use sample values that can safely appear in a link.
 
 To handle the initial restore, register the listener before calling `initFormSaver`.
 
@@ -99,32 +103,45 @@ The notification uses [AlertifyJS](https://alertifyjs.com/) when available. Form
 
 ### `$(form).initFormSaver(options)`
 
-All options are optional. This example sets an explicit storage key:
+Pass one options object. A storage-backed form requires a nonempty `storageKey`.
 
     {
       storageKey: "form",
-      noUseStorage: 0,
-      noUseHash: 0,
-      keep1stHash: 0,
-      restoreMode: "merge",
-      arraySeparator: ",",
+      storage: "local",
+      urlHash: false,
       saveEvent: "change",
       debounceMs: 99,
       autosaveMs: 30000,
-      storePasswords: 0,
-      keyField: null,
+      includePasswords: false,
       onLoadStorage: function (storedData) { return storedData; },
-      load: true,
-      reset: false
+      restoreOnInit: true
     }
 
-Use a unique `storageKey` for each independent draft. When omitted, the plugin keeps the historical key `[object Object]` for options objects. The flags `noUseHash`, `noUseStorage` and `keep1stHash` work with or without an explicit key. Changing from local to session storage leaves existing local drafts untouched.
+Use a unique `storageKey` for each independent draft. URL-only forms can omit the key. Omitting `storage` or passing `undefined` uses local storage. Set `storage: 'session'` for one tab or `storage: false` to skip storage. Changing from local to session storage leaves existing local drafts untouched. URL updates use `replaceState` and preserve the current `history.state`.
+
+Set `restoreOnInit: false` to bind the form without applying a draft or changing the address on startup. Later edits, explicit `loadForm(form, options)` calls and enabled hash navigation still work. Register per-field transformations before initialization, for example `$('#city').data('load', function (value) { return value == null ? value : value.trim(); });`.
+
+**Password fields are excluded by default.** With `includePasswords: true`, editing a password alone triggers the configured save event and focused autosave. Saving can expose the value as plain text in browser storage and, with URL sync, in history and shared links. Keep this option off for real credentials. Use `.no-save` to exclude specific fields even when the option is on.
+
+Enable URL synchronization with `urlHash: true` or customize it with an object.
+
+```js
+$('#filters').initFormSaver({
+    storageKey: 'filters',
+    urlHash: {
+        keepPrefix: true,
+        keyField: 'city',
+        resetMissing: false,
+        writeEmpty: false
+    }
+});
+```
 
 Each form schedules its own save. If several forms share a page, enable URL synchronization on only one of them to avoid overwriting each other's hash parameters.
 
 ### Saving while typing
 
-In 2.0.0, set `saveEvent: 'input'` to save before the user leaves a field. For text input, try a delay longer than the 99 ms default, such as 300 ms. This groups rapid edits into one storage write and one URL update when both destinations are enabled.
+Set `saveEvent: 'input'` to save before the user leaves a field. For text input, try a delay longer than the 99 ms default, such as 300 ms. This groups rapid edits into one storage write and one URL update when both destinations are enabled.
 
 ```js
 jQuery('#search').initFormSaver({
@@ -141,12 +158,11 @@ jQuery('#search').initFormSaver({
 
 ### Saving long edits
 
-In 2.0.0, focused autosave defaults to **30 seconds** (`autosaveMs: 30000`). Omitting the option or passing `undefined` uses this default. Set `0`, `false` or `null` to disable the timer.
+Focused autosave defaults to **30 seconds** (`autosaveMs: 30000`). Omitting the option or passing `undefined` uses this default. Set `0`, `false` or `null` to disable the timer.
 
 ```js
 jQuery('#article').initFormSaver({
     storageKey: 'article-draft',
-    noUseHash: 1,
     autosaveMs: 30000
 });
 ```
@@ -159,35 +175,65 @@ Add `.no-save` to an individual control or a container such as `<fieldset class=
 
 ## Restore order
 
-- With `restoreMode: 'merge'` (default), a link like `#48.86,2.35,12z&city=Paris&country=France` with `keep1stHash: true` overrides only those two fields. On initial load, other fields use the draft or HTML defaults. After initialization, a same-page `hashchange` keeps other live values, including unsaved edits.
-- Use `restoreMode: 'replace'` for snapshots. A recognized form link clears omitted text and lists and restores single checkboxes to their HTML defaults. Map-only links leave the form alone during navigation.
-- Set `keyField` to require a nonempty parameter before accepting a link. On failure, use storage at startup or keep the current form during navigation. In URL-only mode (`noUseStorage: 1`), an incomplete link leaves the form unchanged, with or without a `storageKey`. Set `keyField: true` to check the first eligible field.
-- `noUseHash: 1` disables URL synchronization. `noUseStorage: -1` uses session storage and `noUseStorage: 1` enables hash-only mode.
+The following hash options belong inside `urlHash`.
 
-**Blocked storage.** Version 2.0.0 uses browser storage directly and ignores `window.lStorage` and `window.sStorage`. If access is denied or a write exceeds the quota, the form remains usable. URL synchronization continues only if enabled. FormSaver never redirects the draft to another storage area. If no destination works, edits can be lost on reload. URL-only forms skip storage even on reset.
+- With `resetMissing: false` (default), a link like `#48.86,2.35,12z&city=Paris&country=France` with `keepPrefix: true` overrides only those two fields. On initial load, other fields use the draft or HTML defaults. After initialization, a same-page `hashchange` keeps other live values, including unsaved edits.
+- Use `resetMissing: true` for snapshots. A recognized form link clears omitted text and lists and restores single checkboxes to their HTML defaults. Map-only links leave the form alone during navigation.
+- Set `keyField` to require a nonempty parameter before accepting a link. On failure, use storage at startup or keep the current form during navigation. In URL-only mode (`storage: false, urlHash: true`), an incomplete link leaves the form unchanged, with or without a `storageKey`. For example, `urlHash: { keyField: 'country' }` requires a nonempty country regardless of field order.
+
+**Blocked storage.** FormSaver uses browser storage directly and ignores `window.lStorage` and `window.sStorage`. If access is denied or a write exceeds the quota, the form remains usable. URL synchronization continues only if enabled. FormSaver never redirects the draft to another storage area. If no destination works, edits can be lost on reload. URL-only forms skip storage.
 
 When a focused control is saved during `beforeunload`, a session marker identifies its field, storage area, key and save timestamp. On reload, if the hash is stale only for that field, the plugin restores the matching saved data and rebuilds the hash. A new navigation takes the usual link priority. Browsers without navigation timing use the field comparison alone. If session storage is blocked, the reload marker is unavailable and a stale hash can take precedence over a local draft. Hash-only mode has no stored copy for reload recovery.
 
 ## URL encoding and older links
 
-Version 2.0.0 uses the same URL format as FormSaver React. Names and values follow form encoding. A space becomes `+`, a literal plus becomes `%2B`, and `%20` still reads as a space. Both `tags[]` and `tags%5B%5D` identify the field named `tags[]`.
+The plugin shares its URL format with Vanilla Full and React. Names and values follow form encoding. A space becomes `+`, a literal plus becomes `%2B`, and `%20` still reads as a space. Both `tags[]` and `tags%5B%5D` identify the field named `tags[]`.
 
-For a multi-select named `tags[]` with values `a,b`, `C++` and `New York`, the default output is `#tags%5B%5D=a%2Cb,C%2B%2B,New+York`. Only literal commas separate items. A comma in a text field remains part of the text.
+A single checkbox writes `1` or `0` when included in the URL. Only the exact value `1` turns it on. Other explicit values, including `0`, `true`, `false` and an empty value, turn it off. Same-name checkbox groups keep literal option values. For radios, `#status=` clears the selection and `#status=null` selects the option with `value="null"` if present. Drafts store a cleared radio group as JSON `null`, distinct from a selected empty string or the string `"null"`. An absent draft key leaves the selection alone. Native reset still honors the HTML `checked` attribute. Use a nonempty option value to share a selection in a URL.
 
-- Multi-selects and groups of same-name checkboxes use arrays. A single checkbox uses `1` or `0` when it differs from its default. Empty strings, empty lists and empty list items are omitted.
-- `arraySeparator` defaults to `,`. Set it to `false` or `''` for repeated names, or choose a literal separator such as `';'`. Match React's `urlHash.arraySeparator`. Repeated parameters also work with the default separator. For scalar fields the last value wins.
-- When sharing links, match field names, types and defaults. Use `noUseStorage: 1` to skip storage entirely. Use `restoreMode: 'replace'` to ignore the draft when a recognized link omits fields.
+For a multi-select named `tags[]` with values `a,b`, `C++` and `New York`, the output is `#tags%5B%5D=a%2Cb,C%2B%2B,New+York`. Only literal commas separate items. A comma in a text field remains part of the text.
+
+- Multi-selects and groups of same-name checkboxes use arrays. A single checkbox uses `1` or `0` when it differs from its default. By default, empty strings, empty lists and empty list items are omitted.
+- Enable `writeEmpty: true` to emit `city=`, `tags=` and `1` or `0` for single checkboxes even at their defaults. Empty items inside lists remain omitted. This option only affects URLs. A single select with no selection stores `""`. An explicit `#color=` selects an empty option if present or clears the selection. Clearing an input or textarea with a nonempty HTML default saves `""` in storage even when `writeEmpty` is off. A native form reset still restores the HTML default. An explicit `city=` clears the field regardless of `resetMissing`. A required key must still be nonempty.
+- Repeated array parameters are accepted. For example, `#tags=a%2Cb&tags=c,d` becomes `#tags=a%2Cb,c,d` on save. For scalar fields the last value wins.
+- When sharing links, match field names, types and defaults. Use `storage: false, urlHash: true` to skip storage entirely. Use `resetMissing: true` to ignore the draft when a recognized link omits fields.
+
+**Migrating from 2.0.0.** URL synchronization is now opt-in. Replace `noUseHash: 0` with `urlHash: true`. Move `keyField` under `urlHash`. Remove `arraySeparator` and regenerate links that used a custom delimiter. Rename `keep1stHash` to `urlHash.keepPrefix` and replace `restoreMode: 'replace'` with `urlHash.resetMissing: true`. Replace `noUseStorage` values 0, -1 and 1 with `storage` values `'local'`, `'session'` and `false`. Rename `storePasswords` to `includePasswords` and `load` to `restoreOnInit`. Use booleans for flags. Update JavaScript callers before upgrading. Old flags are ignored, so a call with a storage key and only `noUseStorage: 1` would now write to local storage.
+
+Pass an options object to `initFormSaver`, `saveForm` and `loadForm`. The string shorthand, positional flags and implicit draft keys have been removed. Use a new key or migrate flat drafts before upgrading. Call `$form.saveForm()` after initialization to reuse its options.
+
+```js
+var options = { storageKey: 'filters', storage: 'session', urlHash: true };
+var form = $('#filters').initFormSaver(options);
+window.loadForm(form, options);
+window.saveForm(form, options);
+
+// Preview the form parameters without updating the address or storage.
+var hash = window.saveForm(form, { storage: false });
+```
+
+The preview contains just the form parameters. If a map owns the first segment, prepend it when building the link. For automatic URL synchronization, set `urlHash: { keepPrefix: true }`. The cleanup helpers take `'local'` (default) or `'session'` as their last argument, for example `removeStoredJsonKeys('filters', 'city', 'session')`.
+
+**Draft migration.** Like Vanilla and React, jQuery stores `{ values, meta: { savedAt } }`. The timestamp is in milliseconds. To keep a flat draft, move `_fs_ts` to `meta.savedAt`, move the optional `_fs_disabled` list to `meta.disabled` and put all remaining fields in `values`. Unconverted flat drafts are ignored and the next save replaces them. The `onLoadStorage` callback receives only `values`. Use separate keys across adapters because jQuery stores lists as JSON strings and changed checkboxes as numbers.
+
+Initialization no longer accepts `reset`. To remove one draft explicitly, use `localStorage.removeItem('form')`. To clear a prefix use `clearStorageKeys('form-')` without a wildcard. The UI helpers and `resetMissing` are independent. Disabled field names for `.save-disabled-state` live in the draft under `meta.disabled`. Old separate keys are left untouched. Only controls with this class participate in disabled-state restoration.
+
+For a field named `city` with the class `.save-disabled-state`, FormSaver writes `#city=Paris&d-city=1` when the field is disabled. When it is enabled, the default link is `#city=Paris`. Set `urlHash: { writeEmpty: true }` to write `#city=Paris&d-city=0` so the link also enables the field in a browser where it starts disabled.
+
+Both flags work on read regardless of `writeEmpty`. Following `#d-city=0` enables the field without changing its value, provided any required `keyField` is present. During navigation, omitting `d-city` leaves the current state alone unless `resetMissing` is enabled. With that option, a recognized link enables controls whose flags are missing. A saved draft lists only disabled fields, so restoring it enables other participating controls. With no draft or applicable flag, the HTML state is preserved.
+
+Automatic URL writes include only active flags (`d-city=1`). Avoid naming another field `d-city` if `city` uses this feature.
 
 **Migrating from 1.2.1.** Regenerate links containing JSON arrays or literal unescaped plus signs. For example, replace `#tags=%5B%22a%22%2C%22b%22%5D` with `#tags=a,b`. JSON-looking text now represents one literal item. Encode field names as well as values. Existing multi-select drafts and field load callbacks still use JSON strings. Same-name checkbox groups now save their selected values together as a JSON string.
 
 ## Sharing the hash with map-track-pos
 
-To share the URL with [map-track-pos](https://github.com/utilmind/map-track-pos), enable `keep1stHash` on the filter form:
+To share the URL with [map-track-pos](https://github.com/utilmind/map-track-pos), enable `keepPrefix` on the filter form:
 
 ```js
 $('#filters').initFormSaver({
     storageKey: 'map-filters',
-    keep1stHash: true
+    urlHash: { keepPrefix: true }
 });
 ```
 
@@ -197,7 +243,7 @@ Moving the map preserves the filters.
 
 The map and the form can initialize in either order. If the form writes first, `#&category=cafes` reserves the empty segment for the map. Clearing the last filter keeps the map position, or removes the hash entirely if the map has no position yet.
 
-By default, `keep1stHash` is off and FormSaver writes `#category=cafes` as before. When you enable it, any existing first segment belongs to the application, even if it looks like a field assignment.
+With `urlHash: true`, FormSaver writes `#category=cafes` without a prefix. When you enable `keepPrefix`, any existing first segment belongs to the application, even if it looks like a field assignment.
 
 ------------------------------------------------------------------------
 
@@ -206,14 +252,28 @@ By default, `keep1stHash` is off and FormSaver writes `#category=cafes` as befor
 From the FormSaver repository root, run `npm ci` and `npm run pack:jquery` with Node.js 24. The original `npm run pack:release` command also works. In a separate application, install the archive using its local path.
 
 ```bash
-npm install ../form-saver/_packs/form-saver-jquery-2.0.0.tgz
+npm install ../form-saver/_packs/form-saver-jquery-3.0.0.tgz
 ```
 
 ## Development
 
-From a source checkout, use `jquery/src/form-saver.src.js` directly or run `npm run build:jquery` for the minified `jquery/dist/form-saver.js`.
+The adapter in `jquery/src/index.ts` uses shared TypeScript modules from `core/`. From a checkout, run `npm run build:jquery` and load `jquery/dist/form-saver.src.js` or `jquery/dist/form-saver.js`. Update any local script tags that pointed at the old source file. The npm and CDN script paths stay the same.
+
+All supported jQuery versions use DOM order for link generation, restoration and change handlers. Replace the old `keyField: true` with the explicit parameter name inside `urlHash`. Omit it to accept any recognized form field.
+
+The adapter build includes `form-saver.d.ts`. For a TypeScript application using classic scripts, install `@types/jquery` as a development dependency and include the package declarations in your application (for example, in `globals.d.ts`).
+
+```ts
+/// <reference types="form-saver-jquery" />
+```
+
+This adds the three jQuery methods and the four global helpers to the type system. Continue loading the scripts in the browser as described above.
 
 From the repository root, run `npm test --workspace form-saver-jquery` to build and test both scripts. Run `npm run size` to compare minified, gzip and Brotli sizes.
+
+## Reset buttons
+
+A `<button type="button" class="reset-fields">Reset</button>` inside an initialized form restores its HTML defaults. FormSaver uses the optional jQuery `resetForm()` plugin when available. If a control named or identified by `reset` hides the native method, FormSaver calls the browser's reset method directly, bypassing the plugin. A `reset` handler can still cancel the native reset with `event.preventDefault()`.
 
 ## License
 

@@ -6,14 +6,14 @@
 
 import { beforeEach, describe, expect, it } from 'vitest'
 
-import { writeStoredForm } from '../src/storage'
+import { writeStoredForm } from '../../core/storage'
 import {
     clearFormValuesFromUrlHash,
     readFormValuesFromUrlHash,
     restoreUrlHashFromStorage,
     serializeFormValuesToUrlHash,
     writeFormValuesToUrlHash
-} from '../src/urlHash'
+} from '../../core/urlHash'
 import { installTestBrowserStorage } from './testStorage'
 
 interface HashSettings {
@@ -38,6 +38,29 @@ beforeEach(() => {
 })
 
 describe('URL hash form values', () => {
+    for (const mode of ['replace', 'push'] as const) {
+        it('preserves current history state on hash writes and clears with ' + mode, () => {
+            const { history, location } = window
+            const route = { route: 17, scroll: { y: 150 } }
+            history.replaceState(route, '', '/settings?tab=map#map&city=Riga')
+            const length = history.length
+
+            writeFormValuesToUrlHash({ city: 'Bonn' }, mode, {}, true)
+            expect(location.hash).toBe('#map&city=Bonn')
+            expect(history.state).toEqual(route)
+            expect(history.length).toBe(length + (mode === 'push' ? 1 : 0))
+
+            // A router can update its state between two FormSaver calls.
+            history.replaceState(0, '', location.href)
+            clearFormValuesFromUrlHash(mode, true)
+            expect(location.pathname + location.search + location.hash).toBe(
+                '/settings?tab=map#map'
+            )
+            expect(history.state).toBe(0)
+            expect(history.length).toBe(length + (mode === 'push' ? 2 : 0))
+        })
+    }
+
     it('serializes non-empty values, compact booleans, and comma-separated arrays by default', () => {
         expect(
             serializeFormValuesToUrlHash<HashSettings>(
@@ -53,48 +76,51 @@ describe('URL hash form values', () => {
         ).toBe('#searchQuery=lathe+shop&enabled=1&resultsPerPage=50&tags=alpha,beta')
     })
 
-    it('allows a custom array separator while preserving that separator inside values', () => {
-        const hash = serializeFormValuesToUrlHash<HashSettings>(
-            { tags: ['alpha', 'beta|gamma'] },
-            TEMPLATE,
-            '|'
+    it('distinguishes array boundaries, empty names and literal delimiters', () => {
+        const values = {
+            tags: ['a,b', '&=', 'C++'],
+            '': ['x', 'y'],
+            '&=': 'a=b',
+            empty: [],
+            tail: ' '
+        }
+        const hash = serializeFormValuesToUrlHash(values, {}, true)
+        expect(hash).toBe('#tags=a%2Cb,%26%3D,C%2B%2B&=x,y&%26%3D=a%3Db&empty=&tail=+')
+        expect(readFormValuesFromUrlHash(hash, values)).toEqual(values)
+        expect(serializeFormValuesToUrlHash({ '': 'first', after: ['a', 'b'] })).toBe(
+            '#=first&after=a,b'
         )
-
-        const restoredValues = readFormValuesFromUrlHash<HashSettings>(
-            hash,
-            TEMPLATE,
-            false,
-            false,
-            '|'
-        )
-
-        expect(hash).toBe('#tags=alpha|beta%7Cgamma')
-        expect(restoredValues).toEqual({
-            searchQuery: '',
-            enabled: false,
-            resultsPerPage: 20,
-            tags: ['alpha', 'beta|gamma'],
-            notes: ''
-        })
     })
 
-    it('can disable compact array serialization and use repeated parameters', () => {
-        const hash = serializeFormValuesToUrlHash<HashSettings>(
-            { tags: ['alpha', 'beta'] },
-            TEMPLATE,
-            false
-        )
+    it('indexes equivalent names without changing scalar, unknown or repeated-key semantics', () => {
+        const hash = '#map&?q=a%2Cb&q=a=b&x=1,2&%78=3&tags=a,b&%74ags=c%2Cd&flag&ignore=test'
+        expect(
+            readFormValuesFromUrlHash(hash, { q: '', tags: [], flag: '' }, true, true, 'q', false, [
+                'ignore'
+            ])
+        ).toEqual({
+            q: 'a=b',
+            x: ['1,2', '3'],
+            tags: ['a', 'b', 'c,d'],
+            flag: ''
+        })
+        expect(readFormValuesFromUrlHash(hash + '&%71=', { q: '' }, true, true, 'q')).toBeNull()
+    })
 
-        const restoredValues = readFormValuesFromUrlHash<HashSettings>(
-            hash,
-            TEMPLATE,
-            false,
-            false,
-            false
-        )
+    it('uses native form decoding for malformed escapes and unpaired surrogates', () => {
+        const input = '%E0%A4%A+%ZZ%2B'
+        const decoded = new URLSearchParams('q=' + input).get('q')
+        expect(readFormValuesFromUrlHash('#q=' + input, { q: '' })).toEqual({ q: decoded })
+        expect(serializeFormValuesToUrlHash({ q: '\uD800' })).toBe('#q=%EF%BF%BD')
+    })
 
-        expect(hash).toBe('#tags=alpha&tags=beta')
-        expect(restoredValues?.tags).toEqual(['alpha', 'beta'])
+    it('normalizes mixed array parameters without splitting encoded commas, spaces or hyphens', () => {
+        const hash = '#tags=red-blue,New+York&tags=a%2Cb&tags=C%2B%2B,x%3By'
+        const tags = readFormValuesFromUrlHash(hash, TEMPLATE)?.tags
+        expect(tags).toEqual(['red-blue', 'New York', 'a,b', 'C++', 'x;y'])
+        expect(serializeFormValuesToUrlHash({ tags })).toBe(
+            '#tags=red-blue,New+York,a%2Cb,C%2B%2B,x%3By'
+        )
     })
 
     it('reads legacy repeated parameters, encoded commas and literal plus signs', () => {
@@ -116,13 +142,9 @@ describe('URL hash form values', () => {
     it('round-trips Unicode and reserved characters in text and array items', () => {
         const text = 'Київ / C++ & чай=50% #1, $5 🗺️'
         const tags = [text, 'one,two', 'a"b', '%2C', 'a|b']
-        for (const separator of [',', '|', false] as const) {
-            const values = { searchQuery: text, tags }
-            const hash = serializeFormValuesToUrlHash(values, TEMPLATE, separator)
-            expect(
-                readFormValuesFromUrlHash(hash, TEMPLATE, false, false, separator)
-            ).toMatchObject(values)
-        }
+        const values = { searchQuery: text, tags }
+        const hash = serializeFormValuesToUrlHash(values, TEMPLATE)
+        expect(readFormValuesFromUrlHash(hash, TEMPLATE)).toMatchObject(values)
     })
 
     it('omits empty values and checkbox states that match their defaults', () => {
@@ -290,7 +312,7 @@ describe('URL hash form values', () => {
 
         const restored = restoreUrlHashFromStorage<HashSettings>('hash-settings', {
             defaultValues: TEMPLATE,
-            keepFirstHashPart: true
+            keepPrefix: true
         })
 
         expect(restored?.values.searchQuery).toBe('stored query')

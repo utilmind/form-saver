@@ -16,7 +16,7 @@ import {
     removeStoredForm,
     removeStoredValueKeys,
     writeStoredForm
-} from '../src/storage'
+} from '../../core/storage'
 
 interface TestValues {
     query: string
@@ -107,6 +107,26 @@ describe('storage helper', () => {
 
         localStorage = storages.localStorage
         sessionStorage = storages.sessionStorage
+    })
+
+    it('selects the requested store and avoids both getters when disabled', () => {
+        expect(getStorage()).toBe(localStorage)
+        expect(getStorage('local')).toBe(localStorage)
+        expect(getStorage('session')).toBe(sessionStorage)
+
+        const access = vi.fn()
+        vi.stubGlobal(
+            'window',
+            Object.defineProperties(
+                {},
+                {
+                    localStorage: { get: access },
+                    sessionStorage: { get: access }
+                }
+            )
+        )
+        expect(getStorage(false)).toBeNull()
+        expect(access).not.toHaveBeenCalled()
     })
 
     it('returns null and ignores writes/removals when browser storage is unavailable', () => {
@@ -324,13 +344,13 @@ describe('storage helper', () => {
                 query: 'session only'
             },
             {
-                storage: 'sessionStorage',
+                storage: 'session',
                 now: () => 500
             }
         )
 
         expect(localStorage.getItem('settings')).toBeNull()
-        expect(readStoredForm<TestValues>('settings', { storage: 'sessionStorage' })).toEqual({
+        expect(readStoredForm<TestValues>('settings', { storage: 'session' })).toEqual({
             values: {
                 query: 'session only'
             },

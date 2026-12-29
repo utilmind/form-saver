@@ -7,7 +7,7 @@
         status = $('#saved'),
         timer;
 
-    form.initFormSaver({storageKey: key, noUseHash: 1});
+    form.initFormSaver({storageKey: key});
     if (note.val()) {
         status.text('Restored');
     }
@@ -18,7 +18,7 @@
         clearTimeout(timer);
         timer = setTimeout(function () {
             var saved = JSON.parse(localStorage.getItem(key) || '{}');
-            status.text((saved.note || '') === note.val() ? 'Saved locally' : 'Unsaved');
+            status.text((saved.values && saved.values.note || '') === note.val() ? 'Saved locally' : 'Unsaved');
         }, 180);
     }
 

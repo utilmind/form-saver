@@ -1,7 +1,7 @@
 /**
  * Browser storage adapter for persisted form state.
  *
- * This module owns the serialized storage envelope used by the React hook. All
+ * This module owns the serialized storage envelope shared by FormSaver adapters. All
  * reads, writes, and deletes are best-effort because localStorage/sessionStorage
  * may be unavailable during SSR, blocked by browser privacy settings, full, or
  * contain stale invalid JSON.
@@ -12,23 +12,30 @@
  *   user browsers may have been written by older versions of the package.
  */
 
+import { fieldNames, setField } from './fields.js'
 import type {
     BrowserStorageName,
     FormSaverFieldName,
+    FormSaverMeta,
     FormSaverValuesConstraint,
     ReadStoredFormOptions,
     StoredFormSaverData,
     WriteStoredFormOptions
 } from './types.js'
 
-const DEF_STORAGE = 'localStorage' as const // alternative is 'sessionStorage', but localStorage is more commonly used for form saving
+const DEF_STORAGE = 'local' as const
 
-// Returns browser storage only on the client. This keeps the module safe for SSR.
-const getWindowStorage = (storageName: BrowserStorageName): Storage | null => {
+// Disabled storage, SSR and blocked access all leave the caller without a store.
+export const getStorage = (
+    storageName: BrowserStorageName | false = DEF_STORAGE
+): Storage | null => {
     if (typeof window !== 'undefined') {
         try {
             // Access might throw an error if cookies/storage are blocked
-            return window[storageName]
+            if (storageName === 'session') {
+                return window.sessionStorage
+            }
+            return storageName === 'local' ? window.localStorage : null
         } catch {
             // return null below
         }
@@ -37,7 +44,7 @@ const getWindowStorage = (storageName: BrowserStorageName): Storage | null => {
 }
 
 // Parses stored JSON without throwing, because storage may contain stale or invalid data.
-const safeParseJson = (value: string | null): unknown => {
+export const safeParseJson = (value: string | null): unknown => {
     if (value) {
         try {
             return JSON.parse(value)
@@ -48,13 +55,16 @@ const safeParseJson = (value: string | null): unknown => {
     return null
 }
 
-// Accept older envelopes, exposing only the metadata supported by the current API.
-const normalizeStoredData = <TValues extends FormSaverValuesConstraint<TValues>>(
-    raw: unknown
-): StoredFormSaverData<TValues> | null => {
-    const data = raw as Partial<StoredFormSaverData<TValues>> | null
-    return data?.values && typeof data.values === 'object' && typeof data.meta?.savedAt === 'number'
-        ? { values: data.values, meta: { savedAt: data.meta.savedAt } }
+type Draft<T> = { values: T; meta: FormSaverMeta }
+
+export function parseDraft<T extends object>(raw: string | null): Draft<T> | null {
+    const data = safeParseJson(raw) as Partial<Draft<T>> | null
+    return data &&
+        data.values &&
+        typeof data.values === 'object' &&
+        data.meta &&
+        typeof data.meta.savedAt === 'number'
+        ? (data as Draft<T>)
         : null
 }
 
@@ -68,25 +78,22 @@ export const mergeFormValues = <TValues extends FormSaverValuesConstraint<TValue
     const result: Partial<TValues> = {}
 
     if (mergeUnknownKeys) {
-        for (const key in existingValues) {
-            result[key] = existingValues[key]
+        for (const key of fieldNames(existingValues)) {
+            setField(result, key, existingValues[key])
         }
     }
 
-    for (const key in nextValues) {
+    for (const key of fieldNames(nextValues)) {
         const val = nextValues[key]
         if (val === undefined) {
             delete result[key]
         } else {
-            result[key] = val
+            setField(result, key, val)
         }
     }
 
     return result
 }
-
-export const getStorage = (storageName: BrowserStorageName = DEF_STORAGE): Storage | null =>
-    getWindowStorage(storageName)
 
 // Applies the optional save transform once so multiple persistence targets can share it.
 export const prepareFormValuesForSave = <TValues extends FormSaverValuesConstraint<TValues>>(
@@ -99,10 +106,12 @@ export const readStoredForm = <TValues extends FormSaverValuesConstraint<TValues
     storageKey: string,
     options: ReadStoredFormOptions = {}
 ): StoredFormSaverData<TValues> | null => {
-    const storage = getWindowStorage(options.storage ?? DEF_STORAGE)
+    const storage = getStorage(options.storage ?? DEF_STORAGE)
     if (storage && storageKey) {
         try {
-            return normalizeStoredData<TValues>(safeParseJson(storage.getItem(storageKey)))
+            const data = parseDraft<Partial<TValues>>(storage.getItem(storageKey))
+            // Expose only the public metadata, including for older versioned drafts.
+            return data ? { values: data.values, meta: { savedAt: data.meta.savedAt } } : null
         } catch {
             // return null below
         }
@@ -116,12 +125,25 @@ export const writeStoredForm = <TValues extends FormSaverValuesConstraint<TValue
     values: Partial<TValues>,
     options: WriteStoredFormOptions<TValues> = {}
 ): StoredFormSaverData<TValues> | null => {
-    const storage = getWindowStorage(options.storage ?? DEF_STORAGE)
+    return writeWithSnapshot<TValues>(storageKey, values, options)
+}
+
+// Reuse the draft read for change detection. An explicit null means the key was absent.
+export const writeWithSnapshot = <TValues extends FormSaverValuesConstraint<TValues>>(
+    storageKey: string,
+    values: Partial<TValues>,
+    options: WriteStoredFormOptions<TValues>,
+    snapshot?: StoredFormSaverData<TValues> | null
+): StoredFormSaverData<TValues> | null => {
+    const storage = getStorage(options.storage ?? DEF_STORAGE)
     if (storage && storageKey) {
         const now = options.now ?? Date.now
         const mergeUnknownKeys = options.mergeUnknownKeys !== false
         // Replacement saves do not need the old envelope or a synchronous storage read.
-        const existing = mergeUnknownKeys ? readStoredForm<TValues>(storageKey, options) : null
+        const existing =
+            mergeUnknownKeys && snapshot === undefined
+                ? readStoredForm<TValues>(storageKey, options)
+                : snapshot
         const valuesToSave = prepareFormValuesForSave(values, options.mapBeforeSave)
         const data: StoredFormSaverData<TValues> = {
             values: mergeFormValues<TValues>(
@@ -142,11 +164,8 @@ export const writeStoredForm = <TValues extends FormSaverValuesConstraint<TValue
     return null
 }
 
-export const removeStoredForm = (
-    storageKey: string,
-    storageName: BrowserStorageName = DEF_STORAGE
-): void => {
-    const storage = getWindowStorage(storageName)
+export const removeStoredForm = (storageKey: string, storageName?: BrowserStorageName): void => {
+    const storage = getStorage(storageName)
     if (storage && storageKey) {
         try {
             storage.removeItem(storageKey)
@@ -159,10 +178,10 @@ export const removeStoredForm = (
 export const removeStoredValueKeys = <TValues extends FormSaverValuesConstraint<TValues>>(
     storageKey: string,
     keysToRemove: Array<FormSaverFieldName<TValues>>,
-    storageName: BrowserStorageName = DEF_STORAGE
+    storageName?: BrowserStorageName
 ): StoredFormSaverData<TValues> | null => {
     const existing = readStoredForm<TValues>(storageKey, { storage: storageName })
-    const storage = getWindowStorage(storageName)
+    const storage = getStorage(storageName)
     if (!existing || !storage) {
         return existing
     }
@@ -183,9 +202,9 @@ export const removeStoredValueKeys = <TValues extends FormSaverValuesConstraint<
 // Removes all storage records whose keys start with one of the provided prefixes.
 export const clearStorageKeys = (
     keyPrefix: string | string[],
-    storageName: BrowserStorageName = DEF_STORAGE
+    storageName?: BrowserStorageName
 ): void => {
-    const storage = getWindowStorage(storageName)
+    const storage = getStorage(storageName)
     if (storage && keyPrefix.length) {
         try {
             const prefixes = Array.isArray(keyPrefix) ? keyPrefix : [keyPrefix]

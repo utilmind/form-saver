@@ -5,14 +5,14 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
+import { readStoredForm, writeStoredForm } from '../../core/storage'
+import { serializeFormValuesToUrlHash } from '../../core/urlHash'
 import { App } from '../../demo/react/src/App'
 import {
     initialCustomAddon,
     initialNativeSettings,
     STORAGE_KEYS
 } from '../../demo/react/src/demo-shared'
-import { readStoredForm, writeStoredForm } from '../src/storage'
-import { serializeFormValuesToUrlHash } from '../src/urlHash'
 
 const getHashParams = (): URLSearchParams => new URLSearchParams(window.location.hash.slice(1))
 

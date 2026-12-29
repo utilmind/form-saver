@@ -11,14 +11,14 @@
         mode = 'local';
     }
 
-    var storage = mode === 'session' ? sessionStorage : localStorage,
+    var storage = mode === 'url' ? null : mode === 'session' ? sessionStorage : localStorage,
         key = 'form-saver-demo-jquery-' + mode,
-        options = {storageKey: key, noUseStorage: 0};
+        options = {storageKey: key, urlHash: true};
 
     if (mode === 'session') {
-        options.noUseStorage = -1;
+        options.storage = 'session';
     } else if (mode === 'url') {
-        options.noUseStorage = 1;
+        options.storage = false;
     }
 
     $('[data-mode="' + mode + '"]').addClass('is-active').attr('aria-current', 'page');
@@ -31,7 +31,7 @@
 
     function inspect() {
         var data = mode === 'url' ? null : JSON.parse(storage.getItem(key));
-        $('#timestamp').text(data && data._fs_ts ? new Date(data._fs_ts).toLocaleTimeString() : '—');
+        $('#timestamp').text(data && data.meta && data.meta.savedAt ? new Date(data.meta.savedAt).toLocaleTimeString() : '—');
         $('#hash').text(location.hash || 'No hash');
         $('#json').text(data ? JSON.stringify(data, null, 2) : 'Nothing stored');
     }

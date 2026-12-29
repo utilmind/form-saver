@@ -1,21 +1,18 @@
 /**
  * Native DOM control helpers for the DOM-based FormSaver API.
  *
- * These functions intentionally work with real browser controls rather than
- * React state. They are used by useFormSaverDom and are best suited for
- * uncontrolled native inputs, textareas, and selects.
+ * Read and restore native inputs, textareas and selects inside a DOM container.
  *
- * The DOM hook supports only standard named DOM controls: <input>, <select>, and
+ * This module supports only standard named DOM controls: <input>, <select>, and
  * <textarea>. Hidden inputs, readonly inputs, and readonly textareas are skipped
  * by default, as are non-data input types such as 'file', 'image', 'button', 'reset',
  * and 'submit'. Password inputs are skipped unless includePasswords is enabled.
- * For custom React controls or UI-library widgets, use the typed bind helpers
- * from useFormSaver.ts instead; see the README examples.
  */
 
+import { getField, hasField, setField } from './fields.js'
 import type { FormSaverValue, FormSaverValues, FormSaverValuesConstraint } from './types.js'
 
-const DEF_DOM_CONTROL_SELECTOR = 'input[name], textarea[name], select[name]'
+export const DEF_DOM_CONTROL_SELECTOR = 'input[name], textarea[name], select[name]'
 const DEF_DOM_IGNORE_SELECTOR = '[data-form-saver-ignore], .no-save'
 
 export interface DomControlOptions {
@@ -29,13 +26,23 @@ export interface DomControlOptions {
     ignoreSelector?: string
 }
 
-type SupportedControl = HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement
-
-const hasOwnValue = (values: FormSaverValues, name: string): boolean =>
-    Object.prototype.hasOwnProperty.call(values, name)
+export type SupportedControl = HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement
 
 export const isIgnoredControl = (target: EventTarget | null, selector?: string): boolean =>
     !!(target as Partial<Element> | null)?.closest?.(selector || DEF_DOM_IGNORE_SELECTOR)
+
+// Index each radio group once. The flag distinguishes a literal "null" option
+// from the legacy URL spelling for an unselected nullable field.
+export function indexRadioGroups(controls: Iterable<HTMLElement>) {
+    const groups = new Map<string, boolean>()
+    for (const control of controls) {
+        const input = control as HTMLInputElement
+        if (input.type === 'radio') {
+            groups.set(input.name, input.value === 'null' || !!groups.get(input.name))
+        }
+    }
+    return groups
+}
 
 export function* ignoredFieldNames(controls: Iterable<Element>): Generator<string> {
     for (const control of controls) {
@@ -54,7 +61,7 @@ export const withoutIgnoredFields = <T extends FormSaverValuesConstraint<T>>(
     let filtered = values
     for (const name of ignoredFieldNames(controls)) {
         const key = name as keyof T
-        if (key in values) {
+        if (hasField(values, key)) {
             if (filtered === values) {
                 filtered = { ...values }
             }
@@ -64,53 +71,61 @@ export const withoutIgnoredFields = <T extends FormSaverValuesConstraint<T>>(
     return filtered
 }
 
+// Legacy adapters may include named buttons, but never files or hidden input data.
+export function isPersistableInput(
+    input: HTMLInputElement | HTMLTextAreaElement,
+    includePasswords?: boolean
+) {
+    const type = input.type
+    return (
+        !input.readOnly &&
+        type !== 'file' &&
+        type !== 'hidden' &&
+        type !== 'image' &&
+        (type !== 'password' || !!includePasswords)
+    )
+}
+
+// Use the same eligibility rules for delegated events and complete form scans.
+export const isDomControl = (
+    ctrl: Element,
+    options: DomControlOptions
+): ctrl is SupportedControl => {
+    const field = ctrl as SupportedControl
+    if (!field.name || isIgnoredControl(field, options.ignoreSelector)) {
+        return false
+    }
+
+    if (field.tagName === 'INPUT') {
+        const input = field as HTMLInputElement
+        const type = input.type
+        return (
+            isPersistableInput(input, options.includePasswords) &&
+            type !== 'button' &&
+            type !== 'reset' &&
+            type !== 'submit'
+        )
+    }
+
+    return (
+        field.tagName === 'SELECT' ||
+        (field.tagName === 'TEXTAREA' && !(field as HTMLTextAreaElement).readOnly)
+    )
+}
+
 export const getDomFormControls = (
     root: HTMLElement,
     options: DomControlOptions = {}
 ): SupportedControl[] => {
-    const controlSelector = options.controlSelector || DEF_DOM_CONTROL_SELECTOR
-    const elements = root.querySelectorAll(controlSelector)
+    const elements = root.querySelectorAll(options.controlSelector || DEF_DOM_CONTROL_SELECTOR)
     const result: SupportedControl[] = []
-    const len = elements.length
 
-    for (let i = 0; i < len; ++i) {
-        const ctrl = elements[i] as SupportedControl
-        const name = ctrl.name
-
-        if (
-            // Nameless elements are invalid for our purposes.
-            name &&
-            !isIgnoredControl(ctrl, options.ignoreSelector)
-        ) {
-            const tag = ctrl.tagName
-            if (tag === 'INPUT') {
-                const input = ctrl as HTMLInputElement
-                const type = input.type // Browser already returns normalized lowercase type.
-
-                if (
-                    // Readonly fields are intentionally skipped by default to match the original jQuery plugin behavior.
-                    !input.readOnly &&
-                    // Don't save values for these input types, which are either non-data, hidden service state, or potentially sensitive. This also helps avoid accidentally saving large data blobs from file inputs.
-                    type !== 'button' &&
-                    type !== 'file' &&
-                    type !== 'hidden' &&
-                    type !== 'image' &&
-                    type !== 'reset' &&
-                    type !== 'submit' &&
-                    // We don't want to store entered passwords either, but maybe there can be some exceptions for non-sensitive data, so we allow including them via options.
-                    (type !== 'password' || options.includePasswords)
-                ) {
-                    result.push(input)
-                }
-            } else if (
-                tag === 'SELECT' ||
-                (tag === 'TEXTAREA' && !(ctrl as HTMLTextAreaElement).readOnly)
-            ) {
-                result.push(ctrl)
-            }
+    for (let i = 0, len = elements.length; i < len; ++i) {
+        const ctrl = elements[i]
+        if (isDomControl(ctrl, options)) {
+            result.push(ctrl)
         }
     }
-
     return result
 }
 
@@ -146,31 +161,36 @@ const collectDomControlValues = (
 
             if (type === 'checkbox') {
                 if (checkboxCounts[name] > 1) {
-                    let selected = hasOwnValue(values, name) ? values[name] : undefined
+                    let selected = getField(values, name)
                     if (!Array.isArray(selected)) {
                         selected = []
-                        values[name] = selected
+                        setField(values, name, selected)
                     }
                     if (isChecked) {
                         selected.push(input.value)
                     }
                 } else {
-                    values[name] = isChecked
+                    setField(values, name, isChecked)
                 }
             } else if (type === 'radio') {
                 if (isChecked) {
-                    values[name] = input.value
-                } else if (!hasOwnValue(values, name)) {
-                    values[name] = null
+                    setField(values, name, input.value)
+                } else if (!hasField(values, name)) {
+                    setField(values, name, null)
                 }
             } else {
-                values[name] = useDefaultValues ? input.defaultValue : input.value
+                setField(values, name, useDefaultValues ? input.defaultValue : input.value)
             }
         } else if (tag === 'TEXTAREA') {
             const textarea = ctrl as HTMLTextAreaElement
-            values[name] = useDefaultValues ? textarea.defaultValue : textarea.value
+            setField(values, name, useDefaultValues ? textarea.defaultValue : textarea.value)
         } else if (tag === 'SELECT') {
             const select = ctrl as HTMLSelectElement
+            // Only HTML defaults fall back to the first option. A cleared select has value ''.
+            if (!select.multiple && !useDefaultValues) {
+                setField(values, name, select.value)
+                continue
+            }
             const selected: string[] = []
             const opts = select.options
 
@@ -184,11 +204,11 @@ const collectDomControlValues = (
             }
 
             if (select.multiple) {
-                values[name] = selected
+                setField(values, name, selected)
             } else if (selected.length) {
-                values[name] = selected[selected.length - 1]
+                setField(values, name, selected[selected.length - 1])
             } else {
-                values[name] = opts.length ? opts[0].value : ''
+                setField(values, name, opts.length ? opts[0].value : '')
             }
         }
     }
@@ -218,7 +238,7 @@ const restoreControlValue = (control: SupportedControl, value: FormSaverValue): 
                 input.checked = Boolean(value)
             }
         } else if (type === 'radio') {
-            input.checked = input.value === String(value)
+            input.checked = value !== null && input.value === String(value)
         } else {
             input.value = value === null ? '' : String(value)
         }
@@ -254,7 +274,7 @@ export const restoreDomFormValues = (
     const controls = getDomFormControls(root, options)
     for (let i = 0; i < controls.length; ++i) {
         const ctrl = controls[i]
-        const val = values[ctrl.name]
+        const val = getField(values, ctrl.name)
         // Only attempt restoration if a value exists in the data set.
         if (val !== undefined) {
             restoreControlValue(ctrl, val)
@@ -264,10 +284,15 @@ export const restoreDomFormValues = (
 
 export const resetDomFormValues = (root: HTMLElement, options: DomControlOptions = {}): void => {
     if (root instanceof HTMLFormElement) {
-        root.reset()
+        // A control named "reset" can shadow the method on the form instance.
+        HTMLFormElement.prototype.reset.call(root)
         return
     }
+    resetDomControls(root, options)
+}
 
+// A scoped reset must leave ignored fields alone, even inside a real form.
+export const resetDomControls = (root: HTMLElement, options: DomControlOptions): void => {
     const controls = getDomFormControls(root, options)
     for (let i = 0; i < controls.length; ++i) {
         const ctrl = controls[i]

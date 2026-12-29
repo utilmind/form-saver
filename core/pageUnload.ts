@@ -7,10 +7,12 @@
  * a small per-form marker in sessionStorage and checks it during restoration.
  */
 
+import { getField } from './fields.js'
 import { getStorage } from './storage.js'
 import type { BrowserStorageName, FormSaverValuesConstraint, StoredFormSaverData } from './types.js'
 import { areFormSaverValuesEqual } from './valueEquality.js'
 
+// Preserve the key used by form-saver-react 0.3.0 across reloads and upgrades.
 const PAGE_UNLOAD_MARKERS_KEY = 'form-saver-react:page-unload-markers'
 
 type PageUnloadMarker = {
@@ -35,10 +37,10 @@ interface SubscribeToPageUnloadOptions {
 }
 
 const getMarkerId = (storageKey: string, storage: BrowserStorageName): string =>
-    JSON.stringify([storage, storageKey])
+    JSON.stringify([storage + 'Storage', storageKey])
 
 const readMarkers = (): PageUnloadMarkers => {
-    const storage = getStorage('sessionStorage')
+    const storage = getStorage('session')
     if (!storage) {
         return {}
     }
@@ -56,12 +58,12 @@ const readMarkers = (): PageUnloadMarkers => {
     }
 }
 
-const writeMarker = (
+export const writePageUnloadMarker = (
     storageKey: string,
     storageName: BrowserStorageName,
     marker: PageUnloadMarker | null
 ): void => {
-    const storage = getStorage('sessionStorage')
+    const storage = getStorage('session')
     if (!storage) {
         return
     }
@@ -110,7 +112,7 @@ const scheduleMarkerRemoval = (
             currentMarker.fieldName === marker.fieldName &&
             currentMarker.savedAt === marker.savedAt
         ) {
-            writeMarker(storageKey, storageName, null)
+            writePageUnloadMarker(storageKey, storageName, null)
         }
     }, 0)
 }
@@ -204,7 +206,7 @@ const handleBeforeUnload = (): void => {
             return
         }
 
-        writeMarker(
+        writePageUnloadMarker(
             group.storageKey,
             group.storage,
             latestSaved && group.focusedFieldName
@@ -268,7 +270,8 @@ export const shouldPreferStorageAfterPageUnload = <
     storageName: BrowserStorageName,
     hashValues: Partial<TValues>,
     stored: StoredFormSaverData<TValues>,
-    getHashParams: () => URLSearchParams
+    getHashParams: () => URLSearchParams,
+    reloadDefaults?: Partial<TValues>
 ): boolean => {
     const marker = readMarker(storageKey, storageName)
     if (!marker) {
@@ -290,7 +293,9 @@ export const shouldPreferStorageAfterPageUnload = <
     }
 
     const fieldName = marker.fieldName as keyof TValues
-    if (areFormSaverValuesEqual(hashValues[fieldName], stored.values[fieldName])) {
+    if (
+        areFormSaverValuesEqual(getField(hashValues, fieldName), getField(stored.values, fieldName))
+    ) {
         return false
     }
 
@@ -302,7 +307,10 @@ export const shouldPreferStorageAfterPageUnload = <
             continue
         }
 
-        if (!areFormSaverValuesEqual(hashValues[key], stored.values[key])) {
+        // Bind-only controls can write their defaults to the link before the first edit.
+        const saved = getField(stored.values, key)
+        const value = saved === undefined && reloadDefaults ? getField(reloadDefaults, key) : saved
+        if (!areFormSaverValuesEqual(hashValues[key], value)) {
             return false
         }
     }

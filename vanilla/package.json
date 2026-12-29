@@ -1,0 +1,69 @@
+{
+    "name": "form-saver-vanilla",
+    "version": "0.1.0",
+    "private": true,
+    "description": "Save and restore native HTML forms with browser storage and optional URL hash synchronization. No runtime dependencies.",
+    "type": "module",
+    "license": "MIT",
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/utilmind/form-saver.git",
+        "directory": "vanilla"
+    },
+    "homepage": "https://github.com/utilmind/form-saver#readme",
+    "author": {
+        "name": "Oleksii Kuznietsov",
+        "url": "https://github.com/utilmind"
+    },
+    "bugs": {
+        "url": "https://github.com/utilmind/form-saver/issues"
+    },
+    "keywords": [
+        "vanilla-js",
+        "typescript",
+        "forms",
+        "autosave",
+        "localstorage",
+        "sessionstorage",
+        "url-hash"
+    ],
+    "main": "./dist/form-saver.js",
+    "types": "./dist/vanilla/src/full.d.ts",
+    "exports": {
+        ".": {
+            "types": "./dist/vanilla/src/full.d.ts",
+            "import": "./dist/form-saver.js"
+        },
+        "./lite": {
+            "types": "./dist/vanilla/src/lite.d.ts",
+            "import": "./dist/form-saver.lite.js"
+        }
+    },
+    "unpkg": "./dist/form-saver.min.js",
+    "jsdelivr": "./dist/form-saver.min.js",
+    "files": [
+        "dist/form-saver.js",
+        "dist/form-saver.lite.js",
+        "dist/form-saver.min.js",
+        "dist/form-saver.lite.min.js",
+        "dist/vanilla/src/full.d.ts",
+        "dist/vanilla/src/lite.d.ts",
+        "dist/vanilla/src/controller.d.ts",
+        "dist/core/domController.d.ts",
+        "dist/core/domControls.d.ts",
+        "dist/core/types.d.ts",
+        "dist/core/urlHash.d.ts",
+        "LICENSE.txt",
+        "README.md"
+    ],
+    "scripts": {
+        "build": "tsc -p tsconfig.json && node scripts/build.mjs",
+        "test": "npm run build && node --test test/*.test.mjs",
+        "pack:release": "npm test && node scripts/pack.mjs"
+    },
+    "devDependencies": {
+        "jsdom": "^29.1.1",
+        "typescript": "~6.0.3",
+        "vite": "^8.0.10"
+    }
+}

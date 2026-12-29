@@ -1,6 +1,52 @@
 # Changelog
 
-React and jQuery have independent version numbers. Each package lists its own release status.
+Vanilla, React and jQuery have independent version numbers. Each entry lists its own release status.
+
+## form-saver-vanilla 0.1.0 — 2026-12-29
+
+- First release for native HTML forms. [Full and Lite](./vanilla/README.md) ship in one package with ES modules, standalone browser scripts and TypeScript declarations. Neither build needs a runtime dependency.
+- Import `form-saver-vanilla/lite` for local or session drafts. The DOM controller handles dynamically added fields, debounced changes, focused autosave and pending edits on unload. The default delays are 99 ms and 30 seconds.
+- Import `form-saver-vanilla` for Full. Enable `urlHash` for partial links, map prefixes, URL-only forms and recovery of focused edits on reload. Use `createFormUrl()` to generate a link without changing the address.
+- Both builds share the React DOM draft format. Scoped resets leave excluded fields alone. Run `npm run pack:vanilla` to verify the installed archive or `npm run pack:all` to prepare all three packages.
+
+## form-saver-react 0.4.0 — 2026-12-29
+
+### Upgrading from 0.3.0
+
+- Use `storage: 'local'` (default), `'session'` or `false`. Rename `urlHash.keepFirstHashPart` to `urlHash.keepPrefix` and `restoreOnMount` to `restoreOnInit`. Both hooks support skipping the initial restore and URL sync. `getStorage(false)` avoids browser storage entirely.
+- Replace `urlHash.restoreMode: 'replace'` with `urlHash.resetMissing: true`. Omit the option for partial updates. Remove `arraySeparator` and imports of `DEF_FORM_SAVER_HASH_ARRAY_SEPARATOR`. The third argument of `serializeFormValuesToUrlHash(values, defaults, includeEmpty)` now controls empty values.
+- Standalone `restoreUrlHashFromStorage` requires `defaultValues` when no active URL form supplies a field list. This keeps excluded and stale fields out of links while preserving drafts shared by multiple forms.
+- The package targets ES2020. See the [React guide](./react/README.md) for browser requirements and examples.
+
+### Changes and fixes
+
+- Both hooks share persistence and edit timers. `useFormSaverDom` and `FormSaverScope` use the Vanilla DOM controller. Single-field edits compare only the edited value. Disabling a controlled form cancels pending timers.
+- Changing `storageKey` isolates pending edits and URL parameters from the previous record. Save before switching if you need to retain pending changes.
+- Fixed duplicate `mapBeforeSave` calls when a storage write fails during DOM link restoration. Fixed native reset with a control named `reset`.
+- React and Vanilla preserve special field names such as `constructor`, `toString` and `__proto__`. Their link helpers serialize explicit nulls as empty values and still read legacy nullable links.
+
+## form-saver-jquery 3.0.0 — 2026-12-29
+
+### Upgrading from 2.0.0
+
+- **URL sync is off by default.** Enable `urlHash: true` or pass an options object. Move `keyField` under `urlHash` and use an explicit name instead of `true`. Replace `keep1stHash` with `urlHash.keepPrefix`. All supported jQuery versions now process controls in DOM order.
+- Pass one options object to initialization and global save/load helpers. String shorthand, positional flags and implicit keys were removed. Supply a nonempty `storageKey` unless `storage: false`. Replace `noUseStorage` with `storage` using `'local'`, `'session'` or `false`. Update URL-only callers before upgrading to avoid unintended local writes. Cleanup helpers also select storage by name.
+- Rename `storePasswords` to `includePasswords` and `load` to `restoreOnInit`. Remove the startup `reset` option and `arraySeparator`. Replace `restoreMode: 'replace'` with `urlHash: { resetMissing: true }`.
+- **Migrate drafts or choose a new key.** Drafts now use `{ values, meta: { savedAt } }` with an optional `meta.disabled` list. Move `_fs_ts` and `_fs_disabled` into metadata. `onLoadStorage` receives field values only. Older flat drafts are ignored and overwritten on the next save. Legacy side keys are left untouched. See the [migration guide](./jquery/README.md#url-encoding-and-older-links).
+
+### Changes and fixes
+
+- The TypeScript adapter shares DOM filters, edit timers, storage and URL helpers with Vanilla. Both classic ES5 scripts retain their npm paths. Declarations cover plugins and global helpers. From a checkout, run `npm run build:jquery` and load `jquery/dist/form-saver.src.js`.
+- Cleared text and textarea defaults persist as `""`. A cleared radio group persists as JSON `null`. Native reset still restores the HTML defaults.
+- Fixed whole-form `.reset-fields` with the optional `resetForm()` plugin and controls named `reset`. Passwords stay excluded by default. Opting in enables password-only edits, focused autosave and reload recovery.
+- `.save-disabled-state` restores both states, including flag-only links. With `writeEmpty: true` an enabled field writes `d-city=0`. Disabled flags no longer mask focused edits on reload.
+
+## Shared behavior in Vanilla Full 0.1.0, React 0.4.0 and jQuery 3.0.0
+
+- `urlHash.resetMissing` and `urlHash.writeEmpty` default to `false`. The first resets omitted fields on recognized links. The second writes empty fields, empty lists and default checkbox states. Explicit empty parameters clear their fields independently of either option.
+- Arrays use comma-separated items. Readers accept repeated names and mixed lists. Regenerate links using custom separators. Hash changes preserve `history.state`.
+- Only `1` checks a single checkbox. Groups keep literal values. `#status=` clears a radio group even with an empty option. `#status=null` selects the literal `null` option when present.
+- A cleared single select stores `""` even if the first option is nonempty. Vanilla Lite shares this draft behavior.
 
 ## form-saver-jquery 2.0.0 — 2026-12-28
 

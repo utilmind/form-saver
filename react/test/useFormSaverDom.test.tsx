@@ -8,12 +8,12 @@
 
 // @vitest-environment jsdom
 
-import { act, cleanup, fireEvent, render, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, renderHook, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { readStoredForm, writeStoredForm } from '../../core/storage'
+import type { FormSaverUrlHashOptions } from '../../core/types'
 import { FormSaverScope } from '../src/FormSaverScope'
-import { readStoredForm, writeStoredForm } from '../src/storage'
-import type { FormSaverUrlHashOptions } from '../src/types'
 import { useFormSaverDom } from '../src/useFormSaverDom'
 import { installTestBrowserStorage } from './testStorage'
 
@@ -195,23 +195,14 @@ describe('useFormSaverDom', () => {
         expect(readStoredForm(STORAGE_KEY)?.values.title).toBe('Hash title')
     })
 
-    it('can disable the default array separator for DOM multi-select values', async () => {
-        const { container } = render(<DomDemo urlHash={{ arraySeparator: false }} />)
-        const tags = container.querySelector<HTMLSelectElement>('select[name="tags"]')
-
-        if (!tags) {
-            throw new Error('Missing tags select')
-        }
-
-        tags.options[0].selected = true
-        tags.options[1].selected = true
+    it('reads repeated tags and writes a compact list on change', async () => {
+        window.history.replaceState(null, '', '/#tags=a&tags=b')
+        const { container } = render(<DomDemo urlHash />)
+        const tags = container.querySelector('select[name="tags"]') as HTMLSelectElement
+        expect(Array.from(tags.selectedOptions, (option) => option.value)).toEqual(['a', 'b'])
         fireEvent.change(tags)
-
         await waitFor(() => {
-            expect(new URLSearchParams(window.location.hash.slice(1)).getAll('tags')).toEqual([
-                'a',
-                'b'
-            ])
+            expect(window.location.hash).toMatch(/(?:#|&)tags=a,b(?:&|$)/)
         })
     })
 
@@ -222,7 +213,7 @@ describe('useFormSaverDom', () => {
             '/#39.41,-84.20x39.32,-84.40&title=Hash+DOM+title&enabled=1'
         )
 
-        const { container } = render(<DomDemo urlHash={{ keepFirstHashPart: true }} />)
+        const { container } = render(<DomDemo urlHash={{ keepPrefix: true }} />)
 
         await waitFor(() => {
             expect(getInput(container, 'title').value).toBe('Hash DOM title')
@@ -414,6 +405,40 @@ describe('useFormSaverDom', () => {
         expect(enabled.checked).toBe(false)
         expect(readStoredForm(STORAGE_KEY)?.values.enabled).toBe(false)
     })
+
+    it.each([false, true])(
+        'honors native reset with name="reset" and preventDefault=%s',
+        (cancel) => {
+            window.history.replaceState(null, '', '#reset=Rome')
+            const { result } = renderHook(() =>
+                useFormSaverDom<HTMLFormElement>({ storageKey: STORAGE_KEY, urlHash: true })
+            )
+            const onReset = vi.fn((event: React.FormEvent<HTMLFormElement>) => {
+                if (cancel) {
+                    event.preventDefault()
+                }
+            })
+            const { container } = render(
+                <form ref={result.current.ref} onReset={onReset}>
+                    <input name="reset" defaultValue="Paris" />
+                </form>
+            )
+            const input = getInput(container, 'reset')
+            expect(input.value).toBe('Rome')
+            // jsdom does not expose named controls as form properties like browsers do.
+            Object.defineProperty(input.form, 'reset', { value: input })
+
+            act(() => {
+                result.current.resetValues()
+            })
+
+            const expected = cancel ? 'Rome' : 'Paris'
+            expect(onReset).toHaveBeenCalledOnce()
+            expect(input.value).toBe(expected)
+            expect(readStoredForm(STORAGE_KEY)?.values.reset).toBe(expected)
+            expect(window.location.hash).toBe('#reset=' + expected)
+        }
+    )
 
     it('clears stored DOM values without changing current controls', async () => {
         const { container, getByText } = render(<DomDemo />)

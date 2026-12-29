@@ -13,6 +13,9 @@ import tseslint from 'typescript-eslint'
 const tsconfigRootDir = dirname(fileURLToPath(import.meta.url))
 
 const TS_FILES = [
+    'core/**/*.ts',
+    'jquery/src/**/*.ts',
+    'vanilla/src/**/*.ts',
     'react/src/**/*.{ts,tsx}',
     'react/test/**/*.{ts,tsx}',
     'demo/react/src/**/*.{ts,tsx}',
@@ -23,6 +26,7 @@ const TS_FILES = [
 export default [
     {
         ignores: [
+            'vanilla/dist/**',
             'react/dist/**',
             'react/coverage/**',
             'node_modules/**',
@@ -44,7 +48,7 @@ export default [
         files: TS_FILES,
         languageOptions: {
             parserOptions: {
-                project: ['./react/tsconfig.eslint.json'],
+                project: ['./react/tsconfig.eslint.json', './jquery/tsconfig.json'],
                 tsconfigRootDir
             }
         },
@@ -82,6 +86,23 @@ export default [
             'no-console': 'off',
             'no-debugger': 'error',
             'prefer-const': 'error'
+        }
+    },
+
+    {
+        files: ['core/**/*.ts'],
+        rules: {
+            'no-restricted-imports': [
+                'error',
+                {
+                    patterns: [
+                        {
+                            regex: '^(?![.]/|[.][.]/)',
+                            message: 'Keep the shared core independent of frameworks and packages.'
+                        }
+                    ]
+                }
+            ]
         }
     },
 

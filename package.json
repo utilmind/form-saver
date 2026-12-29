@@ -5,22 +5,26 @@
     "workspaces": [
         "jquery",
         "react",
+        "vanilla",
         "demo/react"
     ],
     "scripts": {
-        "lint": "eslint \"react/src/**/*.{ts,tsx}\" \"react/test/**/*.{ts,tsx}\" \"demo/react/src/**/*.{ts,tsx}\" \"react/scripts/**/*.mjs\" \"demo/react/vite.config.ts\" \"react/vitest.config.ts\" \"jquery/scripts/**/*.mjs\" \"jquery/test/**/*.mjs\" scripts/pack.mjs scripts/hash-interop.test.mjs demo/build-site.mjs demo/site.test.mjs --max-warnings=0",
+        "lint": "eslint \"core/**/*.ts\" \"jquery/src/**/*.ts\" \"vanilla/src/**/*.ts\" \"vanilla/{scripts,test}/**/*.mjs\" \"react/src/**/*.{ts,tsx}\" \"react/test/**/*.{ts,tsx}\" \"demo/react/src/**/*.{ts,tsx}\" \"react/scripts/**/*.mjs\" \"demo/react/vite.config.ts\" \"react/vitest.config.ts\" \"jquery/scripts/**/*.mjs\" \"jquery/test/**/*.mjs\" \"scripts/benchmark*.mjs\" scripts/pack.mjs scripts/hash-interop.test.mjs scripts/storage-interop.test.mjs demo/build-site.mjs demo/site.test.mjs --max-warnings=0",
         "lint:fix": "npm run lint -- --fix",
-        "format": "prettier --write \"react/src/**/*.{ts,tsx}\" \"react/test/**/*.{ts,tsx}\" \"demo/react/src/**/*.{ts,tsx,css}\" \"react/scripts/**/*.mjs\" \"react/package.json\" \"react/tsconfig.json\" \"react/tsconfig.eslint.json\" \"react/vitest.config.ts\" \"eslint.config.js\" \"demo/react/package.json\" \"demo/react/tsconfig.json\" \"demo/react/vite.config.ts\" \"jquery/scripts/**/*.mjs\" \"jquery/test/**/*.mjs\" \"jquery/package.json\" \"package.json\" scripts/pack.mjs scripts/hash-interop.test.mjs demo/build-site.mjs demo/site.test.mjs demo/site/site.css",
-        "format:check": "prettier --check \"react/src/**/*.{ts,tsx}\" \"react/test/**/*.{ts,tsx}\" \"demo/react/src/**/*.{ts,tsx,css}\" \"react/scripts/**/*.mjs\" \"react/package.json\" \"react/tsconfig.json\" \"react/tsconfig.eslint.json\" \"react/vitest.config.ts\" \"eslint.config.js\" \"demo/react/package.json\" \"demo/react/tsconfig.json\" \"demo/react/vite.config.ts\" \"jquery/scripts/**/*.mjs\" \"jquery/test/**/*.mjs\" \"jquery/package.json\" \"package.json\" scripts/pack.mjs scripts/hash-interop.test.mjs demo/build-site.mjs demo/site.test.mjs demo/site/site.css",
+        "format": "prettier --write \"core/**/*.ts\" \"jquery/src/**/*.ts\" \"vanilla/src/**/*.ts\" \"vanilla/{scripts,test}/**/*.mjs\" \"core/tsconfig.json\" \"react/src/**/*.{ts,tsx}\" \"react/test/**/*.{ts,tsx}\" \"demo/react/src/**/*.{ts,tsx,css}\" \"react/scripts/**/*.mjs\" \"react/package.json\" \"react/tsconfig.json\" \"react/tsconfig.eslint.json\" \"react/vitest.config.ts\" \"eslint.config.js\" \"demo/react/package.json\" \"demo/react/tsconfig.json\" \"demo/react/vite.config.ts\" \"jquery/scripts/**/*.mjs\" \"jquery/test/**/*.mjs\" \"jquery/package.json\" \"package.json\" \"scripts/benchmark*.mjs\" scripts/pack.mjs scripts/hash-interop.test.mjs scripts/storage-interop.test.mjs demo/build-site.mjs demo/site.test.mjs demo/site/site.css vanilla/package.json vanilla/tsconfig.json vanilla/test/consumer.ts jquery/tsconfig.json jquery/test/tsconfig.json jquery/test/consumer.ts",
+        "format:check": "prettier --check \"core/**/*.ts\" \"jquery/src/**/*.ts\" \"vanilla/src/**/*.ts\" \"vanilla/{scripts,test}/**/*.mjs\" \"core/tsconfig.json\" \"react/src/**/*.{ts,tsx}\" \"react/test/**/*.{ts,tsx}\" \"demo/react/src/**/*.{ts,tsx,css}\" \"react/scripts/**/*.mjs\" \"react/package.json\" \"react/tsconfig.json\" \"react/tsconfig.eslint.json\" \"react/vitest.config.ts\" \"eslint.config.js\" \"demo/react/package.json\" \"demo/react/tsconfig.json\" \"demo/react/vite.config.ts\" \"jquery/scripts/**/*.mjs\" \"jquery/test/**/*.mjs\" \"jquery/package.json\" \"package.json\" \"scripts/benchmark*.mjs\" scripts/pack.mjs scripts/hash-interop.test.mjs scripts/storage-interop.test.mjs demo/build-site.mjs demo/site.test.mjs demo/site/site.css vanilla/package.json vanilla/tsconfig.json vanilla/test/consumer.ts jquery/tsconfig.json jquery/test/tsconfig.json jquery/test/consumer.ts",
         "demo:dev": "npm run dev --workspace form-saver-react-demo",
         "demo:build": "npm run build --workspace form-saver-react-demo",
         "demo:preview": "npm run preview --workspace form-saver-react-demo",
-        "build": "npm run build:react && npm run build:jquery",
+        "build": "npm run build:react && npm run build:jquery && npm run build:vanilla",
         "test:package": "npm run test:package --workspace form-saver-react",
-        "test": "npm run test:run --workspace form-saver-react && npm run typecheck --workspace form-saver-react && npm run build:react && npm run test:package && npm run demo:build && npm test --workspace form-saver-jquery && node --test scripts/hash-interop.test.mjs",
+        "test": "npm run test:run --workspace form-saver-react && npm run typecheck --workspace form-saver-react && npm run build:react && npm run test:package && npm run demo:build && npm test --workspace form-saver-jquery && npm test --workspace form-saver-vanilla && node --test scripts/hash-interop.test.mjs scripts/storage-interop.test.mjs",
         "build:react": "npm run build --workspace form-saver-react",
         "build:jquery": "npm run build --workspace form-saver-jquery",
-        "check": "npm run format:check && npm run lint && npm test",
+        "typecheck:core": "tsc -p core/tsconfig.json",
+        "check": "npm run typecheck:core && npm run format:check && npm run lint && npm test",
+        "test:jquery:matrix": "npm run build && node jquery/scripts/matrix.mjs",
+        "benchmark": "npm run size && npm run size:react && npm run build:vanilla && node scripts/benchmark.mjs",
         "size": "npm run size --workspace form-saver-jquery",
         "size:react": "npm run build:react && node react/scripts/size.mjs",
         "pack:release": "npm run pack:release --workspace form-saver-jquery",
@@ -28,7 +32,9 @@
         "site:preview": "vite preview --outDir demo/dist",
         "pack:react": "npm run pack:release --workspace form-saver-react",
         "pack:jquery": "npm run pack:release",
-        "pack:all": "npm run pack:react && npm run pack:jquery"
+        "pack:vanilla": "npm run pack:release --workspace form-saver-vanilla",
+        "pack:all": "npm run pack:react && npm run pack:jquery && npm run pack:vanilla",
+        "build:vanilla": "npm run build --workspace form-saver-vanilla"
     },
     "devDependencies": {
         "@eslint/js": "^10.0.1",
@@ -36,6 +42,7 @@
         "eslint-config-prettier": "^10.0.0",
         "eslint-plugin-react-hooks": "^7.1.1",
         "eslint-plugin-simple-import-sort": "^14.0.0",
+        "playwright-core": "1.66.1",
         "prettier": "^3.5.3",
         "typescript-eslint": "^8.77.0"
     }

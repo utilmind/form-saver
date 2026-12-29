@@ -1,6 +1,6 @@
 {
     "name": "form-saver-react",
-    "version": "0.3.0",
+    "version": "0.4.0",
     "description": "React hooks and TypeScript helpers for saving and restoring forms in localStorage, sessionStorage and the URL hash.",
     "private": true,
     "type": "module",
@@ -20,7 +20,7 @@
         "LICENSE.txt"
     ],
     "scripts": {
-        "build": "tsc -p tsconfig.json",
+        "build": "tsc -p tsconfig.json && node scripts/build-entry.mjs",
         "typecheck": "tsc -p tsconfig.json --noEmit",
         "lint": "npm --prefix .. run lint",
         "lint:fix": "npm --prefix .. run lint:fix",

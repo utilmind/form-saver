@@ -36,7 +36,7 @@ describe('URL-only persistence', () => {
         const { result } = renderHook(() =>
             useFormSaver({
                 storage: false,
-                urlHash: { keepFirstHashPart: true },
+                urlHash: { keepPrefix: true },
                 initialValues: { q: '', tags: [] as string[], active: true },
                 debounceMs: 0,
                 onSave
@@ -67,7 +67,7 @@ describe('URL-only persistence', () => {
             useFormSaver({
                 storage: false,
                 storageKey: 'ignored',
-                urlHash: { keepFirstHashPart: true },
+                urlHash: { keepPrefix: true },
                 initialValues: { q: '' },
                 debounceMs: 100
             })
@@ -107,7 +107,7 @@ describe('URL-only persistence', () => {
         const { result } = renderHook(() =>
             useFormSaverDom({
                 storage: false,
-                urlHash: { keepFirstHashPart: true }
+                urlHash: { keepPrefix: true }
             })
         )
         const view = render(
@@ -183,7 +183,7 @@ describe('URL-only persistence', () => {
         const { result } = renderHook(() =>
             useFormSaver({
                 storage: false,
-                urlHash: { keyField: 'country', keepFirstHashPart: true },
+                urlHash: { keyField: 'country', keepPrefix: true },
                 initialValues: { country: '', city: '' }
             })
         )

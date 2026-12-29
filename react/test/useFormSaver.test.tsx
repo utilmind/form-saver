@@ -11,8 +11,8 @@
 import { act, cleanup, fireEvent, render, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { readStoredForm, writeStoredForm } from '../src/storage'
-import type { FormSaverSaveEvent, FormSaverUrlHashOptions } from '../src/types'
+import { readStoredForm, writeStoredForm } from '../../core/storage'
+import type { FormSaverSaveEvent, FormSaverUrlHashOptions } from '../../core/types'
 import { useFormSaver } from '../src/useFormSaver'
 import { installTestBrowserStorage } from './testStorage'
 
@@ -167,6 +167,19 @@ afterEach(() => {
     vi.useRealTimers()
 })
 describe('useFormSaver', () => {
+    it('restores explicitly cleared controlled text instead of initial values', () => {
+        const first = render(<ControlledDemo />)
+        fireEvent.change(getInput(first.container, 'title'), { target: { value: '' } })
+        fireEvent.change(getTextarea(first.container, 'notes'), { target: { value: '' } })
+        fireEvent.click(first.getByText('save'))
+        first.unmount()
+        const second = render(<ControlledDemo />)
+        expect(getInput(second.container, 'title').value).toBe('')
+        expect(getTextarea(second.container, 'notes').value).toBe('')
+        fireEvent.click(second.getByText('reset'))
+        expect(getInput(second.container, 'title').value).toBe(INITIAL_VALUES.title)
+    })
+
     it('restores known controlled values after mount', async () => {
         writeStoredForm<SettingsFormValues>(STORAGE_KEY, {
             title: 'Restored title',
@@ -482,18 +495,14 @@ describe('useFormSaver', () => {
         })
     })
 
-    it('can disable the default array separator for controlled array values', async () => {
-        const { container } = render(<ControlledDemo urlHash={{ arraySeparator: false }} />)
-        const tags = getSelect(container, 'tags')
-        tags.options[0].selected = true
-        tags.options[1].selected = true
+    it('reads repeated tags and writes a compact list on change', async () => {
+        window.history.replaceState(null, '', '/#tags=a&tags=b')
+        const { container } = render(<ControlledDemo urlHash />)
+        const tags = container.querySelector('select[name="tags"]') as HTMLSelectElement
+        expect(Array.from(tags.selectedOptions, (option) => option.value)).toEqual(['a', 'b'])
         fireEvent.change(tags)
-
         await waitFor(() => {
-            expect(new URLSearchParams(window.location.hash.slice(1)).getAll('tags')).toEqual([
-                'a',
-                'b'
-            ])
+            expect(window.location.hash).toMatch(/(?:#|&)tags=a,b(?:&|$)/)
         })
     })
 
@@ -504,7 +513,7 @@ describe('useFormSaver', () => {
             '/#39.41,-84.20x39.32,-84.40&title=Hash+title&enabled=1'
         )
 
-        const { container } = render(<ControlledDemo urlHash={{ keepFirstHashPart: true }} />)
+        const { container } = render(<ControlledDemo urlHash={{ keepPrefix: true }} />)
 
         await waitFor(() => {
             expect(getInput(container, 'title').value).toBe('Hash title')
