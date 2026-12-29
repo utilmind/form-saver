@@ -300,6 +300,56 @@ for (const file of [pkg.main, pkg.unpkg]) {
             '<button><i class="fa fa-eye"></i></button><button><i class="fa fa-search"></i></button></div>' +
             '<input name="country" disabled>'
 
+        for (const writeEmpty of [false, true]) {
+            test(
+                'writes disabled flags independently of draft metadata with writeEmpty=' +
+                    writeEmpty,
+                (t) => {
+                    const window = loadPlugin(t, source)
+                    const form = window.jQuery('#filters').html(disabledMarkup)
+                    const city = form.find('[name=city]').val('Paris')
+                    form.initFormSaver({
+                        storageKey: 'draft',
+                        urlHash: { writeEmpty },
+                        restoreOnInit: false,
+                        debounceMs: 0
+                    })
+                    const suffix = writeEmpty ? '&country=' : ''
+                    city.prop('disabled', true)
+                    form.saveForm()
+                    assert.equal(window.location.hash, '#city=Paris&d-city=1' + suffix)
+                    assert.deepEqual(JSON.parse(window.localStorage.draft).meta.disabled, ['city'])
+
+                    city.prop('disabled', false).trigger('change')
+                    assert.equal(
+                        window.location.hash,
+                        writeEmpty ? '#city=Paris&d-city=0&country=' : '#city=Paris'
+                    )
+                    const saved = JSON.parse(window.localStorage.draft)
+                    assert.equal(saved.meta.disabled, undefined)
+                    assert.deepEqual(saved.values, { city: 'Paris' })
+                }
+            )
+        }
+
+        test('an enabled field overrides disabled markup in a shared URL-only link', (t) => {
+            const window = loadPlugin(t, source)
+            const markup = '<input name="city" class="save-disabled-state" disabled>'
+            const options = { storage: false, urlHash: { keepPrefix: true, writeEmpty: true } }
+            window.history.replaceState(null, '', '#map')
+            const form = window.jQuery('#filters').html(markup)
+            form.find('input').prop('disabled', false)
+            const hash = window.saveForm(form, options)
+            assert.equal(hash, '#map&city=&d-city=0')
+
+            const other = loadPlugin(t, source)
+            other.history.replaceState(null, '', hash)
+            const restored = other.jQuery('#filters').html(markup).initFormSaver(options)
+            assert.equal(restored[0].elements.city.disabled, false)
+            assert.equal(other.localStorage.length, 0)
+            assert.equal(other.sessionStorage.length, 0)
+        })
+
         test('restores both disabled states and leaves omitted flags alone on navigation', (t) => {
             const window = loadPlugin(t, source)
             const clock = useClock(t, window)

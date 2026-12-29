@@ -4,6 +4,8 @@ Vanilla, React and jQuery have independent version numbers. Each package lists i
 
 ## Unreleased
 
+- jQuery now writes `d-city=0` for an enabled `.save-disabled-state` field named `city` when `urlHash.writeEmpty` is enabled. This lets a shared link override a disabled HTML default. Compact links and draft metadata keep their existing format.
+
 - Fixed radio groups with an empty option and a checked default. Across Vanilla Full, React and jQuery, `#status=` clears the selection, as does omitting the group from a recognized link with `resetMissing: true`. Storage can still distinguish a selected empty option from no selection.
 
 - Fixed jQuery `includePasswords: true` for password-only edits, focused autosave and reload recovery. Password fields remain excluded by default.

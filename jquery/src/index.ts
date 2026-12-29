@@ -221,11 +221,14 @@ function save(form: JQuery, config: FormSaverOptions, trigger?: Trigger) {
                 }
                 params.append(name, Array.isArray(value) ? value.filter(Boolean) : String(value))
             }
-            if (field.disabled && field.classList.contains(disabledClass)) {
-                disabled ||= []
-                disabled.push(name)
+            const isDisabled = field.disabled
+            if ((isDisabled || writeEmpty) && field.classList.contains(disabledClass)) {
+                if (isDisabled) {
+                    disabled ||= []
+                    disabled.push(name)
+                }
                 if (params) {
-                    params.append('d-' + name, '1')
+                    params.append('d-' + name, isDisabled ? '1' : '0')
                 }
             }
         })

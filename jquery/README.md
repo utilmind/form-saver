@@ -215,7 +215,9 @@ The preview contains just the form parameters. If a map owns the first segment, 
 
 Initialization no longer accepts `reset`. To remove one draft explicitly, use `localStorage.removeItem('form')`. To clear a prefix use `clearStorageKeys('form-')` without a wildcard. The UI helpers and `resetMissing` are independent. Disabled field names for `.save-disabled-state` live in the draft under `meta.disabled`. Old separate keys are left untouched. Only controls with this class participate in disabled-state restoration.
 
-For example, `#city=Paris&d-city=1` disables the city field. Following `#d-city=0` enables it without changing its value, provided any required `keyField` is present. During navigation, omitting `d-city` leaves the current state alone unless `resetMissing` is enabled. With that option, a recognized link enables controls whose flags are missing. A saved draft lists only disabled fields, so restoring it enables other participating controls. With no draft or applicable flag, the HTML state is preserved.
+For a field named `city` with the class `.save-disabled-state`, FormSaver writes `#city=Paris&d-city=1` when the field is disabled. When it is enabled, the default link is `#city=Paris`. Set `urlHash: { writeEmpty: true }` to write `#city=Paris&d-city=0` so the link also enables the field in a browser where it starts disabled.
+
+Both flags work on read regardless of `writeEmpty`. Following `#d-city=0` enables the field without changing its value, provided any required `keyField` is present. During navigation, omitting `d-city` leaves the current state alone unless `resetMissing` is enabled. With that option, a recognized link enables controls whose flags are missing. A saved draft lists only disabled fields, so restoring it enables other participating controls. With no draft or applicable flag, the HTML state is preserved.
 
 Automatic URL writes include only active flags (`d-city=1`). Avoid naming another field `d-city` if `city` uses this feature.
 
