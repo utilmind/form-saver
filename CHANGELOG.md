@@ -2,6 +2,10 @@
 
 Vanilla, React and jQuery have independent version numbers. Each entry lists its own release status.
 
+## Unreleased
+
+- The demo adds an optional jsDelivr build with local fallback for Vanilla Full, Lite and jQuery. The default build still uses local scripts.
+
 ## form-saver-vanilla 0.2.0 — 2026-12-29
 
 - Full and Lite add `clearValues()` to empty managed controls and save immediately. Use `resetValues()` to restore HTML defaults or `clearStoredValues()` to delete a draft without changing the form.
