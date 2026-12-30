@@ -9,6 +9,12 @@ Apply these priorities in order when evaluating changes to FormSaver.
 
 Run `npm run benchmark` for the browser baseline before and after changes to the persistence or DOM hot paths. Compare on the same machine and browser. See [BENCHMARKS.md](BENCHMARKS.md) for the workload and reference measurements.
 
+## Git workflow
+
+- Start each change on a separate branch from the latest `origin/master`. Never commit or push directly to `master`.
+- Merge into `master` only through a GitHub pull request using **Squash and merge**. Each PR must produce one commit on `master`. Never use a merge commit, rebase merge or direct fast-forward to integrate a branch.
+- After the PR is merged, update local `master` from `origin/master`. Verify that the source branch has no unmerged changes, then delete it locally and on GitHub.
+
 ## Code Style and Readability
 
 - Use four spaces and single quotes in TypeScript and JavaScript. Write one statement per line. Wrap long expressions for readability. Keep required separators in `for` headers and avoid ambiguous line breaks that could join statements.
