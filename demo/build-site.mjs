@@ -2,13 +2,15 @@ import { createHash } from 'node:crypto'
 import { copyFile, mkdir, readFile, writeFile } from 'node:fs/promises'
 import { createRequire } from 'node:module'
 import { dirname, join } from 'node:path'
+import process from 'node:process'
 import { URL } from 'node:url'
 
 const require = createRequire(new URL('../jquery/package.json', import.meta.url))
 const { version: vanillaVersion } = require('../vanilla/package.json')
-const { version } = require('../jquery/package.json')
+const { version: jqueryVersion } = require('../jquery/package.json')
 const jqueryDir = dirname(require.resolve('jquery'))
 const typeaheadDir = dirname(require.resolve('typeahead.js'))
+const cdn = process.argv.includes('--cdn')
 const revisions = new Map()
 const out = 'demo/dist'
 const header = await readFile('demo/site/header.html', 'utf8')
@@ -21,6 +23,7 @@ for (const [source, target] of [
     ['demo/site/mark.svg', 'mark.svg'],
     ['demo/site/site.css', 'assets/site.css'],
     ['demo/react/src/styles.css', 'assets/forms.css'],
+    ['demo/site/start.js', 'assets/start.js'],
     ['demo/site/draft.js', 'assets/draft.js'],
     ['demo/vanilla/playground.js', 'assets/vanilla.js'],
     ['vanilla/dist/form-saver.min.js', 'assets/form-saver.min.js'],
@@ -46,12 +49,28 @@ for (const [source, target] of [
     }
 }
 
+function demoScripts(build, entry) {
+    const file = build === 'full' ? 'form-saver.min.js' : 'form-saver.lite.min.js'
+    const local = build ? file + '?v=' + vanillaVersion : 'form-saver.js?v=' + jqueryVersion
+    const demo = '/assets/' + entry
+    if (!cdn) {
+        return `<script defer src="/assets/${local}"></script>
+    <script defer src="${demo}"></script>`
+    }
+
+    const packagePath = build
+        ? `form-saver-vanilla@${vanillaVersion}/dist/${file}`
+        : `form-saver-jquery@${jqueryVersion}/form-saver.js`
+    return `<script defer src="https://cdn.jsdelivr.net/npm/${packagePath}"></script>
+    <script defer src="/assets/start.js" data-fallback="/assets/${local}" data-demo="${demo}"></script>`
+}
+
 // The React build includes the form styles. Load the shared site theme after them.
-for (const [source, target, active, build] of [
-    ['demo/site/index.html', 'index.html', '/', 'lite'],
-    ['demo/vanilla/index.html', 'vanilla/index.html', '/vanilla/', 'full'],
-    ['demo/vanilla/index.html', 'vanilla/lite/index.html', '/vanilla/', 'lite'],
-    ['demo/jquery/index.html', 'jquery/index.html', '/jquery/'],
+for (const [source, target, active, build, entry] of [
+    ['demo/site/index.html', 'index.html', '/', 'lite', 'draft.js?v=' + vanillaVersion],
+    ['demo/vanilla/index.html', 'vanilla/index.html', '/vanilla/', 'full', 'vanilla.js'],
+    ['demo/vanilla/index.html', 'vanilla/lite/index.html', '/vanilla/', 'lite', 'vanilla.js'],
+    ['demo/jquery/index.html', 'jquery/index.html', '/jquery/', null, 'playground.js'],
     ['demo/dist/react/index.html', 'react/index.html', '/react/']
 ]) {
     const page = await readFile(source, 'utf8')
@@ -64,12 +83,7 @@ for (const [source, target, active, build] of [
 
     const html = page
         .replace('{{build}}', build)
-        .replace(
-            '{{vanillaScript}}',
-            build === 'full' ? 'form-saver.min.js' : 'form-saver.lite.min.js'
-        )
-        .replaceAll('{{vanillaVersion}}', vanillaVersion)
-        .replace('src="/assets/form-saver.js"', `src="/assets/form-saver.js?v=${version}"`)
+        .replace('{{formSaverScripts}}', () => demoScripts(build, entry))
         .replace('</head>', links.join('\n') + '\n</head>')
         .replace(/<body[^>]*>/, '$&\n' + nav)
         .replace(/"\/(assets\/[\w.-]+)(\?v=[^"]+)?"/g, (match, file, versionQuery) => {

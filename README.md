@@ -2,11 +2,14 @@
 
 [![Vanilla npm version](https://img.shields.io/npm/v/form-saver-vanilla?label=Vanilla)](https://www.npmjs.com/package/form-saver-vanilla)
 [![Vanilla Full gzip 5.36 KiB](https://img.shields.io/badge/Full%20gzip-5.36%20KiB-00765f)](#bundle-size)
-[![Vanilla Lite gzip 2.96 KiB](https://img.shields.io/badge/Lite%20gzip-2.96%20KiB-00765f)](#bundle-size)<br>
+[![Vanilla Lite gzip 2.96 KiB](https://img.shields.io/badge/Lite%20gzip-2.96%20KiB-00765f)](#bundle-size)
+[![form-saver-vanilla jsDelivr hits per month](https://data.jsdelivr.com/v1/package/npm/form-saver-vanilla/badge)](https://www.jsdelivr.com/package/npm/form-saver-vanilla)<br>
 [![React npm version](https://img.shields.io/npm/v/form-saver-react?label=React)](https://www.npmjs.com/package/form-saver-react)
-[![React gzip 8.78 KiB](https://img.shields.io/badge/gzip-8.78%20KiB-00765f)](#bundle-size)<br>
+[![React gzip 8.78 KiB](https://img.shields.io/badge/gzip-8.78%20KiB-00765f)](#bundle-size)
+[![form-saver-react jsDelivr hits per month](https://data.jsdelivr.com/v1/package/npm/form-saver-react/badge)](https://www.jsdelivr.com/package/npm/form-saver-react)<br>
 [![jQuery npm version](https://img.shields.io/npm/v/form-saver-jquery?label=jQuery)](https://www.npmjs.com/package/form-saver-jquery)
 [![jQuery gzip 4.60 KiB](https://img.shields.io/badge/gzip-4.60%20KiB-00765f)](#bundle-size)
+[![form-saver-jquery jsDelivr hits per month](https://data.jsdelivr.com/v1/package/npm/form-saver-jquery/badge)](https://www.jsdelivr.com/package/npm/form-saver-jquery)
 
 [Live Demo](https://form-saver.utilmind.com/) · [Vanilla](https://form-saver.utilmind.com/vanilla/) · [React](https://form-saver.utilmind.com/react/) · [jQuery](https://form-saver.utilmind.com/jquery/) · [map-track-pos demo](https://map-track-pos.utilmind.com/)
 
@@ -193,7 +196,7 @@ Use `npm run build` to rebuild all three libraries.
 
 ### Bundle size
 
-The npm badges follow each package's `latest` tag. The gzip badges measure minified JavaScript compressed at level 9, excluding jQuery and React. The figures below apply to the versions in the installation table.
+The npm badges follow each package's `latest` tag. The jsDelivr badges count monthly CDN requests per package across all versions and files. Full and Lite share the Vanilla counter. The gzip badges measure minified JavaScript compressed at level 9, excluding jQuery and React. The figures below apply to the versions in the installation table.
 
 | Build | Minified bytes | Gzip bytes | Gzip KiB | Measure locally |
 | --- | ---: | ---: | ---: | --- |
@@ -223,10 +226,18 @@ Run one of these commands from the repository root. Each command tests the selec
 
 Open the browser console and try **Clear values** to empty the fields, then **Reset values** to restore the defaults. The DOM demos log each action and its event. Both actions save the result. **Delete saved data** leaves the current fields unchanged. The React controlled example passes an explicit empty state to `resetValues(emptySettings)`. The DOM hook and Scope examples use `clearValues()` for native controls.
 
-For changes to the home page, shared header, Vanilla playground, jQuery playground or React demo, run these commands from the repository root after `npm ci`:
+After `npm ci`, choose one build from the repository root. Both commands run the demo tests and write to `demo/dist/`.
+
+| Command | FormSaver scripts |
+| --- | --- |
+| `npm run site:build` | Local workspace builds for development, including unpublished changes |
+| `npm run site:build:cdn` | Versioned jsDelivr URLs for released Vanilla Full, Lite and jQuery builds, with local copies as fallback |
+
+The CDN build reads versions from each package manifest. The home page uses Lite. If the CDN script fails or its API is missing, the page loads the matching local script before starting the demo. React stays bundled by Vite in both modes. jQuery itself and Twitter Typeahead stay local.
+
+Preview either build with the following command.
 
 ```bash
-npm run site:build
 npm run site:preview
 ```
 

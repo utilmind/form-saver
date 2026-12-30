@@ -2,13 +2,15 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { join } from 'node:path'
+import process from 'node:process'
 import { test } from 'node:test'
 import { setTimeout as delay } from 'node:timers/promises'
 import { URL, URLSearchParams } from 'node:url'
 
 const require = createRequire(new URL('../jquery/package.json', import.meta.url))
-const { JSDOM, VirtualConsole } = require('jsdom')
+const { JSDOM, VirtualConsole, requestInterceptor } = require('jsdom')
 const { parse } = require('acorn')
+const cdn = process.argv.includes('--cdn')
 const base = 'https://form-saver.utilmind.com'
 
 function readAsset(path) {
@@ -17,25 +19,50 @@ function readAsset(path) {
 }
 
 for (const path of ['/', '/vanilla/', '/vanilla/lite/', '/jquery/', '/react/', '/react/about/']) {
-    test('serves local links and assets for ' + path, (t) => {
+    test('serves the expected links and assets for ' + path, (t) => {
         const { window } = new JSDOM(readAsset(path), { url: base + path })
         t.after(() => window.close())
         const document = window.document
         assert.equal(document.querySelectorAll('.mast').length, 1)
         assert.ok(document.querySelector('.mast a[href="/vanilla/"]'))
-        if (path === '/' || path.startsWith('/vanilla/')) {
-            const { version } = require('../vanilla/package.json')
-            const file = path === '/vanilla/' ? 'form-saver.min.js' : 'form-saver.lite.min.js'
-            const scripts = [...document.querySelectorAll('script[src]')]
-            assert.equal(scripts.length, 2)
-            assert.equal(new URL(scripts[0].src).pathname, '/assets/' + file)
-            assert.equal(new URL(scripts[0].src).searchParams.get('v'), version)
-        }
-        if (path === '/jquery/') {
-            const plugin = document.querySelectorAll('script[src^="/assets/form-saver.js"]')
-            assert.equal(plugin.length, 1)
-            const { version } = require('../jquery/package.json')
-            assert.equal(new URL(plugin[0].src).searchParams.get('v'), version)
+        const cdnScripts = document.querySelectorAll('script[src^="https://cdn.jsdelivr.net/"]')
+        const loader = document.querySelector('script[data-fallback]')
+        const useCdn = cdn && !path.startsWith('/react/')
+        assert.equal(cdnScripts.length, useCdn ? 1 : 0)
+        assert.equal(!!loader, useCdn)
+        if (!path.startsWith('/react/')) {
+            const jquery = path === '/jquery/'
+            const { name, version } = require(
+                jquery ? '../jquery/package.json' : '../vanilla/package.json'
+            )
+            const file = jquery
+                ? 'form-saver.js'
+                : path === '/vanilla/'
+                  ? 'form-saver.min.js'
+                  : 'form-saver.lite.min.js'
+            if (useCdn) {
+                const dist = jquery ? '' : 'dist/'
+                assert.equal(
+                    cdnScripts[0].src,
+                    `https://cdn.jsdelivr.net/npm/${name}@${version}/${dist}${file}`
+                )
+                assert.ok(cdnScripts[0].defer && loader.defer)
+                const entry = new URL(loader.dataset.demo, base)
+                assert.match(entry.searchParams.get('h'), /^[a-f0-9]{12}$/)
+                assert.equal(
+                    document.querySelectorAll('script[src^="/assets/form-saver"]').length,
+                    0
+                )
+            }
+            const local = new URL(
+                loader?.dataset.fallback ||
+                    document.querySelector('script[src^="/assets/form-saver"]').src,
+                base
+            )
+            assert.equal(local.pathname, '/assets/' + file)
+            assert.equal(local.searchParams.get('v'), version)
+            assert.match(local.searchParams.get('h'), /^[a-f0-9]{12}$/)
+            assert.ok(readAsset(local.pathname).length)
         }
 
         const repo = document.querySelector('.mast .repo')
@@ -56,17 +83,7 @@ for (const path of ['/', '/vanilla/', '/vanilla/lite/', '/jquery/', '/react/', '
 
 for (const mode of ['local', 'session', 'url']) {
     test('saves and resets a jQuery form in ' + mode + ' mode', async (t) => {
-        const { window } = new JSDOM(readAsset('/jquery/'), {
-            url: base + '/jquery/?mode=' + mode + '#city=Berlin',
-            runScripts: 'outside-only'
-        })
-        t.after(() => window.close())
-
-        for (const script of window.document.scripts) {
-            const source = readAsset(new URL(script.src).pathname)
-            window.eval(source)
-        }
-
+        const window = await openDemo(t, '/jquery/?mode=' + mode + '#city=Berlin')
         const $ = window.jQuery
         const city = $('#city')
         assert.equal(city.typeahead('val'), 'Berlin')
@@ -110,7 +127,7 @@ for (const mode of ['local', 'session', 'url']) {
 }
 
 test('demo scripts use ES5 syntax and explicit semicolons', () => {
-    for (const file of ['draft.js', 'playground.js', 'vanilla.js']) {
+    for (const file of ['start.js', 'draft.js', 'playground.js', 'vanilla.js']) {
         parse(readAsset('/assets/' + file), {
             ecmaVersion: 5,
             locations: true,
@@ -121,33 +138,84 @@ test('demo scripts use ES5 syntax and explicit semicolons', () => {
     }
 })
 
-function openDemo(t, path, initial = {}) {
-    // jsdom reports reload as an unimplemented navigation. Check the state at that point.
+async function openDemo(t, path, initial = {}, failure = null) {
+    const url = new URL(path, base)
+    const requests = []
+    const errors = []
     const virtualConsole = new VirtualConsole()
     virtualConsole.on('jsdomError', (error) => {
-        if (!error.message.includes('navigation')) {
-            throw error
+        if (
+            error.message.includes('navigation') ||
+            (failure === 503 && error.message.includes('cdn.jsdelivr.net'))
+        ) {
+            return
+        }
+        errors.push(error.message)
+    })
+    // Execute the generated script tags in order without contacting the CDN or analytics.
+    const intercept = requestInterceptor((request) => {
+        const asset = new URL(request.url)
+        if (asset.hostname === 'www.googletagmanager.com') {
+            return new globalThis.Response('')
+        }
+        requests.push(asset.pathname)
+        if (asset.hostname === 'cdn.jsdelivr.net') {
+            if (failure) {
+                return new globalThis.Response('', { status: failure })
+            }
+            return new globalThis.Response(readAsset('/assets/' + asset.pathname.split('/').pop()))
+        }
+        assert.equal(asset.origin, base)
+        return new globalThis.Response(readAsset(asset.pathname))
+    })
+    const { window } = new JSDOM(readAsset(url.pathname), {
+        virtualConsole,
+        url: url.href,
+        runScripts: 'dangerously',
+        resources: { interceptors: [intercept] },
+        beforeParse(window) {
+            for (const [key, data] of Object.entries(initial)) {
+                window.localStorage.setItem(key, JSON.stringify(data))
+            }
         }
     })
-    const { window } = new JSDOM(readAsset(path.split('#')[0]), {
-        virtualConsole,
-        url: base + path,
-        runScripts: 'outside-only'
-    })
     t.after(() => window.close())
-    for (const [key, data] of Object.entries(initial)) {
-        window.localStorage.setItem(key, JSON.stringify(data))
+    await new Promise((resolve) => window.addEventListener('load', resolve, { once: true }))
+    t.after(() => assert.deepEqual(errors, []))
+    assert.equal(requests.filter((p) => p.startsWith('/npm/')).length, cdn ? 1 : 0)
+    assert.equal(
+        requests.filter((p) => p.startsWith('/assets/form-saver')).length,
+        !cdn || failure ? 1 : 0
+    )
+    if (url.pathname !== '/jquery/') {
+        assert.equal(window.jQuery, undefined)
     }
-    for (const script of window.document.querySelectorAll('script[src]')) {
-        window.eval(readAsset(new URL(script.src).pathname))
-    }
-    assert.equal(window.jQuery, undefined)
     return window
+}
+
+if (cdn) {
+    for (const path of ['/', '/vanilla/', '/vanilla/lite/', '/jquery/']) {
+        for (const status of [503, 200]) {
+            test(
+                'falls back on ' + path + ' after an empty HTTP ' + status + ' response',
+                async (t) => {
+                    const { document, localStorage, Event } = await openDemo(t, path, {}, status)
+                    const field = document.querySelector('#note, #query, #city')
+                    field.value = 'Offline'
+                    field.dispatchEvent(
+                        new Event(path === '/jquery/' ? 'change' : 'input', { bubbles: true })
+                    )
+                    await delay(200)
+                    assert.ok(Object.values(localStorage).some((data) => data.includes('Offline')))
+                }
+            )
+        }
+    }
 }
 
 test('Lite restores the old home draft, saves input and clears the note', async (t) => {
     const key = 'form-saver-demo-note'
-    const { document, localStorage, Event } = openDemo(t, '/', {
+    const { document, localStorage, Event } = await openDemo(t, '/', {
         [key]: { values: { note: 'Existing draft' }, meta: { savedAt: 1 } }
     })
     const note = document.querySelector('#note')
@@ -166,7 +234,7 @@ for (const build of ['full', 'lite']) {
     test('Vanilla ' + build + ' saves, restores, resets and clears filters', async (t) => {
         const full = build === 'full'
         const path = full ? '/vanilla/' : '/vanilla/lite/#untouched'
-        const { document, location, localStorage, Event } = openDemo(t, path)
+        const { document, location, localStorage, Event } = await openDemo(t, path)
         const key = 'form-saver-demo-' + build
         assert.equal(document.querySelector('#sharing').hidden, !full)
         const city = document.querySelector('#city')
@@ -183,8 +251,8 @@ for (const build of ['full', 'lite']) {
             assert.equal(location.hash, '#untouched')
         }
         const restored = full
-            ? openDemo(t, path + location.hash)
-            : openDemo(t, path, { [key]: draft })
+            ? await openDemo(t, path + location.hash)
+            : await openDemo(t, path, { [key]: draft })
         assert.equal(restored.document.querySelector('#city').value, city.value)
         assert.ok(restored.document.querySelector('[value="Cafés"]').checked)
         document.querySelector('#clear-values').click()
