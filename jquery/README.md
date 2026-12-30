@@ -1,7 +1,7 @@
 # FormSaver for jQuery
 
-[![jQuery 3.0.0](https://img.shields.io/badge/jQuery-v3.0.0-blue)](https://www.npmjs.com/package/form-saver-jquery)
-[![jQuery gzip 3.99 KiB](https://img.shields.io/badge/gzip-3.99%20KiB-00765f)](https://github.com/utilmind/form-saver#bundle-size)
+[![jQuery 3.1.0](https://img.shields.io/badge/jQuery-v3.1.0-blue)](https://www.npmjs.com/package/form-saver-jquery)
+[![jQuery gzip 4.60 KiB](https://img.shields.io/badge/gzip-4.60%20KiB-00765f)](https://github.com/utilmind/form-saver#bundle-size)
 
 [Try the jQuery playground](https://form-saver.utilmind.com/jquery/) · [All demos](https://form-saver.utilmind.com/)
 
@@ -31,6 +31,8 @@
 
 ## Installation
 
+**Upgrading from 3.0.0?** Use the [built-in clear and reset methods](#clear-and-reset-values-310) for initialized forms. FormSaver no longer calls an external `$.fn.resetForm` plugin.
+
 **Upgrading from 2.0.0?** Version 3.0.0 makes URL sync opt-in, requires an options object and changes the stored draft format. [Migrate drafts and options](#url-encoding-and-older-links) before switching. Use a new storage key if you do not need older drafts.
 
 Use jQuery 1.7 through 3.x. FormSaver is a classic ES5 browser script. It registers `jQuery.fn.initFormSaver` on the global jQuery instance, including in WordPress no-conflict mode. Load jQuery once, followed by one FormSaver script.
@@ -40,7 +42,7 @@ Use a browser with `URLSearchParams`. Manual saves can still build a link when U
 ### npm
 
 ```bash
-npm install form-saver-jquery@3.0.0
+npm install form-saver-jquery@3.1.0
 ```
 
 To test a local checkout, [install the local archive](#local-npm-package).
@@ -59,13 +61,13 @@ Load one of the following versioned scripts after jQuery.
 **jsDelivr**
 
 ```html
-<script src="https://cdn.jsdelivr.net/npm/form-saver-jquery@3.0.0/form-saver.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/form-saver-jquery@3.1.0/form-saver.js"></script>
 ```
 
 **unpkg**
 
 ```html
-<script src="https://unpkg.com/form-saver-jquery@3.0.0/form-saver.js"></script>
+<script src="https://unpkg.com/form-saver-jquery@3.1.0/form-saver.js"></script>
 ```
 
 Replace `form-saver.js` with `form-saver.src.js` for the readable script.
@@ -173,6 +175,8 @@ Leaving the field cancels the timer. Ordinary saves follow the configured `saveE
 
 Add `.no-save` to an individual control or a container such as `<fieldset class="no-save">` to exclude its controls from saving and restoration.
 
+**Radio groups.** Put `.no-save` on the whole fieldset or on every radio with the same name in the form. If only one option is excluded, `clearValues()` leaves it checked when selected. Restoring or resetting a managed option in the same group can still uncheck it through the browser's single-choice behavior. To keep the group in saved drafts but skip it during clear and reset, put `.no-reset` on **each radio**.
+
 ## Restore order
 
 The following hash options belong inside `urlHash`.
@@ -252,7 +256,7 @@ With `urlHash: true`, FormSaver writes `#category=cafes` without a prefix. When 
 From the FormSaver repository root, run `npm ci` and `npm run pack:jquery` with Node.js 24. The original `npm run pack:release` command also works. In a separate application, install the archive using its local path.
 
 ```bash
-npm install ../form-saver/_packs/form-saver-jquery-3.0.0.tgz
+npm install ../form-saver/_packs/form-saver-jquery-3.1.0.tgz
 ```
 
 ## Development
@@ -267,13 +271,75 @@ The adapter build includes `form-saver.d.ts`. For a TypeScript application using
 /// <reference types="form-saver-jquery" />
 ```
 
-This adds the three jQuery methods and the four global helpers to the type system. Continue loading the scripts in the browser as described above.
+This adds the jQuery methods and the four global helpers to the type system. Continue loading the scripts in the browser as described above.
 
 From the repository root, run `npm test --workspace form-saver-jquery` to build and test both scripts. Run `npm run size` to compare minified, gzip and Brotli sizes.
 
+## Clear and reset values (3.1.0)
+
+```js
+var $form = $('#filters').initFormSaver({ storageKey: 'filters' });
+$form.clearValues(); // Empty the controls and save.
+$form.resetValues(); // Restore HTML defaults and save.
+```
+
+Fields named `querySelectorAll`, `getAttribute` or `dispatchEvent` can participate in saving and resetting like any other field.
+
+Both methods return the jQuery collection and apply to each initialized root. They skip excluded controls, buttons and fields marked `.no-reset`. Passwords follow `includePasswords`. Clearing unchecks checkboxes and radios, clears text and multiple selections, and selects an empty option in single selects if available. Otherwise the select has no selection. The browser normalizes empty range and color values.
+
+Both methods synchronize Twitter Typeahead inputs, trigger `change` after updating the controls and save once immediately, replacing a pending save. They leave HTML defaults intact and ignore `data-def`. On a form, both methods first dispatch a bubbling, cancelable DOM `reset` event. Calling `event.preventDefault()` skips the changes, notifications and save for that form. Earlier pending edits keep their timers. `clearValues()` and `resetValues()` on a non-form container emit no form reset event. Use `urlHash: { writeEmpty: true }` when shared links should explicitly clear empty fields.
+
+Read `event.originalEvent.detail.action` in jQuery. FormSaver sets it to `clear` for `clearValues()` or `reset` for `resetValues()` and `.reset-fields`. Check for the original event and detail because browser resets and jQuery triggers may lack them.
+
+```js
+$form.on('reset', function (event) {
+    var source = event.originalEvent;
+    var action = source && source.detail && source.detail.action;
+    console.log('[FormSaver] reset:', action || 'native', event);
+    if (action === 'clear' && !confirm('Clear all fields?')) {
+        event.preventDefault();
+    }
+});
+```
+
+For `<select multiple>`, FormSaver 3.1.0 saves selected disabled options, including those in disabled `<optgroup>` elements. If a custom `valHooks.select.get` returns a value for every selected option, FormSaver keeps that list. If it returns one value per enabled selection, FormSaver inserts the disabled choices at their original positions. The usual URL rules for empty list items still apply.
+
+For single selects, both `resetValues()` and partial `.reset-fields` resets honor the last explicit `selected` option. Otherwise a dropdown selects the first enabled choice outside disabled groups. A list with `size > 1` stays unselected without an explicit default. Partial resets still clear multiple selections.
+
 ## Reset buttons
 
-A `<button type="button" class="reset-fields">Reset</button>` inside an initialized form restores its HTML defaults. FormSaver uses the optional jQuery `resetForm()` plugin when available. If a control named or identified by `reset` hides the native method, FormSaver calls the browser's reset method directly, bypassing the plugin. A `reset` handler can still cancel the native reset with `event.preventDefault()`.
+On a `<form>`, a `<button type="button" class="reset-fields">Reset</button>` without `data-reset-block` uses the same managed reset as `$form.resetValues()` and focuses the first eligible field after success. Standalone `initFormSaverUtils()` works without persistence.
+
+### Partial resets and exclusions
+
+Use `data-reset-block` to reset just one section. A partial reset checks `.no-reset` on each control. It can change fields excluded from persistence by `.no-save`, even inside a `.no-save` container.
+
+| Classes on an otherwise eligible field | Save and restore | Full reset or `clearValues()` | Partial reset |
+| --- | --- | --- | --- |
+| None | Yes | Yes | Yes |
+| `.no-save` | No | No | Yes |
+| `.no-reset` | Yes | No | No |
+| `.no-save.no-reset` | No | No | No |
+
+Place `.no-reset` directly on each field you want to protect. A parent with `.no-reset` does not protect its children. For radio buttons, apply the same rule to every option in the group.
+
+```html
+<form id="filters">
+    <fieldset id="location">
+        <input name="city" value="Paris" data-def="Rome">
+        <input name="note" class="no-save" value="">
+        <input name="country" class="no-reset" value="France">
+        <input name="privateNote" class="no-save no-reset" value="">
+    </fieldset>
+    <button type="button" class="reset-fields" data-reset-block="#location">Reset location</button>
+</form>
+```
+
+After `$('#filters').initFormSaver({ storageKey: 'filters' })`, **Reset location** sets the city to Rome and clears the note. Both the country and the private note keep their current values. A full `resetValues()` restores Paris and leaves all three other fields alone.
+
+Each target block receives a bubbling, cancelable `reset` before any changes. Call `preventDefault()` to skip that block. A successful partial reset unchecks checkboxes and radios, clears multiple selections and triggers `change` on the affected controls. Normal save settings apply. On a non-form root, a `.reset-fields` button without a selector uses the root as its target block.
+
+**Migration from 3.0.0.** FormSaver no longer looks for an external `$.fn.resetForm` plugin. Use `$form.resetValues()` to restore HTML defaults and `$form.clearValues()` to empty fields. A native reset button still uses the browser’s own reset behavior.
 
 ## License
 

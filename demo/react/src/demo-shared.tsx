@@ -1,5 +1,5 @@
 import type { FormSaverValuesConstraint, useFormSaver } from 'form-saver-react'
-import { useCallback, useEffect, useState } from 'react'
+import { type FormEvent, useCallback, useEffect, useState } from 'react'
 
 export type DemoTab = 'controlled-bind' | 'dom-hook' | 'scope-component'
 export type DemoMode = 'basic' | 'advanced' | 'expert'
@@ -9,10 +9,10 @@ export type CustomReviewLevel = 'quick' | 'full'
 export interface DemoSettings {
     searchQuery: string
     emailNotifications: boolean
-    mode: DemoMode
-    density: DemoDensity
+    mode: DemoMode | null
+    density: DemoDensity | ''
     tags: string[]
-    resultsPerPage: number
+    resultsPerPage: number | ''
     notes: string
 }
 
@@ -28,7 +28,7 @@ export interface NativeDemoSettings {
 
 export interface CustomAddonSettings {
     customReviewed: boolean
-    customReviewLevel: CustomReviewLevel
+    customReviewLevel: CustomReviewLevel | null
 }
 
 export type RegisterDemoTabSave = (saveForm: (() => void) | null) => void
@@ -40,8 +40,8 @@ export const STORAGE_KEYS: Record<DemoTab, string> = {
 }
 
 export const initialSettings: DemoSettings = {
-    searchQuery: '',
-    emailNotifications: false,
+    searchQuery: 'City guide',
+    emailNotifications: true,
     mode: 'basic',
     density: 'comfortable',
     tags: [],
@@ -49,9 +49,19 @@ export const initialSettings: DemoSettings = {
     notes: ''
 }
 
-export const initialNativeSettings: NativeDemoSettings = {
-    projectName: '',
+export const emptySettings: DemoSettings = {
+    searchQuery: '',
     emailNotifications: false,
+    mode: null,
+    density: '',
+    tags: [],
+    resultsPerPage: '',
+    notes: ''
+}
+
+export const initialNativeSettings: NativeDemoSettings = {
+    projectName: 'City guide',
+    emailNotifications: true,
     mode: 'basic',
     density: 'comfortable',
     features: [],
@@ -63,6 +73,34 @@ export const initialCustomAddon: CustomAddonSettings = {
     customReviewed: false,
     customReviewLevel: 'quick'
 }
+
+export const emptyCustomAddon: CustomAddonSettings = {
+    customReviewed: false,
+    customReviewLevel: null
+}
+
+export function logReset({ nativeEvent }: FormEvent<HTMLFormElement>) {
+    const action = (nativeEvent as Event & { detail?: { action: 'clear' | 'reset' } }).detail
+        ?.action
+    console.log('[FormSaver] reset:', action ?? 'native', nativeEvent)
+}
+
+export const ValueActions = ({
+    onClear,
+    onReset
+}: {
+    onClear: () => void
+    onReset: () => void
+}) => (
+    <div className="value-actions">
+        <button type="button" onClick={onClear}>
+            Clear values<small>Empty the fields</small>
+        </button>
+        <button type="button" onClick={onReset}>
+            Reset values<small>Restore defaults</small>
+        </button>
+    </div>
+)
 
 const readSavedJson = (storageKey: string): string => {
     if (typeof window === 'undefined') {

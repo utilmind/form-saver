@@ -204,15 +204,15 @@ button {
 }
 .tiles {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 1.35rem;
 }
 .tile {
     display: grid;
     grid-template-columns: auto 1fr auto;
-    gap: 1.25rem;
+    gap: 1rem;
     align-items: center;
-    padding: 1.8rem;
+    padding: 1.35rem;
     color: inherit;
     text-decoration: none;
     background: white;
@@ -241,7 +241,11 @@ button {
     color: #087b9e;
     background: #e4f8ff;
 }
-.tile + .tile svg {
+.tile[href='/vanilla/'] svg {
+    color: #292414;
+    background: #fff9d9;
+}
+.tile[href='/jquery/'] svg {
     background: #ecf0ff;
     color: #2156a2;
 }
@@ -332,12 +336,51 @@ input {
 .hash-head h3 {
     margin: 0;
 }
+.jq .twitter-typeahead {
+    width: 100%;
+}
+.jq .tt-menu {
+    width: 100%;
+    margin-top: 0.25rem;
+    padding: 0.3rem;
+    background: white;
+    border: 1px solid #d5dffd;
+    border-radius: 0.65rem;
+    box-shadow: 0 0.5rem 1.25rem #1929551a;
+}
+.jq .tt-suggestion {
+    cursor: pointer;
+    border-radius: 0.4rem;
+    padding: 0.55rem 0.75rem;
+}
+.jq .tt-suggestion:hover,
+.jq .tt-cursor {
+    color: #243eaa;
+    background: #edf2ff;
+}
+.jq #city-help {
+    color: #52617b;
+}
 .hash-head button {
     padding: 0.55rem 0.8rem;
     font-size: 0.9rem;
 }
+@media (min-width: 861px) {
+    .vanilla .tab-list {
+        grid-template-columns: 1fr 1fr;
+    }
+}
+.vanilla .debug-card p,
 .jq .debug-card p {
     margin: 1.25rem 0 0;
+}
+@media (min-width: 741px) and (max-width: 1020px) {
+    .tile {
+        grid-template-columns: 1fr auto;
+    }
+    .tile svg {
+        grid-column: 1 / -1;
+    }
 }
 @media (max-width: 900px) {
     .intro {
@@ -419,6 +462,16 @@ input {
     }
     .app-shell {
         padding-top: 1rem;
+    }
+}
+@media (max-width: 480px) {
+    .mast nav {
+        flex-wrap: wrap;
+        padding-block: 0.8rem;
+        justify-content: space-between;
+    }
+    .mast .brand {
+        width: 100%;
     }
 }
 @media (max-width: 390px) {

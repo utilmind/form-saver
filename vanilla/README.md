@@ -1,8 +1,10 @@
 # FormSaver Vanilla
 
-[![Vanilla 0.1.0](https://img.shields.io/badge/Vanilla-v0.1.0-blue)](https://www.npmjs.com/package/form-saver-vanilla)
-[![Vanilla Full gzip 5.06 KiB](https://img.shields.io/badge/Full%20gzip-5.06%20KiB-00765f)](https://github.com/utilmind/form-saver#bundle-size)
-[![Vanilla Lite gzip 2.66 KiB](https://img.shields.io/badge/Lite%20gzip-2.66%20KiB-00765f)](https://github.com/utilmind/form-saver#bundle-size)
+[![Vanilla 0.2.0](https://img.shields.io/badge/Vanilla-v0.2.0-blue)](https://www.npmjs.com/package/form-saver-vanilla)
+[![Vanilla Full gzip 5.36 KiB](https://img.shields.io/badge/Full%20gzip-5.36%20KiB-00765f)](https://github.com/utilmind/form-saver#bundle-size)
+[![Vanilla Lite gzip 2.96 KiB](https://img.shields.io/badge/Lite%20gzip-2.96%20KiB-00765f)](https://github.com/utilmind/form-saver#bundle-size)
+
+[Try Full](https://form-saver.utilmind.com/vanilla/) · [Try Lite](https://form-saver.utilmind.com/vanilla/lite/)
 
 Full and Lite save named browser controls without runtime dependencies. Both use the same DOM controller, timers and React-compatible storage format. Full also supports URL synchronization. Choose one build per page.
 
@@ -16,7 +18,7 @@ Field names such as `constructor`, `toString` and `__proto__` work like ordinary
 ## Installation
 
 ```sh
-npm install form-saver-vanilla@0.1.0
+npm install form-saver-vanilla@0.2.0
 ```
 
 Import `initFormSaver` from `form-saver-vanilla` for Full or `form-saver-vanilla/lite` for Lite. For a classic browser script, choose one of the [standalone files](#browser-script-full). To test a local checkout, install the archive below.
@@ -28,7 +30,7 @@ Full and Lite ship together in one package. From the repository root with Node.j
 To try the archive in another project, replace the path below with the path to your checkout.
 
 ```sh
-npm install /path/to/form-saver/_packs/form-saver-vanilla-0.1.0.tgz
+npm install /path/to/form-saver/_packs/form-saver-vanilla-0.2.0.tgz
 ```
 
 For a local build without packing, run `npm run build:vanilla` in the repository root.
@@ -43,7 +45,7 @@ Initialize after the form exists. Both scripts expose `FormSaver.init`. This exa
     <label><input type="checkbox" name="rotate"> Rotate</label>
 </form>
 
-<script src="https://cdn.jsdelivr.net/npm/form-saver-vanilla@0.1.0/dist/form-saver.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/form-saver-vanilla@0.2.0/dist/form-saver.min.js"></script>
 <script>
     const settings = FormSaver.init('#settings', {
         storageKey: 'map-settings',
@@ -164,13 +166,34 @@ A normal save cancels both timers. There is no idle interval. Pending edits are 
 | `getValues()` | Read eligible fields without writing |
 | `saveForm()` | Save immediately. Return the draft or `null` when nothing was saved, including an unchanged URL-only hash |
 | `loadForm()` | Restore the current draft and return it, or `null` if unavailable |
+| `clearValues()` | Empty eligible controls and save immediately, returning the same result as `saveForm()` |
 | `resetValues()` | Reset eligible controls to markup defaults and save |
 | `clearStoredValues()` | Cancel pending saves and remove the draft without changing the form |
 | `clearUrlHashValues()` | Full only. Remove form parameters, keeping the reserved first segment |
 | `restoreUrlHashFromStorage()` | Full only. Rebuild the URL from eligible stored fields without changing the form |
 | `destroy()` | Cancel outstanding work and detach listeners. Call `saveForm()` first to keep pending edits |
 
+Both builds support fields named after form methods such as `querySelectorAll`, `addEventListener` and `removeEventListener`.
+
+Both builds skip excluded controls and preserve HTML defaults. `clearValues()` empties text, unchecks checkboxes and radios, deselects multiple options and sets single selects to an empty option or no selection. Native inputs such as range and color normalize empty values. Neither method emits `change`. To preserve explicit clears in a Full link, use `urlHash: { writeEmpty: true }`. Compact links can omit emptied fields.
+
+On a form, both methods dispatch a bubbling, cancelable `reset` event before changing fields. The FormSaver `CustomEvent` carries `detail.action` with `clear` or `reset`. Native reset buttons retain their browser behavior and have no FormSaver action. Non-form containers emit no form event.
+
+```js
+form.addEventListener('reset', (event) => {
+    if (event.detail?.action === 'clear' && !confirm('Clear all fields?')) {
+        event.preventDefault()
+    }
+})
+```
+
+Canceling makes the method return `null` without changing fields or saving. Earlier pending edits remain scheduled.
+
+On reset, a single select restores the last explicit `selected` option, even if disabled. Without one, a dropdown selects the first enabled option outside disabled groups. A list with `size > 1` or no enabled choices stays unselected.
+
 New controls participate in the next edit or save. Call `loadForm()` to restore fields inserted after initialization. Disabled controls can participate. Readonly text fields, hidden inputs (`type="hidden"`), file inputs and buttons are excluded. A single checkbox saves a boolean. Groups of checkboxes and multiple selects save arrays.
+
+**Radio groups.** Put `.no-save` on a shared `<fieldset>` or on every radio with the same name in the form. If only one option is excluded, `clearValues()` leaves that option checked when selected. Restoring or resetting a managed option in the same group can still uncheck it because the browser allows only one selection. If you override `ignoreSelector`, make sure it matches the group or all its options.
 
 Vanilla and React can share a storage key when fields have matching names and value types. jQuery uses the same draft envelope but encodes checkbox and list values differently. Give it a separate key. Excluding a previously saved field does not erase its old value when merging unknown keys. Clear old drafts before changing which data may be retained.
 

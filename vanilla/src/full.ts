@@ -1,5 +1,6 @@
 import {
     collectDomFormDefaultValues,
+    containsField,
     getDomFormControls,
     indexRadioGroups
 } from '../../core/domControls.js'
@@ -130,7 +131,8 @@ export const initFormSaver: (target: HTMLElement | string, options: FormSaverOpt
                 // A last-moment history write can be lost during F5. Mark the focused draft instead.
                 if (unloading && storage !== false && draft && restoreFromUrlHash) {
                     const active = document.activeElement
-                    const fieldName = active && root.contains(active) && active.getAttribute('name')
+                    const fieldName =
+                        active && containsField(root, active) && active.getAttribute('name')
                     if (fieldName) {
                         writePageUnloadMarker(storageKey, storage, {
                             fieldName,

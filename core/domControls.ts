@@ -113,11 +113,21 @@ export const isDomControl = (
     )
 }
 
+// Named form controls can shadow inherited DOM methods, even after initialization.
+export function queryElements<T extends Element = HTMLElement>(root: Element, selector: string) {
+    const prototype = Object.getPrototypeOf(root) as Element
+    return prototype.querySelectorAll.call(root, selector) as NodeListOf<T>
+}
+
+export function containsField(root: HTMLElement, field: Element) {
+    return window.Node.prototype.contains.call(root, field)
+}
+
 export const getDomFormControls = (
     root: HTMLElement,
     options: DomControlOptions = {}
 ): SupportedControl[] => {
-    const elements = root.querySelectorAll(options.controlSelector || DEF_DOM_CONTROL_SELECTOR)
+    const elements = queryElements(root, options.controlSelector || DEF_DOM_CONTROL_SELECTOR)
     const result: SupportedControl[] = []
 
     for (let i = 0, len = elements.length; i < len; ++i) {
@@ -127,6 +137,31 @@ export const getDomFormControls = (
         }
     }
     return result
+}
+
+export function isDisabledOption(option: HTMLOptionElement) {
+    const parent = option.parentElement
+    return (
+        option.disabled ||
+        (parent?.tagName === 'OPTGROUP' && (parent as HTMLOptGroupElement).disabled)
+    )
+}
+
+// The last explicit selection wins, even when disabled. Only a dropdown
+// implicitly selects the first enabled option when no default was specified.
+function defaultSelectedIndex(select: HTMLSelectElement) {
+    const options = select.options
+    let first = -1
+    for (let i = options.length - 1; i >= 0; --i) {
+        const option = options[i]
+        if (option.defaultSelected) {
+            return i
+        }
+        if (!isDisabledOption(option)) {
+            first = i
+        }
+    }
+    return select.size > 1 ? -1 : first
 }
 
 const collectDomControlValues = (
@@ -186,9 +221,13 @@ const collectDomControlValues = (
             setField(values, name, useDefaultValues ? textarea.defaultValue : textarea.value)
         } else if (tag === 'SELECT') {
             const select = ctrl as HTMLSelectElement
-            // Only HTML defaults fall back to the first option. A cleared select has value ''.
-            if (!select.multiple && !useDefaultValues) {
-                setField(values, name, select.value)
+            if (!select.multiple) {
+                if (useDefaultValues) {
+                    const index = defaultSelectedIndex(select)
+                    setField(values, name, index < 0 ? '' : select.options[index].value)
+                } else {
+                    setField(values, name, select.value)
+                }
                 continue
             }
             const selected: string[] = []
@@ -203,13 +242,7 @@ const collectDomControlValues = (
                 }
             }
 
-            if (select.multiple) {
-                setField(values, name, selected)
-            } else if (selected.length) {
-                setField(values, name, selected[selected.length - 1])
-            } else {
-                setField(values, name, opts.length ? opts[0].value : '')
-            }
+            setField(values, name, selected)
         }
     }
 
@@ -282,44 +315,74 @@ export const restoreDomFormValues = (
     }
 }
 
-export const resetDomFormValues = (root: HTMLElement, options: DomControlOptions = {}): void => {
-    if (root instanceof HTMLFormElement) {
-        // A control named "reset" can shadow the method on the form instance.
-        HTMLFormElement.prototype.reset.call(root)
-        return
+// Match the browser's reentrancy guard if an onReset handler calls either method.
+const resetting = new WeakSet<HTMLElement>()
+
+export function requestReset(root: HTMLElement, action: 'reset' | 'clear', partial = false) {
+    if (!partial && !(root instanceof window.HTMLFormElement)) {
+        return true
     }
-    resetDomControls(root, options)
+    if (resetting.has(root)) {
+        return false
+    }
+    resetting.add(root)
+    try {
+        // Named fields can shadow form methods. Dispatch without resetting excluded fields.
+        const event = new window.CustomEvent('reset', {
+            bubbles: true,
+            cancelable: true,
+            detail: { action }
+        })
+        return window.EventTarget.prototype.dispatchEvent.call(root, event)
+    } finally {
+        resetting.delete(root)
+    }
 }
 
-// A scoped reset must leave ignored fields alone, even inside a real form.
-export const resetDomControls = (root: HTMLElement, options: DomControlOptions): void => {
+export function resetManagedValues(root: HTMLElement, options: DomControlOptions, clear = false) {
+    if (!requestReset(root, clear ? 'clear' : 'reset')) {
+        return false
+    }
+    resetDomControls(root, options, clear)
+    return true
+}
+
+export const resetDomFormValues = (root: HTMLElement, options: DomControlOptions = {}): void => {
+    resetManagedValues(root, options)
+}
+
+// Only touch managed controls. Native form.reset() would also reset excluded fields.
+export function resetControl(control: SupportedControl, clear: boolean) {
+    if ('options' in control) {
+        if (clear) {
+            if (control.multiple) {
+                control.selectedIndex = -1
+            } else {
+                // Choose an empty placeholder if present, otherwise leave no selection.
+                control.value = ''
+            }
+            return
+        }
+        if (!control.multiple) {
+            control.selectedIndex = defaultSelectedIndex(control)
+            return
+        }
+        const options = control.options
+        for (let i = 0; i < options.length; ++i) {
+            const option = options[i]
+            option.selected = option.defaultSelected
+        }
+    } else if (control.type === 'checkbox' || control.type === 'radio') {
+        const input = control as HTMLInputElement
+        input.checked = !clear && input.defaultChecked
+    } else {
+        control.value = clear ? '' : control.defaultValue
+    }
+}
+
+export function resetDomControls(root: HTMLElement, options: DomControlOptions, clear = false) {
     const controls = getDomFormControls(root, options)
     for (let i = 0; i < controls.length; ++i) {
-        const ctrl = controls[i]
-        const tag = ctrl.tagName
-
-        if (tag === 'INPUT') {
-            const input = ctrl as HTMLInputElement
-            const type = input.type
-            if (type === 'checkbox' || type === 'radio') {
-                input.checked = input.defaultChecked
-            } else {
-                input.value = input.defaultValue
-            }
-        } else if (tag === 'TEXTAREA') {
-            ;(ctrl as HTMLTextAreaElement).value = (ctrl as HTMLTextAreaElement).defaultValue
-        } else if (tag === 'SELECT') {
-            const select = ctrl as HTMLSelectElement
-            const opts = select.options
-            let hasDefault = false
-            for (let j = 0; j < opts.length; ++j) {
-                const opt = opts[j]
-                opt.selected = opt.defaultSelected
-                if (opt.defaultSelected) hasDefault = true
-            }
-            if (!select.multiple && !hasDefault && opts.length > 0) {
-                opts[0].selected = true
-            }
-        }
+        resetControl(controls[i], clear)
     }
 }

@@ -1,8 +1,8 @@
 # FormSaver feature comparison
 
-This comparison covers [Vanilla 0.1.0](./vanilla/README.md), [React 0.4.0](./react/README.md) and [jQuery 3.0.0](./jquery/README.md). For proposed changes, see the [post-release plan](./TODO-sync-functionality.md).
+This comparison covers [Vanilla 0.2.0](./vanilla/README.md), [React 0.5.0](./react/README.md) and [jQuery 3.1.0](./jquery/README.md). For proposed changes, see the [post-release plan](./TODO-sync-functionality.md).
 
-Choose `useFormSaver` for controlled React state. For a direct comparison with `jQuery(form).initFormSaver()`, use `useFormSaverDom` or its wrapper `FormSaverScope`. Both operate on named controls in a form or a smaller DOM subtree. All implementations support field names such as `constructor`, `toString` and `__proto__`, including checkbox groups.
+Choose `useFormSaver` for controlled React state. For a direct comparison with `jQuery(form).initFormSaver()`, use `useFormSaverDom` or its wrapper `FormSaverScope`. Both operate on named controls in a form or a smaller DOM subtree. All implementations support field names such as `constructor`, `toString` and `__proto__`, including checkbox groups. Vanilla, React DOM and jQuery also support controls named `querySelectorAll` and `dispatchEvent`. Vanilla and React DOM protect delegated listeners from fields named `addEventListener` and `removeEventListener`.
 
 ## Vanilla Full and Lite
 
@@ -11,15 +11,24 @@ Choose `useFormSaver` for controlled React state. For a direct comparison with `
 | Behavior | Vanilla | Comparison |
 | --- | --- | --- |
 | Initialization | `initFormSaver(root, options)` or `FormSaver.init()` | Native delegated events, including dynamically inserted controls like React DOM |
-| Storage | Local or session, explicit key, merge unknown keys by default | Reads and writes React drafts. The jQuery format is separate |
+| Storage | Local or session, explicit key, merge unknown keys by default | Reads and writes React drafts. jQuery uses the same envelope but encodes lists and checkboxes differently |
 | Timing | Change, 99 ms debounce, 30 s focused autosave, unload flush | Same default delays as React and jQuery |
-| Selection and reset | Named controls, scoped reset, ignores `.no-save` controls and containers | Uses the React DOM value model. Reset leaves excluded fields alone |
+| Clearing | Full and Lite expose `clearValues()` and keep `resetValues()` for defaults | Successful actions save immediately and skip excluded controls |
+| Selection and reset | Named controls, scoped reset, ignores `.no-save` controls and containers | Uses the React DOM value model. Reset skips excluded controls |
 | URL | Full opts in with `urlHash`. Lite never touches the URL | Full uses the React options and the shared React/jQuery wire format |
 | Link-only mode | Full supports `storage: false` with `urlHash` enabled | Same as React and jQuery |
 | Partial links | Full merges by default, supports replacement, string `keyField` and map prefixes. [Explicit links](./vanilla/README.md#partial-links-and-explicit-values) can include clears omitted from the automatic hash | Like React DOM, initial links patch drafts and navigation patches live fields |
 | Link generation | Full exports `createFormUrl` and preserves `history.state` with `push` or `replace` | Same helper and history modes as React |
 | Shared drafts | Full writes eligible fields from the current container to the URL | Other saved keys can remain in storage without appearing in the link |
 | Framework features | None | React controlled inputs and jQuery Typeahead stay in their adapters |
+
+On form roots, Vanilla, React DOM and jQuery dispatch one bubbling, cancelable `reset` event for each call. Read `detail.action` on the DOM event (`nativeEvent` in React or `originalEvent` in jQuery). Its value is `clear` for `clearValues()` and `reset` for `resetValues()`. Calling `preventDefault()` cancels the operation and its save. Non-form scopes emit no form event.
+
+Vanilla, React DOM and jQuery reset single selects to the last explicit `selected` option. Without one, a dropdown selects the first enabled option outside disabled groups, while a list with `size > 1` has no selection.
+
+Vanilla and React DOM preserve selected disabled options in multiple selects. jQuery 3.1.0 does the same, including options inside disabled groups.
+
+**[Mixed radio groups](./README.md#excluding-radio-groups).** Vanilla, React DOM and jQuery skip excluded radios. When a managed radio is checked during reset or restore, the browser unchecks any other selected option in the group, including an excluded one. Apply `.no-save` to the entire group. Controlled React bindings filter the shared field name as a unit.
 
 ## Option names across adapters
 
@@ -51,7 +60,8 @@ These names describe the current branch. React DOM includes `useFormSaverDom` an
 | Save while typing | Opt in with `saveEvent: 'input'`. Calling `setValue` from your own `onChange` also schedules saves. | Opt in with [`saveEvent: 'input'`](./jquery/README.md#saving-while-typing). Try `debounceMs: 300`. Checkboxes, radios and selects keep `change`. |
 | Long edits without blur | `autosaveMs: 30000`. The first dirty edit starts a timer, including for `range` and `color`. Further edits do not postpone it. Set `0` to disable. | [`autosaveMs`](./jquery/README.md#saving-long-edits) also defaults to 30000 ms. Set `0` to disable. Ordinary saves cancel the timer. |
 | Reload during editing | Flushes pending edits on `beforeunload`. If storage is blocked or full, tries the hash only when enabled. | Same, with immediate hash updates in URL-only mode. |
-| Manual operations | `saveForm()`, `resetValues()`, `clearStoredValues()` and DOM `loadForm()`. DOM forms support native reset even with a field named `reset`. | `$form.saveForm()`, `window.saveForm()` and `window.loadForm()`. Manual storage saves use the configured delay. |
+| Clearing | `useFormSaverDom().clearValues()` and `FormSaverScope` via `actionsRef`. Controlled forms pass typed values to `resetValues(next)`. | Chainable `$form.clearValues()` and `$form.resetValues()` respect `.no-reset`, update Typeahead, notify via `change` and save once immediately. |
+| Manual operations | `saveForm()`, `resetValues()`, `clearStoredValues()` and DOM `loadForm()`. DOM forms support `onReset` even with a field named `reset`. | `$form.saveForm()`, `window.saveForm()` and `window.loadForm()`. Manual storage saves use the configured delay. |
 | Lifecycle controls | `enabled` gates automatic restore and save. Both modes offer `restoreOnInit`. Controlled mode also offers `saveOnMount`. | `restoreOnInit: false` skips initial restore. No equivalent runtime switch. |
 
 A save captures the form as a whole. For example, changing a checkbox may save the current text too. Neither implementation guarantees recovery if the browser terminates without an unload event.
@@ -95,7 +105,7 @@ Both packages can [share a hash with map-track-pos](./README.md#sharing-the-hash
 | Passwords | DOM mode excludes them unless `includePasswords` is set. Controlled mode persists the values supplied by the app. | Excluded by default. `includePasswords: true` enables change and input saves, focused autosave and recovery on reload. |
 | Transformations and notifications | `mapBeforeSave`, `mapAfterLoad`, `onRestore`, `onSave`, `onError`. | `onLoadStorage`, per-field `.data('load', fn)` and the `restore` event. |
 | Disabled state | Derive it from React state. No automatic attribute persistence. | `.save-disabled-state` writes `d-city=1` for disabled fields and, with `writeEmpty: true`, `d-city=0` for enabled fields. Both flags restore regardless of `writeEmpty`. Partial navigation preserves omitted flags by default. |
-| Group actions | Use React state or a separate DOM scope. | `.reset-fields` supports full resets even with a control named `reset`. Use `.no-reset` for partial resets and `.check-all` for checkboxes. |
-| Runtime | React 18+, ES2020 modules, TypeScript declarations, SSR-safe initial render and client-side restore. | ES5 browser scripts after global jQuery 1.7–3.x. Includes TypeScript declarations for the global helpers and plugins. Requires `URLSearchParams` or a polyfill. Optional Typeahead and `resetForm()` integration. JSON parsing is independent of utilmind commons. |
+| Group actions | Use React state or a separate DOM scope. | `.reset-fields` supports full resets even with a control named `reset`. [Partial resets](./jquery/README.md#partial-resets-and-exclusions) skip controls marked `.no-reset` even when `.no-save` is absent. `.no-save` alone allows a partial reset. Use `.check-all` for checkboxes. |
+| Runtime | React 18+, ES2020 modules, TypeScript declarations, SSR-safe initial render and client-side restore. | ES5 browser scripts after global jQuery 1.7–3.x. Includes TypeScript declarations for the global helpers and plugins. Requires `URLSearchParams` or a polyfill. Optional Typeahead integration. No external reset plugin required. JSON parsing is independent of utilmind commons. |
 
 Keep sensitive data out of browser storage and links. The DOM password defaults cannot protect arbitrary values supplied by application code.

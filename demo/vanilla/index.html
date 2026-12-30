@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Vanilla playground · FormSaver</title>
+    <meta name="description" content="Compare FormSaver Full and Lite on a native HTML form. Inspect the saved draft and share filters in a URL.">
+    <script defer src="/assets/{{vanillaScript}}?v={{vanillaVersion}}"></script>
+    <script defer src="/assets/vanilla.js"></script>
+</head>
+<body class="vanilla" data-build="{{build}}">
+<main class="app-shell">
+    <section class="hero-card">
+        <p class="eyebrow">FormSaver · Vanilla JS</p>
+        <h1>Vanilla playground</h1>
+        <p class="hero-text">Set your search filters, then reload to restore them. Each build keeps a separate draft. Use sample data only. Full puts your filters in the address bar.</p>
+    </section>
+    <nav class="tab-list" aria-label="Vanilla builds">
+        <a class="tab-button" data-build="full" href="/vanilla/"><span>Full</span><small>Save locally and share filters in a link.</small></a>
+        <a class="tab-button" data-build="lite" href="/vanilla/lite/"><span>Lite</span><small>Save locally without changing the URL.</small></a>
+    </nav>
+    <p class="status-row" id="status" role="status">Ready. Change a filter to save it automatically.</p>
+    <section class="layout-grid">
+        <form id="filters" class="settings-card" autocomplete="off">
+            <div class="value-actions">
+                <button type="button" id="clear-values">Clear values<small>Empty the fields</small></button>
+                <button type="button" id="reset-values">Reset values<small>Restore defaults</small></button>
+            </div>
+            <div class="form-row">
+                <label for="city">City</label>
+                <input type="text" id="city" name="city" value="Paris" placeholder="Try New York or São Paulo">
+            </div>
+            <div class="form-row">
+                <label for="sort">Sort by</label>
+                <select id="sort" name="sort">
+                    <option value="distance">Distance</option>
+                    <option value="rating">Rating</option>
+                    <option value="price">Price</option>
+                </select>
+            </div>
+            <fieldset class="form-row radio-group">
+                <legend>Places</legend>
+                <label><input type="checkbox" name="places" value="Museums"> Museums</label>
+                <label><input type="checkbox" name="places" value="Parks"> Parks</label>
+                <label><input type="checkbox" name="places" value="Cafés"> Cafés</label>
+            </fieldset>
+            <div class="form-row checkbox-row">
+                <label><input type="checkbox" name="open" checked> Open now</label>
+            </div>
+            <div class="button-row">
+                <button type="submit">Reload page</button>
+                <button type="button" id="clear" class="danger-button">Delete saved data</button>
+            </div>
+            <small>Deleting saved data leaves the fields unchanged.</small>
+        </form>
+        <aside class="debug-card">
+            <h2>Saved data</h2>
+            <div id="sharing" hidden>
+                <div class="hash-head"><h3>URL hash</h3><button type="button" class="secondary" id="copy">Copy link</button></div>
+                <pre id="hash"></pre>
+            </div>
+            <h3>localStorage</h3>
+            <pre id="json"></pre>
+            <h3>Initialization</h3>
+            <pre id="example"></pre>
+            <p><a href="https://github.com/utilmind/form-saver/tree/master/vanilla">Vanilla documentation ↗</a></p>
+        </aside>
+    </section>
+</main>
+</body>
+</html>

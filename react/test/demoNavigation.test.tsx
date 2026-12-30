@@ -3,7 +3,7 @@
  */
 
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { readStoredForm, writeStoredForm } from '../../core/storage'
 import { serializeFormValuesToUrlHash } from '../../core/urlHash'
@@ -25,6 +25,80 @@ describe('demo URL synchronization', () => {
         window.localStorage.clear()
         window.sessionStorage.clear()
         window.history.replaceState(null, '', '/?demo=controlled-bind')
+    })
+
+    it.each(['controlled-bind', 'dom-hook', 'scope-component'] as const)(
+        'clears, resets and deletes saved data independently in %s',
+        (tab) => {
+            window.history.replaceState(null, '', '/?demo=' + tab)
+            render(<App />)
+            const controlled = tab === 'controlled-bind'
+            const field = screen.getByLabelText(controlled ? 'Search query' : 'Project name')
+            const key = controlled ? 'searchQuery' : 'projectName'
+            const storageKey = STORAGE_KEYS[tab]
+
+            fireEvent.click(screen.getByRole('button', { name: /Clear values/i }))
+            expect(field.value).toBe('')
+            expect(getHashParams().get(key)).toBe('')
+            expect(getHashParams().get('emailNotifications')).toBe('0')
+            expect(readStoredForm(storageKey)?.values[key]).toBe('')
+            if (!controlled) {
+                expect(getHashParams().get('customReviewLevel')).toBe('')
+            }
+
+            fireEvent.click(screen.getByRole('button', { name: /Reset values/i }))
+            expect(field.value).toBe('City guide')
+            expect(getHashParams().get(key)).toBe('City guide')
+            expect(getHashParams().get('emailNotifications')).toBe('1')
+            expect(readStoredForm(storageKey)?.values[key]).toBe('City guide')
+            if (!controlled) {
+                expect(getHashParams().get('customReviewLevel')).toBe('quick')
+            }
+
+            fireEvent.click(screen.getByRole('button', { name: /Delete saved data/i }))
+            expect(field.value).toBe('City guide')
+            expect(window.location.hash).toBe('')
+            expect(window.localStorage.getItem(storageKey)).toBeNull()
+        }
+    )
+
+    it.each(['dom-hook', 'scope-component'] as const)(
+        'leaves the shared draft and add-on intact when %s reset is canceled',
+        (tab) => {
+            window.history.replaceState(null, '', '/?demo=' + tab)
+            const { container } = render(<App />)
+            container.addEventListener('reset', (event) => event.preventDefault(), { once: true })
+            const initial = window.localStorage.getItem(STORAGE_KEYS[tab])
+            fireEvent.click(screen.getByRole('button', { name: /Clear values/i }))
+            expect(screen.getByLabelText('Project name').value).toBe('City guide')
+            expect(window.localStorage.getItem(STORAGE_KEYS[tab])).toBe(initial)
+            fireEvent.click(screen.getByRole('button', { name: /Clear values/i }))
+            const before = window.localStorage.getItem(STORAGE_KEYS[tab])
+            const hash = window.location.hash
+            container.addEventListener('reset', (event) => event.preventDefault(), { once: true })
+            fireEvent.click(screen.getByRole('button', { name: /Reset values/i }))
+            expect(screen.getByLabelText('Project name').value).toBe('')
+            expect(window.localStorage.getItem(STORAGE_KEYS[tab])).toBe(before)
+            expect(window.location.hash).toBe(hash)
+        }
+    )
+
+    it('cancels pending add-on writes when deleting a freshly restored DOM draft', () => {
+        vi.useFakeTimers()
+        try {
+            window.history.replaceState(
+                null,
+                '',
+                '/?demo=dom-hook#projectName=Guide&customReviewed=1'
+            )
+            render(<App />)
+            fireEvent.click(screen.getByRole('button', { name: /Delete saved data/i }))
+            vi.advanceTimersByTime(200)
+            expect(window.location.hash).toBe('')
+            expect(window.localStorage.getItem(STORAGE_KEYS['dom-hook'])).toBeNull()
+        } finally {
+            vi.useRealTimers()
+        }
     })
 
     it('switches the hash to the target tab saved values', () => {
@@ -119,10 +193,14 @@ describe('demo URL synchronization', () => {
             customReviewed: false,
             customReviewLevel: 'quick'
         }
-        const staleHash = serializeFormValuesToUrlHash(oldValues, {
-            ...initialNativeSettings,
-            ...initialCustomAddon
-        })
+        const staleHash = serializeFormValuesToUrlHash(
+            oldValues,
+            {
+                ...initialNativeSettings,
+                ...initialCustomAddon
+            },
+            true
+        )
 
         writeStoredForm(storageKey, oldValues)
         window.history.replaceState(null, '', `/?demo=scope-component${staleHash}`)

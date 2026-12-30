@@ -5,12 +5,15 @@ import {
     CustomAddon,
     type CustomAddonSettings,
     DebugPanel,
+    emptyCustomAddon,
     initialCustomAddon,
+    logReset,
     type RegisterDemoTabSave,
     renderNativeSettingsControls,
     STORAGE_KEYS,
     useRegisterDemoTabSave,
-    useStorageDebug
+    useStorageDebug,
+    ValueActions
 } from './demo-shared'
 
 interface DomHookTabProps {
@@ -25,7 +28,7 @@ export const DomHookTab = ({ registerSave }: DomHookTabProps) => {
     const domForm = useFormSaverDom<HTMLFormElement>({
         storageKey,
         mergeUnknownKeys: true,
-        urlHash: true,
+        urlHash: { writeEmpty: true },
         onRestore: refreshSavedJson,
         onSave: handleFormSaved,
         onError: (error: unknown): void => {
@@ -37,7 +40,7 @@ export const DomHookTab = ({ registerSave }: DomHookTabProps) => {
         storageKey,
         initialValues: initialCustomAddon,
         mergeUnknownKeys: true,
-        urlHash: true,
+        urlHash: { writeEmpty: true },
         onRestore: refreshSavedJson,
         onSave: handleFormSaved,
         onError: (error: unknown): void => {
@@ -55,17 +58,29 @@ export const DomHookTab = ({ registerSave }: DomHookTabProps) => {
         refreshSavedJson()
     }, [customForm, domForm, refreshSavedJson])
 
+    const handleClearValues = useCallback((): void => {
+        if (!domForm.clearValues()) {
+            return
+        }
+        customForm.resetValues(emptyCustomAddon)
+        customForm.saveForm()
+    }, [customForm, domForm])
+
     const handleResetValues = useCallback((): void => {
-        domForm.resetValues()
+        if (!domForm.resetValues()) {
+            return
+        }
         customForm.resetValues()
-        refreshSavedJson()
-    }, [customForm, domForm, refreshSavedJson])
+        customForm.saveForm()
+    }, [customForm, domForm])
 
     const handleClearStorage = useCallback((): void => {
+        // Cancel pending writes from both hooks sharing this draft.
+        customForm.clearStoredValues()
         domForm.clearStoredValues()
         domForm.clearUrlHashValues()
         refreshSavedJson()
-    }, [domForm, refreshSavedJson])
+    }, [customForm, domForm, refreshSavedJson])
 
     useRegisterDemoTabSave(registerSave, handleSaveNow)
 
@@ -73,13 +88,19 @@ export const DomHookTab = ({ registerSave }: DomHookTabProps) => {
         <section className="tab-content">
             <div className="status-row">
                 <span>
-                    This tab uses <code>useFormSaverDom</code>. Standard named controls are captured
-                    automatically. Text fields use change/blur plus the 30-second focused autosave;
-                    the custom add-on uses bind helpers.
+                    Use <code>clearValues()</code> to empty the native fields, then{' '}
+                    <code>resetValues()</code> to restore City guide and the default selections.
+                    Both actions save the result.
                 </span>
             </div>
             <section className="layout-grid">
-                <form ref={domForm.ref} className="settings-card" onSubmit={handleSubmit}>
+                <form
+                    ref={domForm.ref}
+                    className="settings-card"
+                    onSubmit={handleSubmit}
+                    onReset={logReset}
+                >
+                    <ValueActions onClear={handleClearValues} onReset={handleResetValues} />
                     {renderNativeSettingsControls('dom-hook')}
                     <CustomAddon form={customForm} />
 
@@ -87,17 +108,15 @@ export const DomHookTab = ({ registerSave }: DomHookTabProps) => {
                         <button type="button" onClick={handleSaveNow}>
                             Save now
                         </button>
-                        <button type="button" onClick={handleResetValues}>
-                            Reset values
-                        </button>
                         <button
                             type="button"
                             className="danger-button"
                             onClick={handleClearStorage}
                         >
-                            Clear storage and hash
+                            Delete saved data
                         </button>
                     </div>
+                    <small>Deleting saved data leaves the fields unchanged.</small>
                 </form>
 
                 <DebugPanel

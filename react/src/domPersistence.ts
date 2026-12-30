@@ -1,6 +1,7 @@
 import type { DomControls, Draft } from '../../core/domController.js'
 import {
     collectDomFormDefaultValues,
+    containsField,
     type DomControlOptions,
     getDomFormControls,
     indexRadioGroups
@@ -124,7 +125,7 @@ export function connectDomPersistence(
                 storage,
                 trackUrlHash: restoreFromUrlHash,
                 save: flush,
-                ownsField: (_name, element) => root.contains(element)
+                ownsField: (_name, element) => containsField(root, element)
             }),
         dispose: restoreFromUrlHash ? subscribeToHashChanges(controls.loadHash) : undefined
     }

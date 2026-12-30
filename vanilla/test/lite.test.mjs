@@ -34,6 +34,29 @@ function setup(t, html = '<input name="city" value="Paris">') {
     return { window, form, field, saves, init, fire, tick }
 }
 
+test('named fields cannot shadow form scanning or edit listeners', (t) => {
+    const names = ['querySelectorAll', 'addEventListener', 'removeEventListener', 'dispatchEvent']
+    const { form, field, init, fire, saves } = setup(
+        t,
+        names.map((name) => `<input name="${name}" value="A">`).join('')
+    )
+    // jsdom does not expose named controls over inherited form methods like Chrome.
+    for (const name of names) {
+        Object.defineProperty(form, name, { value: form.elements.namedItem(name) })
+    }
+    const saver = init({ debounceMs: 0 })
+    field.value = 'B'
+    fire('change')
+    assert.equal(saves[0].querySelectorAll, 'B')
+    saver.clearValues()
+    assert.equal(field.value, '')
+    saver.resetValues()
+    assert.equal(field.value, 'A')
+    saver.destroy()
+    fire('change')
+    assert.equal(saves.length, 3)
+})
+
 test('restores an unselected radio separately from the string null', (t) => {
     const { field, init } = setup(t, '<input type="radio" name="status" value="null">')
     const saver = init()
@@ -365,4 +388,160 @@ test('invalid settings and failed initialization leave no instance behind', (t) 
         /consumer/
     )
     assert.equal(init().getValues().city, 'A')
+})
+
+test('clearValues empties only managed fields, saves once and preserves reset defaults', (t) => {
+    const { init, field, form, saves, window, fire, tick } = setup(
+        t,
+        `
+        <input name="city" value="Paris" data-def="Kyiv">
+        <textarea name="note">Hello</textarea>
+        <input name="flag" type="checkbox" checked>
+        <input name="tags" type="checkbox" value="a" checked>
+        <input name="tags" type="checkbox" value="b">
+        <input name="mode" type="radio" value="null" checked>
+        <select name="color"><option>Red<option selected>Blue</select>
+        <select name="size"><option selected>M<option value="">Choose</select>
+        <select name="multi" multiple><option selected>A<option selected>B</select>
+        <div class="no-save"><input name="secret" value="private"></div>
+        <input name="pass" type="password" value="protected">
+        <input name="locked" readonly value="readonly">`
+    )
+    const saver = init({ saveEvent: 'input' })
+    field.value = 'Berlin'
+    fire('input')
+    const empty = {
+        city: '',
+        note: '',
+        flag: false,
+        tags: [],
+        mode: null,
+        color: '',
+        size: '',
+        multi: []
+    }
+    assert.deepEqual(saver.clearValues().values, empty)
+    tick(31000)
+    assert.deepEqual(saves, [empty])
+    assert.equal(form.elements.color.selectedIndex, -1)
+    assert.equal(form.elements.size.selectedIndex, 1)
+    assert.equal(form.elements.multi.selectedIndex, -1)
+    assert.equal(form.elements.secret.value, 'private')
+    assert.equal(form.elements.pass.value, 'protected')
+    assert.equal(form.elements.locked.value, 'readonly')
+    assert.equal(window.location.href, url)
+    form.reset()
+    saver.loadForm()
+    assert.deepEqual(saver.getValues(), empty)
+    assert.deepEqual(saver.resetValues().values, {
+        city: 'Paris',
+        note: 'Hello',
+        flag: true,
+        tags: ['a'],
+        mode: 'null',
+        color: 'Blue',
+        size: 'M',
+        multi: ['A', 'B']
+    })
+    saver.destroy()
+    assert.equal(saver.clearValues(), null)
+    assert.equal(field.value, 'Paris')
+})
+
+test('resetValues restores single select defaults by index after a clear', (t) => {
+    const { form, init } = setup(
+        t,
+        `
+        <select name="city"><option disabled>Choose</option><option>Paris</option></select>
+        <select name="zone"><optgroup disabled><option>West</option></optgroup><option>East</option></select>
+        <select name="list" size="3"><option>A</option><option>B</option></select>
+        <select name="locked"><option disabled>X</option></select>
+        <select name="explicit" size="3"><option>A</option><option selected disabled>B</option></select>
+        <select name="duplicate"><option selected>X</option><option selected>X</option></select>
+        <select name="empty"></select>
+    `
+    )
+    const saver = init()
+    saver.clearValues()
+    const expected = {
+        city: 'Paris',
+        zone: 'East',
+        list: '',
+        locked: '',
+        explicit: 'B',
+        duplicate: 'X',
+        empty: ''
+    }
+    assert.deepEqual(saver.resetValues().values, expected)
+    assert.deepEqual(
+        Array.from(form.elements, (field) => field.selectedIndex),
+        [1, 1, -1, -1, 1, 1, -1]
+    )
+})
+
+test('reset bubbles before changes and cancellation preserves earlier pending edits', (t) => {
+    const { form, field, init, fire, saves, tick, window } = setup(
+        t,
+        '<input name="reset" value="Paris"><input class="no-save" name="skip" value="initial">'
+    )
+    const saver = init()
+    const seen = []
+    form.elements.skip.value = 'edited'
+    form.parentElement.addEventListener('reset', (event) => {
+        seen.push([event.target === form, event.cancelable, field.value, event.detail.action])
+        if (seen.length === 1) {
+            event.preventDefault()
+        }
+    })
+    field.value = 'Berlin'
+    fire('change')
+    assert.equal(saver.resetValues(), null)
+    assert.equal(field.value, 'Berlin')
+    assert.equal(window.localStorage.length, 0)
+    tick(150)
+    assert.deepEqual(saves, [{ reset: 'Berlin' }])
+    saver.resetValues()
+    assert.deepEqual(saves, [{ reset: 'Berlin' }, { reset: 'Paris' }])
+    assert.equal(form.elements.skip.value, 'edited')
+    saver.clearValues()
+    assert.deepEqual(seen, [
+        [true, true, 'Berlin', 'reset'],
+        [true, true, 'Berlin', 'reset'],
+        [true, true, 'Paris', 'clear']
+    ])
+})
+
+test('a nested reset does not trigger a second event or write', (t) => {
+    const { form, init, saves } = setup(t)
+    const saver = init()
+    let calls = 0
+    form.addEventListener('reset', () => {
+        if (++calls === 1) {
+            assert.equal(saver.resetValues(), null)
+            assert.equal(saver.clearValues(), null)
+        }
+    })
+    saver.resetValues()
+    assert.equal(calls, 1)
+    assert.equal(saves.length, 1)
+})
+
+test('clear can be vetoed independently of a reset or browser reset', (t) => {
+    const { form, field, init, saves } = setup(t)
+    const saver = init()
+    const actions = []
+    form.addEventListener('reset', (event) => {
+        actions.push(event.detail?.action)
+        if (event.detail?.action === 'clear') {
+            event.preventDefault()
+        }
+    })
+    field.value = 'Berlin'
+    assert.equal(saver.clearValues(), null)
+    assert.equal(field.value, 'Berlin')
+    assert.deepEqual(saves, [])
+    saver.resetValues()
+    assert.equal(field.value, 'Paris')
+    form.reset()
+    assert.deepEqual(actions, ['clear', 'reset', undefined])
 })

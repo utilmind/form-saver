@@ -15,10 +15,11 @@ import {
     isValidElement,
     type ReactElement,
     type ReactNode,
-    type Ref
+    type Ref,
+    useImperativeHandle
 } from 'react'
 
-import type { UseFormSaverDomOptions } from './types.js'
+import type { UseFormSaverDomOptions, UseFormSaverDomResult } from './types.js'
 import { useFormSaverDom } from './useFormSaverDom.js'
 
 type RefTarget = HTMLElement
@@ -29,6 +30,9 @@ type FormSaverScopeOwnProps = UseFormSaverDomOptions & {
 
     /** Element/component to render when `asChild` is false. Defaults to `div`. */
     as?: ElementType
+
+    /** Access the scoped actions without replacing the DOM ref of the child. */
+    actionsRef?: Ref<Pick<UseFormSaverDomResult, 'clearValues' | 'resetValues'>>
 
     children: ReactNode
 }
@@ -103,6 +107,7 @@ export const FormSaverScope = <TElement extends ElementType = 'div'>(
     const {
         as: Component = 'div',
         asChild = false,
+        actionsRef,
         children,
         storageKey = '',
         storage,
@@ -143,6 +148,12 @@ export const FormSaverScope = <TElement extends ElementType = 'div'>(
         onSave,
         onError
     })
+
+    const { clearValues, resetValues } = formSaver
+    useImperativeHandle(actionsRef, () => ({ clearValues, resetValues }), [
+        clearValues,
+        resetValues
+    ])
 
     if (asChild) {
         const child = Children.only(children)

@@ -1,7 +1,7 @@
 # FormSaver React
 
-[![React 0.4.0](https://img.shields.io/badge/React-v0.4.0-blue)](https://www.npmjs.com/package/form-saver-react)
-[![React gzip 8.47 KiB](https://img.shields.io/badge/gzip-8.47%20KiB-00765f)](https://github.com/utilmind/form-saver#bundle-size)
+[![React 0.5.0](https://img.shields.io/badge/React-v0.5.0-blue)](https://www.npmjs.com/package/form-saver-react)
+[![React gzip 8.78 KiB](https://img.shields.io/badge/gzip-8.78%20KiB-00765f)](https://github.com/utilmind/form-saver#bundle-size)
 
 **Migration from 0.3.0.** Use `storage: 'local'` (the default) or `storage: 'session'`. Rename `urlHash.keepFirstHashPart` to `urlHash.keepPrefix` and `restoreOnMount` to `restoreOnInit`. Both hooks support `restoreOnInit`. Replace `urlHash.restoreMode` with `urlHash.resetMissing` and remove `arraySeparator`. See [URL encoding](#url-hash-synchronization) for the new serializer signature.
 
@@ -22,7 +22,7 @@ The React implementation saves values in a single JSON object and restores them 
 Use React 18 or later. The package ships ES2020 modules and TypeScript declarations. For older browsers, transpile the package in your application build. In a Next.js App Router project, put the hook in a Client Component.
 
 ```bash
-npm install form-saver-react@0.4.0
+npm install form-saver-react@0.5.0
 ```
 
 To test a local checkout, [install the local archive](#using-it-from-another-local-project).
@@ -387,7 +387,24 @@ export function SettingsForm() {
 </FormSaverScope>
 ```
 
-Use `useFormSaverDom` directly when you need imperative helpers such as `saveForm`, `loadForm`, `resetValues`, or `clearStoredValues` in the component that renders the form.
+Use `useFormSaverDom` directly for the full set of imperative methods. `FormSaverScope` also accepts an optional `actionsRef` for clearing and resetting its controls. The child's DOM ref remains available with `asChild`.
+
+```tsx
+import { useRef } from 'react'
+import { FormSaverScope, type UseFormSaverDomResult } from 'form-saver-react'
+
+export function Filters() {
+    const actions = useRef<Pick<UseFormSaverDomResult, 'clearValues' | 'resetValues'>>(null)
+
+    return (
+        <FormSaverScope storageKey="filters" actionsRef={actions}>
+            <input name="city" defaultValue="Paris" />
+            <button type="button" onClick={() => actions.current?.clearValues()}>Clear</button>
+            <button type="button" onClick={() => actions.current?.resetValues()}>Reset</button>
+        </FormSaverScope>
+    )
+}
+```
 
 ```tsx
 import { useFormSaverDom } from 'form-saver-react'
@@ -682,6 +699,7 @@ const result = {
     getValues,
     saveForm,
     loadForm,
+    clearValues,
     resetValues,
     clearStoredValues,
     clearUrlHashValues,
@@ -692,13 +710,34 @@ const result = {
 }
 ```
 
-`resetValues()` on a form dispatches the native `reset` event even with a control named `reset`. If an `onReset` handler calls `preventDefault()`, the hook saves the current values. Otherwise it saves the restored HTML defaults.
+`clearValues()` empties managed controls and saves immediately without dispatching change events. It skips ignored controls and preserves HTML defaults. It unchecks checkboxes and radios, clears multiple selections and sets a single select to its empty option or no selection. Use `urlHash: { writeEmpty: true }` to preserve explicit clears in shared links. Controlled `useFormSaver` keeps its existing typed `resetValues(nextValues)` method.
+
+On a form, both `clearValues()` and `resetValues()` dispatch a bubbling, cancelable DOM `reset` event even with a control named `reset`. React `onReset` and DOM listeners can call `preventDefault()` to skip both the reset and its save. The method then returns `null` and leaves earlier edits scheduled. Otherwise it updates and saves only managed controls.
+
+Read `event.nativeEvent.detail.action` in React. FormSaver sets `clear` for `clearValues()` and `reset` for `resetValues()`. A browser reset has no FormSaver action.
+
+```tsx
+function onReset(event: React.FormEvent<HTMLFormElement>) {
+    const source = event.nativeEvent as Event & { detail?: { action: 'clear' | 'reset' } }
+    if (source.detail?.action === 'clear' && !confirm('Clear all fields?')) {
+        event.preventDefault()
+    }
+}
+```
+
+**Migration from 0.4.0.** The event is script-generated (`isTrusted === false`). Ignored fields now keep their values. Use a native reset button if you need browser-wide form reset behavior. To persist current values after canceling a reset, explicitly call `saveForm()`.
+
+Non-form containers reset without dispatching a form event. Without an explicit `selected` option, a dropdown picks the first enabled choice and a list with `size > 1` stays unselected.
 
 `urlHash` has the same `true` and object forms as the controlled hook. With `urlHash: true`, DOM controls restore from a recognized hash first, otherwise from browser storage, and the compact hash is recreated automatically after mount. By default, native `defaultChecked` determines whether a standalone checkbox can be omitted; a non-default checked state is written as `1`, and a non-default unchecked state as `0`.
 
 Use `.no-save` on a field or an enclosing block to skip saving and restoring it. For controlled fields, spread the complete binding, including its `ref`, e.g. `<input className="no-save" {...form.bind.text('note')} />`. A state value without a bound element has no CSS context. The DOM-only attribute `data-form-saver-ignore` lets a separate controlled hook manage that field.
 
 By default, password fields, hidden inputs, file/image/button/reset/submit inputs, readonly inputs, and readonly textareas are not saved. Controls matching `[data-form-saver-ignore]` or `.no-save`, or inside an element matching those selectors, are skipped.
+
+In DOM mode, fields named `querySelectorAll`, `addEventListener`, `removeEventListener` or `contains` work with delegated edits and saving before reload.
+
+**Radio groups.** In DOM mode, place `<fieldset className="no-save">` around every option with the same name in the form. If you exclude just one radio, `clearValues()` leaves it checked when selected, but the browser unchecks it when FormSaver restores or resets another option in that group. With controlled `bind.radio`, the options share one state key. A bound option marked `.no-save` excludes that key from persistence for the whole group.
 
 ### `FormSaverScope`
 
@@ -839,7 +878,7 @@ npm run pack:react
 Install the archive in a separate React or Next.js project. Adjust the path to match your checkout.
 
 ```bash
-npm install ../form-saver/_packs/form-saver-react-0.4.0.tgz
+npm install ../form-saver/_packs/form-saver-react-0.5.0.tgz
 ```
 
 The archive contains compiled ESM, declarations and TypeScript sources for both JavaScript and declaration maps.

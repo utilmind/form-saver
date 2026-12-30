@@ -19,9 +19,9 @@ The completed items below include changes since React 0.3.0 and jQuery 2.0.0. [C
 - [x] **Save delay.** Default to 99 ms in both packages.
 - [x] **React method names.** Both hooks expose `saveForm()`. DOM mode also exposes `loadForm()`.
 
-## Planned for the release after the upcoming Vanilla launch
+## Implemented in Vanilla 0.2.0, React 0.5.0 and jQuery 3.1.0
 
-- [ ] **Form clearing.** Add `clearValues()` for Vanilla, React and jQuery. Keep `resetValues()` for restoring defaults and `clearStoredValues()` for deleting drafts. Compare with the jQuery `resetForm()` plugin, including its reset and clear modes, before choosing the final API. Specify behavior for checkbox and radio groups, selects, excluded fields, Typeahead, notifications, storage and URL updates. Decide separately whether to support `data-def`. Test forms with nonempty defaults so resetting and clearing stay distinct.
+- [x] **Form clearing.** Vanilla Full and Lite, React DOM and jQuery support `clearValues()`. The jQuery adapter also exposes `resetValues()`. Preserve Typeahead and existing reset buttons. New methods ignore `data-def`. Controlled React retains its typed reset API.
 
 ## Ideas awaiting a decision
 
@@ -34,7 +34,7 @@ The completed items below include changes since React 0.3.0 and jQuery 2.0.0. [C
 
 ## React API review
 
-Keep the current API for React 0.4.0. Check real consumers before deprecating options.
+Keep the current API for React 0.5.0. Check real consumers before deprecating options.
 
 | Option | Current purpose | Decision to revisit |
 | --- | --- | --- |
@@ -43,7 +43,7 @@ Keep the current API for React 0.4.0. Check real consumers before deprecating op
 
 ## Scope and verification
 
-- Keep optional Typeahead and `resetForm()` support in jQuery. Use native JSON parsing independently of utilmind commons. Do not add jQuery version metadata, `onSave` or `onError` in this plan. Other differences in the comparison are not automatic feature requests.
+- Keep optional Typeahead support in jQuery. FormSaver now handles reset buttons without the external `resetForm()` plugin. Use native JSON parsing independently of utilmind commons. Do not add jQuery version metadata, `onSave` or `onError` in this plan. Other differences in the comparison are not automatic feature requests.
 - Keep existing defaults and saved formats unless a change is approved. Test old links, values and both map initialization orders. Check React SSR and both controlled and DOM paths.
 - For jQuery changes, compare minified, gzip and Brotli sizes and exercise both scripts on jQuery 1.7, 1.12.4, 2.2.4, 3.7.1 and the locked version.
 - Update the comparison, package documentation, changelog and this checklist with each implemented change.

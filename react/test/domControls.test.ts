@@ -90,6 +90,12 @@ class FakeSelect extends FakeBaseControl {
         this.multiple = multiple
     }
 
+    public set selectedIndex(index: number) {
+        this.options.forEach((option, i) => {
+            option.selected = i === index
+        })
+    }
+
     public get value(): string {
         const selected = this.options.find((option) => option.selected)
         return selected ? selected.value : ''
@@ -111,10 +117,11 @@ class FakeSelect extends FakeBaseControl {
     }
 }
 
-class FakeRoot {
+class FakeRoot extends EventTarget {
     private controls: FakeBaseControl[]
 
     public constructor(controls: FakeBaseControl[]) {
+        super()
         this.controls = controls
     }
 
@@ -123,15 +130,10 @@ class FakeRoot {
     }
 }
 
-class FakeForm extends FakeRoot {
-    public onReset = vi.fn()
-
-    public reset(): void {
-        this.onReset()
-    }
-}
+class FakeForm extends FakeRoot {}
 
 beforeEach(() => {
+    vi.stubGlobal('window', globalThis)
     vi.stubGlobal('HTMLInputElement', FakeInput)
     vi.stubGlobal('HTMLTextAreaElement', FakeTextArea)
     vi.stubGlobal('HTMLSelectElement', FakeSelect)
@@ -323,7 +325,7 @@ describe('DOM control helpers', () => {
         const enabled = new FakeInput('enabled', 'checkbox', 'on', false, 'on', true)
         const language = new FakeSelect('language', [
             new FakeOption('en', false, true),
-            new FakeOption('ru', true)
+            new FakeOption('ru', true, false)
         ])
         const root = new FakeRoot([title, enabled, language])
 
@@ -334,13 +336,15 @@ describe('DOM control helpers', () => {
         expect(language.value).toBe('en')
     })
 
-    it('calls the native reset method even when a named control shadows it', () => {
+    it('dispatches reset even when a control shadows the method', () => {
         const input = new FakeInput('reset')
         const form = new FakeForm([input])
         Object.defineProperty(form, 'reset', { value: input })
 
+        const onReset = vi.fn()
+        form.addEventListener('reset', onReset)
         resetDomFormValues(form as unknown as HTMLElement)
 
-        expect(form.onReset).toHaveBeenCalledOnce()
+        expect(onReset).toHaveBeenCalledOnce()
     })
 })

@@ -84,6 +84,245 @@ for (const file of [pkg.main, pkg.unpkg]) {
             assert.equal(typeof window.saveForm, 'function')
         })
 
+        test('scans and resets forms with fields named after DOM methods', (t) => {
+            const window = loadPlugin(t, source)
+            const names = [
+                'querySelectorAll',
+                'getElementsByClassName',
+                'getAttribute',
+                'dispatchEvent'
+            ]
+            const form = window
+                .jQuery('#filters')
+                .html(
+                    names.map((name) => `<input name="${name}" value="A">`).join('') +
+                        '<button type="button" class="reset-fields"></button>'
+                )
+            const root = form[0]
+            for (const name of names) {
+                Object.defineProperty(root, name, { value: root.elements.namedItem(name) })
+            }
+            form.initFormSaver({ storageKey: 'draft', debounceMs: 0 })
+            window.jQuery(root.elements[0]).val('B').trigger('change')
+            assert.equal(JSON.parse(window.localStorage.draft).values.querySelectorAll, 'B')
+            form.clearValues()
+            assert.equal(root.elements[0].value, '')
+            window.jQuery(root.lastElementChild).trigger('click')
+            for (const name of names) {
+                assert.equal(JSON.parse(window.localStorage.draft).values[name], 'A')
+            }
+        })
+
+        test('keeps partial reset and check-all usable with shadowed lookup methods', (t) => {
+            const window = loadPlugin(t, source)
+            const $ = window.jQuery
+            const form = $('#filters').html(`
+                <div class="group">
+                    <input name="getElementsByClassName" value="A">
+                    <input type="checkbox" name="getAttribute">
+                </div>
+                <button type="button" class="check-all" data-within=".group" data-check="1"></button>
+                <button type="button" class="reset-fields" data-reset-block=".group"></button>
+            `)
+            const root = form[0]
+            const [text, checkbox, check, reset] = root.elements
+            Object.defineProperty(root, text.name, { value: text })
+            Object.defineProperty(root, checkbox.name, { value: checkbox })
+            form.initFormSaverUtils()
+            text.value = 'B'
+            $(check).trigger('click')
+            assert.equal(checkbox.checked, true)
+            $(reset).trigger('click')
+            assert.equal(text.value, 'A')
+            assert.equal(checkbox.checked, false)
+        })
+
+        test('resets single selects and persists their native defaults', (t) => {
+            const window = loadPlugin(t, source)
+            const form = window.jQuery('#filters').html(`
+                <select name="city"><option disabled>Choose</option><option>Paris</option></select>
+                <select name="zone"><optgroup disabled><option>West</option></optgroup><option>East</option></select>
+                <select name="list" size="3"><option>A</option><option>B</option></select>
+                <select name="locked"><option disabled>X</option></select>
+                <select name="explicit" size="3"><option>A</option><option selected disabled>B</option></select>
+            `)
+            form.initFormSaver({
+                storageKey: 'draft',
+                restoreOnInit: false,
+                urlHash: { writeEmpty: true }
+            })
+            form.clearValues().resetValues()
+            assert.deepEqual(
+                Array.from(form[0].elements, (field) => field.selectedIndex),
+                [1, 1, -1, -1, 1]
+            )
+            assert.deepEqual(JSON.parse(window.localStorage.draft).values, {
+                city: 'Paris',
+                zone: 'East',
+                list: '',
+                locked: '',
+                explicit: 'B'
+            })
+            assert.equal(window.location.hash, '#city=Paris&zone=East&list=&locked=&explicit=B')
+        })
+
+        test('round-trips disabled multiple selections through reset, storage and links', (t) => {
+            const window = loadPlugin(t, source)
+            const html = `<select name="tags" multiple>
+                <option disabled selected>A</option>
+                <option selected>B</option>
+                <optgroup disabled><option selected value="C,D">C</option></optgroup>
+                <option disabled>E</option>
+            </select>`
+            const form = window.jQuery('#filters').html(html)
+            form.initFormSaver({ storageKey: 'draft', urlHash: { writeEmpty: true } })
+            form.clearValues().resetValues()
+            const values = ['A', 'B', 'C,D']
+            assert.equal(JSON.parse(window.localStorage.draft).values.tags, JSON.stringify(values))
+            assert.equal(window.location.hash, '#tags=A,B,C%2CD')
+
+            for (const urlHash of [false, true]) {
+                const copy = window.jQuery('<form>').html(html)
+                const select = copy.find('select')[0]
+                select.selectedIndex = -1
+                copy.initFormSaver({
+                    storageKey: 'draft',
+                    storage: urlHash ? false : 'local',
+                    urlHash
+                })
+                assert.deepEqual(
+                    Array.from(select.selectedOptions, (option) => option.value),
+                    values
+                )
+            }
+
+            form.clearValues()
+            assert.equal(JSON.parse(window.localStorage.draft).values.tags, '[]')
+            assert.equal(window.location.hash, '#tags=')
+        })
+
+        test('saves a disabled-only selection and respects a complete custom select hook', (t) => {
+            const window = loadPlugin(t, source)
+            const $ = window.jQuery
+            const form = $('#filters').html(
+                '<select name="tags" multiple><option disabled selected>Tea</option></select>'
+            )
+            const options = { storage: false }
+            assert.equal(window.saveForm(form, options), '#tags=Tea')
+            $.valHooks.select.get = () => ['TEA']
+            assert.equal(window.saveForm(form, options), '#tags=TEA')
+
+            form.find('select').prepend('<option selected>Milk</option>')
+            $.valHooks.select.get = () => ['MILK']
+            assert.equal(window.saveForm(form, options), '#tags=MILK,Tea')
+        })
+
+        test('partial reset restores single choices and still clears multiple selections', (t) => {
+            const window = loadPlugin(t, source)
+            const form = window.jQuery('#filters').html(`
+                <div class="group">
+                    <select name="city"><option disabled>Choose</option><option>Paris</option></select>
+                    <select name="tags" multiple><option selected>A</option></select>
+                </div>
+                <button class="reset-fields" data-reset-block=".group"></button>
+            `)
+            form.initFormSaverUtils()
+            form[0].elements.city.selectedIndex = -1
+            form.find('.reset-fields').trigger('click')
+            assert.equal(form[0].elements.city.selectedIndex, 1)
+            assert.equal(form[0].elements.tags.selectedIndex, -1)
+        })
+
+        test('clears and resets managed fields with Typeahead and one save per operation', (t) => {
+            const window = loadPlugin(t, source)
+            const $ = window.jQuery
+            const clock = useClock(t, window)
+            const form = $('#filters').html(`
+                <input name="city" class="tt-input" value="Paris" data-def="Kyiv">
+                <textarea name="note">Hello</textarea>
+                <input name="flag" type="checkbox" checked>
+                <input name="mode" type="radio" value="null" checked>
+                <select name="sort"><option>A<option selected>B</select>
+                <select name="tags" multiple><option selected>X<option selected>Y</select>
+                <input class="no-reset" name="keep" value="initial">
+                <div class="no-save"><input name="secret" value="private"></div>
+                <input name="locked" readonly value="original">
+                <input name="pass" type="password" value="protected">
+                <input type="submit" name="submit" value="Go">`)
+            const calls = []
+            $.fn.typeahead = function (cmd, value) {
+                calls.push([cmd, value])
+                return this.val(value).trigger('change')
+            }
+            const writes = t.mock.method(window.Storage.prototype, 'setItem')
+            form.initFormSaver({
+                storageKey: 'draft',
+                urlHash: { keepPrefix: true, writeEmpty: true },
+                restoreOnInit: false
+            })
+            const fields = form[0].elements
+            fields.keep.value = 'edited'
+            form.find('.tt-input').val('Berlin').trigger('change')
+            const changes = []
+            form.find('textarea').on('change', () => changes.push(fields.sort.value))
+            const read = () => JSON.parse(window.localStorage.getItem('draft')).values
+            assert.equal(form.clearValues(), form)
+            assert.equal(fields.city.value, '')
+            assert.equal(fields.sort.selectedIndex, -1)
+            assert.equal(fields.tags.selectedIndex, -1)
+            assert.equal(fields.mode.checked, false)
+            assert.equal(fields.flag.checked, false)
+            assert.equal(read().city, '')
+            assert.equal(read().mode, null)
+            assert.equal(read().flag, 0)
+            assert.equal(read().sort, '')
+            assert.deepEqual(JSON.parse(read().tags), [])
+            assert.ok(window.location.hash.startsWith('#50.4501,30.5234,12z&city=&'))
+            assert.equal(writes.mock.callCount(), 1)
+            assert.equal(form.resetValues(), form)
+            clock.tick(31000)
+            assert.equal(writes.mock.callCount(), 2)
+            assert.deepEqual(changes, ['', 'B'])
+            assert.deepEqual(calls, [
+                ['val', ''],
+                ['val', 'Paris']
+            ])
+            assert.equal(fields.mode.checked, true)
+            assert.equal(fields.flag.checked, true)
+            assert.equal(read().mode, 'null')
+            assert.equal(read().note, 'Hello')
+            assert.deepEqual(JSON.parse(read().tags), ['X', 'Y'])
+            assert.equal(fields.keep.value, 'edited')
+            assert.equal(fields.secret.value, 'private')
+            assert.equal(fields.locked.value, 'original')
+            assert.equal(fields.pass.value, 'protected')
+            assert.equal(fields.submit.value, 'Go')
+        })
+
+        test('clears URL-only forms including empty options and opted-in passwords', (t) => {
+            const window = loadPlugin(t, source)
+            const form = window
+                .jQuery('#filters')
+                .html(
+                    '<input name="reset" value="Paris"><input name="pass" type="password" value="secret">' +
+                        '<select name="size"><option>M<option value="">Choose</select>'
+                )
+            form.initFormSaver({
+                storage: false,
+                urlHash: { writeEmpty: true },
+                includePasswords: true,
+                restoreOnInit: false
+            })
+            form.clearValues()
+            assert.equal(form[0].elements.size.selectedIndex, 1)
+            assert.equal(form[0].elements.pass.value, '')
+            assert.equal(window.location.hash, '#reset=&pass=&size=')
+            form.resetValues()
+            assert.equal(form[0].elements.size.selectedIndex, 0)
+            assert.equal(form[0].elements.reset.value, 'Paris')
+            assert.equal(window.localStorage.length, 0)
+        })
+
         test('keeps ignored subtrees and focused autosave without modern DOM helpers', (t) => {
             const window = loadPlugin(t, source, (page) => {
                 page.Element.prototype.closest = undefined
@@ -265,7 +504,7 @@ for (const file of [pkg.main, pkg.unpkg]) {
             })
         })
 
-        test('preserves disabled-state keys, CSS classes and the optional reset plugin', (t) => {
+        test('preserves disabled-state keys and CSS classes without invoking external resetForm', (t) => {
             const window = loadPlugin(t, source)
             const $ = window.jQuery
             const form = $('#filters').html(
@@ -292,7 +531,8 @@ for (const file of [pkg.main, pkg.unpkg]) {
             window.loadForm(form, { storageKey: 'settings' })
             assert.equal(form.find('input').prop('disabled'), true)
             form.find('.reset-fields').trigger('click')
-            assert.equal(resets, 1)
+            assert.equal(resets, 0)
+            assert.equal(form.find('input').val(), '')
         })
 
         const disabledMarkup =
@@ -453,6 +693,93 @@ for (const file of [pkg.main, pkg.unpkg]) {
                 assert.equal(restored[0].elements.city.disabled, flag === '1')
             })
         }
+
+        for (const button of [false, true]) {
+            test('canceling reset prevents changes and persistence with button=' + button, (t) => {
+                const window = loadPlugin(t, source)
+                const clock = useClock(t, window)
+                const form = window.jQuery('#filters').html(`
+                    <input name="city" class="tt-input" value="Paris">
+                    <input name="skip" class="no-save" value="initial">
+                    <input name="keep" class="no-reset" value="initial">
+                    <button type="button" class="reset-fields">Reset</button>
+                `)
+                const widget = t.mock.fn()
+                window.jQuery.fn.typeahead = widget
+                const writes = t.mock.method(window.Storage.prototype, 'setItem')
+                const changes = t.mock.fn()
+                form.initFormSaver({ storageKey: 'draft', urlHash: true, restoreOnInit: false })
+                form.find('input').val('edited').on('change', changes)
+                const hash = window.location.hash
+                const actions = []
+                form.parent().on('reset', (event) => {
+                    actions.push(event.originalEvent.detail.action)
+                    if (actions.length === 1 || actions.length === 3) {
+                        event.preventDefault()
+                    }
+                })
+                const reset = () => {
+                    if (button) {
+                        form.find('button').trigger('click')
+                    } else {
+                        assert.equal(form.resetValues(), form)
+                    }
+                }
+                reset()
+                clock.tick(31000)
+                assert.deepEqual(actions, ['reset'])
+                assert.equal(form[0].elements.city.value, 'edited')
+                assert.equal(changes.mock.callCount(), 0)
+                assert.equal(widget.mock.callCount(), 0)
+                assert.equal(writes.mock.callCount(), 0)
+                assert.equal(window.location.hash, hash)
+                reset()
+                clock.tick(31000)
+                assert.deepEqual(actions, ['reset', 'reset'])
+                assert.equal(form[0].elements.city.value, 'Paris')
+                assert.equal(form[0].elements.skip.value, 'edited')
+                assert.equal(form[0].elements.keep.value, 'edited')
+                assert.equal(changes.mock.callCount(), 1)
+                assert.equal(widget.mock.callCount(), 1)
+                assert.equal(writes.mock.callCount(), 1)
+                const savedHash = window.location.hash
+                assert.equal(form.clearValues(), form)
+                clock.tick(31000)
+                assert.equal(form[0].elements.city.value, 'Paris')
+                assert.equal(changes.mock.callCount(), 1)
+                assert.equal(widget.mock.callCount(), 1)
+                assert.equal(writes.mock.callCount(), 1)
+                assert.equal(window.location.hash, savedHash)
+                form.clearValues()
+                assert.equal(form[0].elements.city.value, '')
+                assert.equal(writes.mock.callCount(), 2)
+                assert.deepEqual(actions, ['reset', 'reset', 'clear', 'clear'])
+            })
+        }
+
+        test('standalone reset utilities honor cancellation on a form or a partial block', (t) => {
+            const window = loadPlugin(t, source)
+            const form = window
+                .jQuery('#filters')
+                .html(
+                    `
+                <div id="group"><input name="city" value="Paris" data-def="Rome"></div>
+                <button type="button" class="reset-fields">Reset</button>
+                <button type="button" class="reset-fields" data-reset-block="#group">Partial</button>
+            `
+                )
+                .initFormSaverUtils()
+            const city = form.find('input')
+            form.find('button').each(function (index) {
+                city.val('Berlin')
+                form.one('reset', (event) => event.preventDefault())
+                this.click()
+                assert.equal(city.val(), 'Berlin')
+                this.click()
+                assert.equal(city.val(), index ? 'Rome' : 'Paris')
+            })
+            assert.equal(window.localStorage.length, 0)
+        })
 
         for (const plugin of [false, true]) {
             test('resets a field named reset with resetForm plugin = ' + plugin, (t) => {

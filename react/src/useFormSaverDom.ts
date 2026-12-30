@@ -20,7 +20,7 @@ import {
     collectDomFormValues,
     type DomControlOptions,
     resetDomControls,
-    resetDomFormValues
+    resetManagedValues
 } from '../../core/domControls.js'
 import type { FormSaverValues } from '../../core/types.js'
 import { connectDomPersistence } from './domPersistence.js'
@@ -138,21 +138,20 @@ export const useFormSaverDom = <TRoot extends HTMLElement = HTMLElement>(
         setHasRestored(true)
     }, [root, enabled, destination, controlOptions, restoreOnInit])
 
-    const fields = useMemo(
-        () => ({
+    const fields = useMemo(() => {
+        const reset = (clear: boolean) => {
+            if (!root || !resetManagedValues(root, controlOptions, clear)) {
+                return null
+            }
+            return methods.saveForm()
+        }
+        return {
             getValues: () => (root ? collectDomFormValues(root, controlOptions) : {}),
 
-            resetValues() {
-                if (!root) {
-                    return null
-                }
-                // Preserve the native reset event.
-                resetDomFormValues(root, controlOptions)
-                return methods.saveForm()
-            }
-        }),
-        [root, controlOptions, methods]
-    )
+            clearValues: () => reset(true),
+            resetValues: () => reset(false)
+        }
+    }, [root, controlOptions, methods])
 
     return useMemo<UseFormSaverDomResult<TRoot>>(
         () => ({

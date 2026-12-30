@@ -1,6 +1,6 @@
 {
     "name": "form-saver-vanilla",
-    "version": "0.1.0",
+    "version": "0.2.0",
     "private": true,
     "description": "Save and restore native HTML forms with browser storage and optional URL hash synchronization. No runtime dependencies.",
     "type": "module",

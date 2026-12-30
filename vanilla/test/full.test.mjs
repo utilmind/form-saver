@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { URL } from 'node:url'
+import { URL, URLSearchParams } from 'node:url'
 import { createFormUrl, initFormSaver } from 'form-saver-vanilla'
 import { JSDOM } from 'jsdom'
 
@@ -304,6 +304,9 @@ test('invalidated timers cannot rewrite a cleared URL or a destroyed form', (t) 
 
 test('the last focused edit survives a reload with a stale URL', (t) => {
     const { init, fields, window, location, fire, read } = setup(t, '#map&city=Paris')
+    const form = fields.city.form
+    form.insertAdjacentHTML('beforeend', '<input name="contains">')
+    Object.defineProperty(form, 'contains', { value: fields.namedItem('contains') })
     const saver = init()
     fields.city.focus()
     fields.city.value = 'Rome'
@@ -342,3 +345,48 @@ test('immediate URL-only edits are in the address before a reload starts', (t) =
     init({ storage: false })
     assert.equal(fields.city.value, 'Rome')
 })
+
+for (const writeEmpty of [false, true]) {
+    test('clearValues preserves map prefix and respects writeEmpty=' + writeEmpty, (t) => {
+        const { init, fields, location, urlHash, read } = setup(t, '#map&font=Verdana')
+        const saver = init({ urlHash: { ...urlHash, writeEmpty } })
+        fields.secret.value = 'private'
+        saver.clearValues()
+        assert.equal(fields.font.value, '')
+        assert.equal(fields.secret.value, 'private')
+        assert.equal(read().font, '')
+        assert.equal(read().show, false)
+        assert.ok(location.hash.startsWith('#map&'))
+        const params = new URLSearchParams(location.hash.slice(5))
+        assert.equal(params.get('font'), writeEmpty ? '' : null)
+        assert.equal(params.get('show'), '0')
+    })
+}
+
+test('resetValues saves the first enabled choice and an unselected list in storage and URL', (t) => {
+    const { fields, init, read, location } = setup(t, '#map')
+    fields.city.form.innerHTML =
+        '<select name="city"><option disabled>Choose</option><option>Paris</option></select>' +
+        '<select size="2" name="list"><option>A</option><option>B</option></select>'
+    const saver = init({ urlHash: { keepPrefix: true, writeEmpty: true } })
+    fields.list.selectedIndex = 1
+    fields.city.selectedIndex = -1
+    saver.resetValues()
+    assert.deepEqual(read(), { city: 'Paris', list: '' })
+    assert.equal(location.hash, '#map&city=Paris&list=')
+})
+
+for (const storage of ['local', false]) {
+    test('canceled reset leaves the URL and storage intact with storage=' + storage, (t) => {
+        const { init, fields, window, location } = setup(t, '#map&font=Verdana')
+        const saver = init({ storage })
+        const before = window.localStorage.getItem('draft')
+        fields.font.value = 'Georgia'
+        fields.font.form.addEventListener('reset', (event) => event.preventDefault())
+        assert.equal(saver.resetValues(), null)
+        assert.equal(saver.clearValues(), null)
+        assert.equal(fields.font.value, 'Georgia')
+        assert.equal(window.localStorage.getItem('draft'), before)
+        assert.equal(location.hash, '#map&font=Verdana')
+    })
+}

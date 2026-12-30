@@ -1,18 +1,44 @@
 # FormSaver
 
 [![Vanilla npm version](https://img.shields.io/npm/v/form-saver-vanilla?label=Vanilla)](https://www.npmjs.com/package/form-saver-vanilla)
-[![Vanilla Full gzip 5.06 KiB](https://img.shields.io/badge/Full%20gzip-5.06%20KiB-00765f)](#bundle-size)
-[![Vanilla Lite gzip 2.66 KiB](https://img.shields.io/badge/Lite%20gzip-2.66%20KiB-00765f)](#bundle-size)
+[![Vanilla Full gzip 5.36 KiB](https://img.shields.io/badge/Full%20gzip-5.36%20KiB-00765f)](#bundle-size)
+[![Vanilla Lite gzip 2.96 KiB](https://img.shields.io/badge/Lite%20gzip-2.96%20KiB-00765f)](#bundle-size)<br>
 [![React npm version](https://img.shields.io/npm/v/form-saver-react?label=React)](https://www.npmjs.com/package/form-saver-react)
-[![React gzip 8.47 KiB](https://img.shields.io/badge/gzip-8.47%20KiB-00765f)](#bundle-size)
+[![React gzip 8.78 KiB](https://img.shields.io/badge/gzip-8.78%20KiB-00765f)](#bundle-size)<br>
 [![jQuery npm version](https://img.shields.io/npm/v/form-saver-jquery?label=jQuery)](https://www.npmjs.com/package/form-saver-jquery)
-[![jQuery gzip 3.99 KiB](https://img.shields.io/badge/gzip-3.99%20KiB-00765f)](#bundle-size)
+[![jQuery gzip 4.60 KiB](https://img.shields.io/badge/gzip-4.60%20KiB-00765f)](#bundle-size)
 
-[Live Demo](https://form-saver.utilmind.com/) · [React](https://form-saver.utilmind.com/react/) · [jQuery](https://form-saver.utilmind.com/jquery/) · [map-track-pos demo](https://map-track-pos.utilmind.com/)
+[Live Demo](https://form-saver.utilmind.com/) · [Vanilla](https://form-saver.utilmind.com/vanilla/) · [React](https://form-saver.utilmind.com/react/) · [jQuery](https://form-saver.utilmind.com/jquery/) · [map-track-pos demo](https://map-track-pos.utilmind.com/)
 
 FormSaver saves form drafts in the browser and restores them on reload. Choose Vanilla for native HTML forms, React for hooks or jQuery for existing plugin-based applications. All three packages share a TypeScript core and ship independently.
 
 [Compare features](./FEATURE-COMPARISON.md) · [Compare options](./FEATURE-COMPARISON.md#option-names-across-adapters) · [Release notes](./CHANGELOG.md) · [Roadmap](./TODO-sync-functionality.md)
+
+## Clearing a form
+
+Vanilla, React DOM and jQuery can scan and reset forms even when fields are named `querySelectorAll`, `dispatchEvent` or `reset`.
+
+jQuery 3.1.0 preserves selected disabled options in multiple selects, including options in disabled groups.
+
+Vanilla Full and Lite, React DOM and initialized jQuery forms support `clearValues()` and `resetValues()`. For an input with `value="Paris"`, clearing saves an empty string and resetting saves Paris. For single selects, reset respects explicit selections, disabled options and list size. Vanilla and React DOM also offer `clearStoredValues()` to remove the draft without editing the form. For URL-only links, enable `urlHash: { writeEmpty: true }` to include explicit clears when reopening a link. If a required `keyField` is empty, the link still fails the integrity check. Controlled React forms keep their existing typed `resetValues(nextValues)` API.
+
+On a `<form>`, both methods dispatch a bubbling, cancelable `reset` event before changing fields. The FormSaver `CustomEvent` carries `detail.action` with `"clear"` for `clearValues()` and `"reset"` for `resetValues()`. Calling `event.preventDefault()` cancels the action and its save. Earlier pending edits keep their own timers. Non-form containers do not emit this event.
+
+In jQuery, [partial resets](./jquery/README.md#partial-resets-and-exclusions) can change `.no-save` fields. Add `.no-reset` directly to each field you want to preserve.
+
+### Excluding radio groups
+
+Keep all radio buttons with the same `name` in a form under the same exclusion rule. Suppose only SMS has `.no-save` and the user selects it. If FormSaver restores Email from a draft or link, or `resetValues()` checks Email by default, the browser automatically unchecks SMS. Clearing managed options with `clearValues()` leaves the excluded SMS option selected.
+
+To preserve the user's choice, exclude the whole group. With the default DOM settings, this works in Vanilla, React DOM and jQuery.
+
+```html
+<fieldset class="no-save">
+    <legend>Delivery</legend>
+    <label><input type="radio" name="delivery" value="email" checked> Email</label>
+    <label><input type="radio" name="delivery" value="sms"> SMS</label>
+</fieldset>
+```
 
 ## Installation
 
@@ -20,9 +46,9 @@ Choose one package per form. The examples target the versions below. If a versio
 
 | Package | Install from npm | Use it for |
 | --- | --- | --- |
-| [form-saver-vanilla](./vanilla/README.md) | `npm install form-saver-vanilla@0.1.0` | Native DOM forms. Full and Lite ship together without runtime dependencies. |
-| [form-saver-react](./react/README.md) | `npm install form-saver-react@0.4.0` | React 18+ and Next.js, with controlled state or native form controls |
-| [form-saver-jquery](./jquery/README.md) | `npm install form-saver-jquery@3.0.0` | Classic scripts after jQuery 1.7 through 3.x, including WordPress sites |
+| [form-saver-vanilla](./vanilla/README.md) | `npm install form-saver-vanilla@0.2.0` | Native DOM forms. Full and Lite ship together without runtime dependencies. |
+| [form-saver-react](./react/README.md) | `npm install form-saver-react@0.5.0` | React 18+ and Next.js, with controlled state or native form controls |
+| [form-saver-jquery](./jquery/README.md) | `npm install form-saver-jquery@3.1.0` | Classic scripts after jQuery 1.7 through 3.x, including WordPress sites |
 
 Give each independent draft a unique `storageKey`. All three packages default to local storage. Vanilla Full, React and jQuery can also share values via `urlHash`. Use `storage: false, urlHash: true` for link-only forms. Keep sensitive values out of drafts and links.
 
@@ -171,12 +197,12 @@ The npm badges follow each package's `latest` tag. The gzip badges measure minif
 
 | Build | Minified bytes | Gzip bytes | Gzip KiB | Measure locally |
 | --- | ---: | ---: | ---: | --- |
-| Vanilla Full | 13,091 | 5,181 | 5.06 | `npm run build:vanilla` |
-| Vanilla Lite | 6,481 | 2,722 | 2.66 | `npm run build:vanilla` |
-| React, all exports | 23,684 | 8,669 | 8.47 | `npm run size:react` |
-| jQuery | 9,956 | 4,086 | 3.99 | `npm run size` |
+| Vanilla Full | 13,968 | 5,485 | 5.36 | `npm run build:vanilla` |
+| Vanilla Lite | 7,281 | 3,028 | 2.96 | `npm run build:vanilla` |
+| React, all exports | 24,615 | 8,989 | 8.78 | `npm run size:react` |
+| jQuery | 11,624 | 4,708 | 4.60 | `npm run size` |
 
-The standalone Vanilla files are alternatives. For React, importing only `useFormSaver` measured 5.80 KiB gzip, `useFormSaverDom` 6.24 KiB and `FormSaverScope` 6.57 KiB. See [benchmarks](./BENCHMARKS.md) for the measurement setup.
+The standalone Vanilla files are alternatives. For React, importing only `useFormSaver` measured 5.80 KiB gzip, `useFormSaverDom` 6.51 KiB and `FormSaverScope` 6.89 KiB. See [benchmarks](./BENCHMARKS.md) for the measurement setup.
 
 ### Local npm archives
 
@@ -193,16 +219,18 @@ Run one of these commands from the repository root. Each command tests the selec
 
 ## Public demo
 
-[form-saver.utilmind.com](https://form-saver.utilmind.com/) serves three static pages. The home page saves a note locally. The jQuery playground compares local storage, session storage and URL-only mode. The React playground demonstrates all three React APIs. Use sample data in the playgrounds because field values are visible in the URL.
+[form-saver.utilmind.com](https://form-saver.utilmind.com/) uses Vanilla Lite for the note on the home page. Compare [Full](https://form-saver.utilmind.com/vanilla/) and [Lite](https://form-saver.utilmind.com/vanilla/lite/) on the same native HTML form. Each build saves its own local draft. Full also lets you share filters in the URL. The jQuery playground compares local storage, session storage and URL-only mode. Try the Twitter Typeahead city field with both the keyboard and the mouse. The React playground demonstrates all three React APIs. Use sample data in the playgrounds because field values are visible in the URL.
 
-For changes to the home page, shared header, jQuery playground or React demo, run these commands from the repository root after `npm ci`:
+Open the browser console and try **Clear values** to empty the fields, then **Reset values** to restore the defaults. The DOM demos log each action and its event. Both actions save the result. **Delete saved data** leaves the current fields unchanged. The React controlled example passes an explicit empty state to `resetValues(emptySettings)`. The DOM hook and Scope examples use `clearValues()` for native controls.
+
+For changes to the home page, shared header, Vanilla playground, jQuery playground or React demo, run these commands from the repository root after `npm ci`:
 
 ```bash
 npm run site:build
 npm run site:preview
 ```
 
-Deploy the contents of `demo/dist/` at the web root. The build adds `?v=<version>` from `jquery/package.json` to the FormSaver script URL on the home and jQuery pages so browsers fetch each new release. The build includes local scripts, styles and a separate `react/about/index.html` for direct navigation. No application server or SPA fallback is required.
+Deploy the contents of `demo/dist/` at the web root. The build versions the Vanilla and jQuery script URLs using their package manifests. Local assets also carry a content hash so the browser picks up changes between releases. The build includes local scripts, styles and a separate `react/about/index.html` for direct navigation. No application server or SPA fallback is required.
 
 ## React demo development
 
