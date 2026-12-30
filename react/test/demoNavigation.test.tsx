@@ -3,7 +3,7 @@
  */
 
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { readStoredForm, writeStoredForm } from '../../core/storage'
 import { serializeFormValuesToUrlHash } from '../../core/urlHash'
@@ -61,6 +61,24 @@ describe('demo URL synchronization', () => {
             expect(window.localStorage.getItem(storageKey)).toBeNull()
         }
     )
+
+    it('cancels pending add-on writes when deleting a freshly restored DOM draft', () => {
+        vi.useFakeTimers()
+        try {
+            window.history.replaceState(
+                null,
+                '',
+                '/?demo=dom-hook#projectName=Guide&customReviewed=1'
+            )
+            render(<App />)
+            fireEvent.click(screen.getByRole('button', { name: /Delete saved data/i }))
+            vi.advanceTimersByTime(200)
+            expect(window.location.hash).toBe('')
+            expect(window.localStorage.getItem(STORAGE_KEYS['dom-hook'])).toBeNull()
+        } finally {
+            vi.useRealTimers()
+        }
+    })
 
     it('switches the hash to the target tab saved values', () => {
         writeStoredForm(STORAGE_KEYS['dom-hook'], {

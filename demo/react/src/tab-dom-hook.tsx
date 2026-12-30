@@ -70,10 +70,12 @@ export const DomHookTab = ({ registerSave }: DomHookTabProps) => {
     }, [customForm, domForm])
 
     const handleClearStorage = useCallback((): void => {
+        // Cancel pending writes from both hooks sharing this draft.
+        customForm.clearStoredValues()
         domForm.clearStoredValues()
         domForm.clearUrlHashValues()
         refreshSavedJson()
-    }, [domForm, refreshSavedJson])
+    }, [customForm, domForm, refreshSavedJson])
 
     useRegisterDemoTabSave(registerSave, handleSaveNow)
 
