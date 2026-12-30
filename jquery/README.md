@@ -1,7 +1,7 @@
 # FormSaver for jQuery
 
 [![jQuery 3.1.0](https://img.shields.io/badge/jQuery-v3.1.0-blue)](https://www.npmjs.com/package/form-saver-jquery)
-[![jQuery gzip 4.52 KiB](https://img.shields.io/badge/gzip-4.52%20KiB-00765f)](https://github.com/utilmind/form-saver#bundle-size)
+[![jQuery gzip 4.60 KiB](https://img.shields.io/badge/gzip-4.60%20KiB-00765f)](https://github.com/utilmind/form-saver#bundle-size)
 
 [Try the jQuery playground](https://form-saver.utilmind.com/jquery/) · [All demos](https://form-saver.utilmind.com/)
 
@@ -280,6 +280,8 @@ var $form = $('#filters').initFormSaver({ storageKey: 'filters' });
 $form.clearValues(); // Empty the controls and save.
 $form.resetValues(); // Restore HTML defaults and save.
 ```
+
+Fields named `querySelectorAll`, `getAttribute` or `dispatchEvent` can participate in saving and resetting like any other field.
 
 Both methods return the jQuery collection and apply to each initialized root. They skip excluded controls, buttons and fields marked `.no-reset`. Passwords follow `includePasswords`. Clearing unchecks checkboxes and radios, clears text and multiple selections, and selects an empty option in single selects if available. Otherwise the select has no selection. The browser normalizes empty range and color values.
 

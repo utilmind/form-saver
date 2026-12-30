@@ -113,11 +113,21 @@ export const isDomControl = (
     )
 }
 
+// Named form controls can shadow inherited DOM methods, even after initialization.
+export function queryElements<T extends Element = HTMLElement>(root: Element, selector: string) {
+    const prototype = Object.getPrototypeOf(root) as Element
+    return prototype.querySelectorAll.call(root, selector) as NodeListOf<T>
+}
+
+export function containsField(root: HTMLElement, field: Element) {
+    return window.Node.prototype.contains.call(root, field)
+}
+
 export const getDomFormControls = (
     root: HTMLElement,
     options: DomControlOptions = {}
 ): SupportedControl[] => {
-    const elements = root.querySelectorAll(options.controlSelector || DEF_DOM_CONTROL_SELECTOR)
+    const elements = queryElements(root, options.controlSelector || DEF_DOM_CONTROL_SELECTOR)
     const result: SupportedControl[] = []
 
     for (let i = 0, len = elements.length; i < len; ++i) {

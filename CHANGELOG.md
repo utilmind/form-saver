@@ -4,6 +4,7 @@ Vanilla, React and jQuery have independent version numbers. Each entry lists its
 
 ## Unreleased
 
+- Vanilla, React DOM and jQuery now handle fields named after form methods such as `querySelectorAll`. Focused edits survive reload even when a field is named `contains`.
 - jQuery 3.1.0 preserves selected disabled options in multiple selects when saving drafts and links, including selections inside disabled groups.
 - Documented [mixed radio groups](./README.md#excluding-radio-groups) and how to exclude every option from FormSaver.
 - On form roots, Vanilla, React DOM and jQuery now dispatch a cancelable, bubbling `reset` before both `clearValues()` and `resetValues()`. The DOM event carries `detail.action` (`clear` or `reset`). Canceling skips the operation and its save. React DOM now preserves excluded controls and uses a script-generated event instead of the browser reset algorithm.

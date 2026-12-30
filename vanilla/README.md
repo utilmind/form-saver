@@ -173,6 +173,8 @@ A normal save cancels both timers. There is no idle interval. Pending edits are 
 | `restoreUrlHashFromStorage()` | Full only. Rebuild the URL from eligible stored fields without changing the form |
 | `destroy()` | Cancel outstanding work and detach listeners. Call `saveForm()` first to keep pending edits |
 
+Both builds support fields named after form methods such as `querySelectorAll`, `addEventListener` and `removeEventListener`.
+
 Both builds skip excluded controls and preserve HTML defaults. `clearValues()` empties text, unchecks checkboxes and radios, deselects multiple options and sets single selects to an empty option or no selection. Native inputs such as range and color normalize empty values. Neither method emits `change`. To preserve explicit clears in a Full link, use `urlHash: { writeEmpty: true }`. Compact links can omit emptied fields.
 
 On a form, both methods dispatch a bubbling, cancelable `reset` event before changing fields. The FormSaver `CustomEvent` carries `detail.action` with `clear` or `reset`. Native reset buttons retain their browser behavior and have no FormSaver action. Non-form containers emit no form event.

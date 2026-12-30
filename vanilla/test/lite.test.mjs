@@ -34,6 +34,29 @@ function setup(t, html = '<input name="city" value="Paris">') {
     return { window, form, field, saves, init, fire, tick }
 }
 
+test('named fields cannot shadow form scanning or edit listeners', (t) => {
+    const names = ['querySelectorAll', 'addEventListener', 'removeEventListener', 'dispatchEvent']
+    const { form, field, init, fire, saves } = setup(
+        t,
+        names.map((name) => `<input name="${name}" value="A">`).join('')
+    )
+    // jsdom does not expose named controls over inherited form methods like Chrome.
+    for (const name of names) {
+        Object.defineProperty(form, name, { value: form.elements.namedItem(name) })
+    }
+    const saver = init({ debounceMs: 0 })
+    field.value = 'B'
+    fire('change')
+    assert.equal(saves[0].querySelectorAll, 'B')
+    saver.clearValues()
+    assert.equal(field.value, '')
+    saver.resetValues()
+    assert.equal(field.value, 'A')
+    saver.destroy()
+    fire('change')
+    assert.equal(saves.length, 3)
+})
+
 test('restores an unselected radio separately from the string null', (t) => {
     const { field, init } = setup(t, '<input type="radio" name="status" value="null">')
     const saver = init()

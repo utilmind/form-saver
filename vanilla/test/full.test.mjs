@@ -304,6 +304,9 @@ test('invalidated timers cannot rewrite a cleared URL or a destroyed form', (t) 
 
 test('the last focused edit survives a reload with a stale URL', (t) => {
     const { init, fields, window, location, fire, read } = setup(t, '#map&city=Paris')
+    const form = fields.city.form
+    form.insertAdjacentHTML('beforeend', '<input name="contains">')
+    Object.defineProperty(form, 'contains', { value: fields.namedItem('contains') })
     const saver = init()
     fields.city.focus()
     fields.city.value = 'Rome'

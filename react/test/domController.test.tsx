@@ -29,6 +29,38 @@ afterEach(() => {
     vi.useRealTimers()
 })
 
+it('saves focused edits and detaches when fields shadow form methods', () => {
+    const { result } = renderHook(() => useFormSaverDom({ storageKey, urlHash: true }))
+    const form = document.createElement('form')
+    document.body.appendChild(form)
+    try {
+        for (const name of [
+            'querySelectorAll',
+            'addEventListener',
+            'removeEventListener',
+            'contains'
+        ]) {
+            const input = document.createElement('input')
+            input.name = name
+            form.appendChild(input)
+            Object.defineProperty(form, name, { value: input })
+        }
+        act(() => {
+            result.current.ref(form)
+        })
+        const field = form.elements[0] as HTMLInputElement
+        field.focus()
+        fireEvent.input(field, { target: { value: 'Rome' } })
+        window.dispatchEvent(new Event('beforeunload'))
+        expect(readStoredForm(storageKey)?.values.querySelectorAll).toBe('Rome')
+        act(() => {
+            result.current.ref(null)
+        })
+    } finally {
+        form.remove()
+    }
+})
+
 it('keeps the edit deadline across renders and invokes the latest callbacks exactly once', () => {
     const oldSave = vi.fn()
     const newSave = vi.fn()

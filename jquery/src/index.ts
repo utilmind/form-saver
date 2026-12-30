@@ -4,6 +4,7 @@ import {
     DEF_DOM_CONTROL_SELECTOR,
     isDisabledOption,
     isPersistableInput,
+    queryElements,
     requestReset,
     resetControl,
     type SupportedControl as Control
@@ -107,7 +108,7 @@ function dictionary<T>(): Record<string, T> {
 function scan(form: JQuery, passwords?: boolean) {
     const controls: Control[] = []
     form.each(function () {
-        const nodes = this.querySelectorAll<Control>(DEF_DOM_CONTROL_SELECTOR)
+        const nodes = queryElements<Control>(this, DEF_DOM_CONTROL_SELECTOR)
         for (let i = 0; i < nodes.length; ++i) {
             const field = nodes[i]
             if (
@@ -166,8 +167,13 @@ function multipleValues(select: HTMLSelectElement, values: string[]) {
     return index === values.length ? result : values
 }
 
+// Static data access avoids jQuery's data-* lookup via a shadowable getAttribute.
+function formData(form: JQuery, key: string): unknown {
+    return form.length ? $.data(form[0], key) : undefined
+}
+
 function timers(form: JQuery) {
-    let instance = form.data('fsTimers') as ReturnType<typeof createEditTimers> | undefined
+    let instance = formData(form, 'fsTimers') as ReturnType<typeof createEditTimers> | undefined
     if (!instance) {
         instance = createEditTimers()
         form.data('fsTimers', instance)
@@ -183,7 +189,7 @@ function save(form: JQuery, config: FormSaverOptions, trigger?: Trigger) {
     const unloading = trigger === 'beforeunload'
 
     function write() {
-        if (storage && form.data(loading)) {
+        if (storage && formData(form, loading)) {
             return
         }
         const controls = scan(form, config.includePasswords)
@@ -287,7 +293,7 @@ function save(form: JQuery, config: FormSaverOptions, trigger?: Trigger) {
         return hash
     }
 
-    const original = (form.data(init) || {}) as FormSaverOptions
+    const original = (formData(form, init) || {}) as FormSaverOptions
     // A preview must not displace a pending storage save.
     if (!storage && !trigger && original.storage !== false) {
         return write()
@@ -575,22 +581,32 @@ function syncTypeahead(el: Plugins, value: string) {
     }
 }
 
+// Prefer native CSS lookup on forms. jQuery's selector engine can call shadowed
+// attribute methods, but is still needed for extensions such as :input.
+function findWithin<T extends HTMLElement = HTMLElement>(root: HTMLElement, selector: string) {
+    try {
+        return $(queryElements<T>(root, selector))
+    } catch {
+        return $(root).find<T>(selector)
+    }
+}
+
 $.fn.initFormSaverUtils = function () {
     return this.each(function (_, root) {
         const isForm = root instanceof HTMLFormElement
         const form = $(root)
         const utils = init + 'Utils'
-        if (form.data(utils)) {
+        if (formData(form, utils)) {
             return
         }
         form.data(utils, 1)
-        form.find('.reset-fields').on('click', function (e) {
+        $(queryElements(root, '.reset-fields')).on('click', function (e) {
             e.preventDefault()
             const selector = $(this).data('reset-block') as string | undefined
             const block = selector
                 ? selector[0] === '#'
                     ? $(selector)
-                    : form.find(selector)
+                    : findWithin(root, selector)
                 : isForm
                   ? undefined
                   : form
@@ -602,7 +618,7 @@ $.fn.initFormSaverUtils = function () {
                 if (!requestReset(this, 'reset', true)) {
                     return
                 }
-                const inputs = $(this).find(fields).not('.no-reset')
+                const inputs = $(queryElements(this, fields)).not('.no-reset')
                 inputs.not(selection).each(function () {
                     const el = $(this) as Plugins
                     const field = this as HTMLInputElement
@@ -618,18 +634,19 @@ $.fn.initFormSaverUtils = function () {
                 inputs.trigger('change').first().trigger('focus')
             })
         })
-        form.find('.check-all').on('click', function (e) {
+        $(queryElements(root, '.check-all')).on('click', function (e) {
             e.preventDefault()
             const link = $(this)
             const check = !!link.data('check')
-            form.find<HTMLInputElement>(String(link.data('within')) + ' input[type=checkbox]').each(
-                function () {
-                    if (this.checked !== check) {
-                        this.checked = check
-                        $(this).trigger('change')
-                    }
+            findWithin<HTMLInputElement>(
+                root,
+                String(link.data('within')) + ' input[type=checkbox]'
+            ).each(function () {
+                if (this.checked !== check) {
+                    this.checked = check
+                    $(this).trigger('change')
                 }
-            )
+            })
         })
     })
 }
@@ -638,7 +655,7 @@ $.fn.initFormSaver = function (options: FormSaverOptions) {
     const config = checkOptions(options)
     return this.each(function () {
         const form = $(this)
-        if (form.data(init)) {
+        if (formData(form, init)) {
             return
         }
         form.data(init, config)
@@ -654,7 +671,7 @@ $.fn.initFormSaver = function (options: FormSaverOptions) {
         const auto = interval && (!input || delay(config.debounceMs, DEF_FORM_SAVER_DEBOUNCE_MS))
         const clock = timers(form)
         const edit = (type: Trigger) => {
-            if (!form.data(loading)) {
+            if (!formData(form, loading)) {
                 save(form, config, type)
             }
         }
@@ -697,10 +714,10 @@ $.fn.initFormSaver = function (options: FormSaverOptions) {
 function resetValues(forms: JQuery, clear: boolean, button = false) {
     return forms.each(function () {
         const form = $(this)
-        const config = form.data(init) as FormSaverOptions | undefined
+        const config = formData(form, init) as FormSaverOptions | undefined
         if (
             (!config && !button) ||
-            form.data(loading) ||
+            formData(form, loading) ||
             !requestReset(this, clear ? 'clear' : 'reset')
         ) {
             return
@@ -740,7 +757,7 @@ $.fn.resetValues = function () {
 $.fn.saveForm = function () {
     return this.each(function () {
         const form = $(this)
-        const config = form.data(init) as FormSaverOptions | undefined
+        const config = formData(form, init) as FormSaverOptions | undefined
         if (config) {
             save(form, config)
         }

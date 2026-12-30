@@ -84,6 +84,59 @@ for (const file of [pkg.main, pkg.unpkg]) {
             assert.equal(typeof window.saveForm, 'function')
         })
 
+        test('scans and resets forms with fields named after DOM methods', (t) => {
+            const window = loadPlugin(t, source)
+            const names = [
+                'querySelectorAll',
+                'getElementsByClassName',
+                'getAttribute',
+                'dispatchEvent'
+            ]
+            const form = window
+                .jQuery('#filters')
+                .html(
+                    names.map((name) => `<input name="${name}" value="A">`).join('') +
+                        '<button type="button" class="reset-fields"></button>'
+                )
+            const root = form[0]
+            for (const name of names) {
+                Object.defineProperty(root, name, { value: root.elements.namedItem(name) })
+            }
+            form.initFormSaver({ storageKey: 'draft', debounceMs: 0 })
+            window.jQuery(root.elements[0]).val('B').trigger('change')
+            assert.equal(JSON.parse(window.localStorage.draft).values.querySelectorAll, 'B')
+            form.clearValues()
+            assert.equal(root.elements[0].value, '')
+            window.jQuery(root.lastElementChild).trigger('click')
+            for (const name of names) {
+                assert.equal(JSON.parse(window.localStorage.draft).values[name], 'A')
+            }
+        })
+
+        test('keeps partial reset and check-all usable with shadowed lookup methods', (t) => {
+            const window = loadPlugin(t, source)
+            const $ = window.jQuery
+            const form = $('#filters').html(`
+                <div class="group">
+                    <input name="getElementsByClassName" value="A">
+                    <input type="checkbox" name="getAttribute">
+                </div>
+                <button type="button" class="check-all" data-within=".group" data-check="1"></button>
+                <button type="button" class="reset-fields" data-reset-block=".group"></button>
+            `)
+            const root = form[0]
+            const [text, checkbox, check, reset] = root.elements
+            Object.defineProperty(root, text.name, { value: text })
+            Object.defineProperty(root, checkbox.name, { value: checkbox })
+            form.initFormSaverUtils()
+            text.value = 'B'
+            $(check).trigger('click')
+            assert.equal(checkbox.checked, true)
+            $(reset).trigger('click')
+            assert.equal(text.value, 'A')
+            assert.equal(checkbox.checked, false)
+        })
+
         test('resets single selects and persists their native defaults', (t) => {
             const window = loadPlugin(t, source)
             const form = window.jQuery('#filters').html(`

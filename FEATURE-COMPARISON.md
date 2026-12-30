@@ -2,7 +2,7 @@
 
 This comparison covers [Vanilla 0.1.0](./vanilla/README.md), [React 0.4.0](./react/README.md) and [jQuery 3.0.0](./jquery/README.md). For proposed changes, see the [post-release plan](./TODO-sync-functionality.md).
 
-Choose `useFormSaver` for controlled React state. For a direct comparison with `jQuery(form).initFormSaver()`, use `useFormSaverDom` or its wrapper `FormSaverScope`. Both operate on named controls in a form or a smaller DOM subtree. All implementations support field names such as `constructor`, `toString` and `__proto__`, including checkbox groups.
+Choose `useFormSaver` for controlled React state. For a direct comparison with `jQuery(form).initFormSaver()`, use `useFormSaverDom` or its wrapper `FormSaverScope`. Both operate on named controls in a form or a smaller DOM subtree. All implementations support field names such as `constructor`, `toString` and `__proto__`, including checkbox groups. In the upcoming release, Vanilla, React DOM and jQuery also support controls named `querySelectorAll` and `dispatchEvent`. Vanilla and React DOM protect delegated listeners from fields named `addEventListener` and `removeEventListener`.
 
 ## Vanilla Full and Lite
 

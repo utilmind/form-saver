@@ -215,14 +215,14 @@ export function createDomController<Extra extends object>(
             }
             destroyed = true
             cancel()
-            root.removeEventListener('input', onEdit)
-            root.removeEventListener('change', onEdit)
+            window.EventTarget.prototype.removeEventListener.call(root, 'input', onEdit)
+            window.EventTarget.prototype.removeEventListener.call(root, 'change', onEdit)
             destination.dispose?.()
             unsubscribe?.()
         }
     }
 
-    root.addEventListener('input', onEdit)
-    root.addEventListener('change', onEdit)
+    window.EventTarget.prototype.addEventListener.call(root, 'input', onEdit)
+    window.EventTarget.prototype.addEventListener.call(root, 'change', onEdit)
     return saver
 }
