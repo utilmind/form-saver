@@ -2,7 +2,7 @@
     "name": "form-saver-jquery",
     "version": "3.1.0",
     "private": true,
-    "description": "jQuery plugin for saving and restoring form fields in browser storage and the URL hash.",
+    "description": "jQuery plugin to autosave and restore HTML forms with localStorage, sessionStorage or the URL hash. Supports clearing, resetting and Twitter Typeahead.",
     "license": "MIT",
     "repository": {
         "type": "git",
@@ -44,7 +44,17 @@
         "autosave",
         "localstorage",
         "sessionstorage",
-        "url-hash"
+        "url-hash",
+        "javascript",
+        "typescript",
+        "jquery-forms",
+        "html-forms",
+        "form-saver",
+        "form-persistence",
+        "form-state",
+        "drafts",
+        "typeahead",
+        "twitter-typeahead"
     ],
     "unpkg": "./dist/form-saver.js",
     "jsdelivr": "./dist/form-saver.js"
