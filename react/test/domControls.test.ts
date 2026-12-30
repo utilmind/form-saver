@@ -90,6 +90,12 @@ class FakeSelect extends FakeBaseControl {
         this.multiple = multiple
     }
 
+    public set selectedIndex(index: number) {
+        this.options.forEach((option, i) => {
+            option.selected = i === index
+        })
+    }
+
     public get value(): string {
         const selected = this.options.find((option) => option.selected)
         return selected ? selected.value : ''
@@ -323,7 +329,7 @@ describe('DOM control helpers', () => {
         const enabled = new FakeInput('enabled', 'checkbox', 'on', false, 'on', true)
         const language = new FakeSelect('language', [
             new FakeOption('en', false, true),
-            new FakeOption('ru', true)
+            new FakeOption('ru', true, false)
         ])
         const root = new FakeRoot([title, enabled, language])
 

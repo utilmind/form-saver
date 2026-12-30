@@ -359,3 +359,16 @@ for (const writeEmpty of [false, true]) {
         assert.equal(params.get('show'), '0')
     })
 }
+
+test('resetValues saves the first enabled choice and an unselected list in storage and URL', (t) => {
+    const { fields, init, read, location } = setup(t, '#map')
+    fields.city.form.innerHTML =
+        '<select name="city"><option disabled>Choose</option><option>Paris</option></select>' +
+        '<select size="2" name="list"><option>A</option><option>B</option></select>'
+    const saver = init({ urlHash: { keepPrefix: true, writeEmpty: true } })
+    fields.list.selectedIndex = 1
+    fields.city.selectedIndex = -1
+    saver.resetValues()
+    assert.deepEqual(read(), { city: 'Paris', list: '' })
+    assert.equal(location.hash, '#map&city=Paris&list=')
+})

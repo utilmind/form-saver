@@ -175,6 +175,8 @@ A normal save cancels both timers. There is no idle interval. Pending edits are 
 
 Both builds leave excluded fields and HTML defaults intact. `clearValues()` empties text, unchecks checkboxes and radios, deselects multiple options and sets single selects to an empty option or no selection. Native inputs such as range and color normalize empty values. No synthetic change or reset events are needed. To preserve explicit clears in a Full link, use `urlHash: { writeEmpty: true }`. Compact links can omit emptied fields.
 
+On reset, a single select restores the last explicit `selected` option, even if disabled. Without one, a dropdown selects the first enabled option outside disabled groups. A list with `size > 1` or no enabled choices stays unselected.
+
 New controls participate in the next edit or save. Call `loadForm()` to restore fields inserted after initialization. Disabled controls can participate. Readonly text fields, hidden inputs (`type="hidden"`), file inputs and buttons are excluded. A single checkbox saves a boolean. Groups of checkboxes and multiple selects save arrays.
 
 Vanilla and React can share a storage key when fields have matching names and value types. jQuery uses the same draft envelope but encodes checkbox and list values differently. Give it a separate key. Excluding a previously saved field does not erase its old value when merging unknown keys. Clear old drafts before changing which data may be retained.

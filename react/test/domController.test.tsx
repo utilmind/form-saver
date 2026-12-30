@@ -5,6 +5,7 @@ import { createRef, StrictMode } from 'react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
 import {
+    collectDomFormDefaultValues,
     FormSaverScope,
     type FormSaverValues,
     readStoredForm,
@@ -297,4 +298,30 @@ it('exposes scoped actions without taking over the child ref', () => {
     expect(city.value).toBe('Paris')
     view.unmount()
     expect(actions.current).toBeNull()
+})
+
+it('uses the same single-select defaults for a DOM container and its saved draft', () => {
+    const root = document.createElement('div')
+    root.innerHTML = `
+        <select name="city"><option disabled>Choose</option><option>Paris</option></select>
+        <select name="zone"><optgroup disabled><option>West</option></optgroup><option>East</option></select>
+        <select name="list" size="3"><option>A</option><option>B</option></select>
+        <select name="locked"><option disabled>X</option></select>
+        <select name="explicit" size="3"><option>A</option><option selected disabled>B</option></select>
+    `
+    const { result } = renderHook(() =>
+        useFormSaverDom<HTMLDivElement>({ storageKey, restoreOnInit: false })
+    )
+    act(() => result.current.ref(root))
+    act(() => {
+        result.current.clearValues()
+    })
+    const expected = { city: 'Paris', zone: 'East', list: '', locked: '', explicit: 'B' }
+    expect(collectDomFormDefaultValues(root)).toEqual(expected)
+    expect(result.current.getValues().city).toBe('')
+    act(() => {
+        result.current.resetValues()
+    })
+    expect(result.current.getValues()).toEqual(expected)
+    expect(readStoredForm(storageKey)?.values).toEqual(expected)
 })

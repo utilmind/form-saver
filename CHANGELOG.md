@@ -4,6 +4,7 @@ Vanilla, React and jQuery have independent version numbers. Each entry lists its
 
 ## Unreleased
 
+- Single-select resets in Vanilla, React DOM containers and jQuery now follow HTML defaults. Dropdowns skip disabled options and disabled groups when choosing an implicit default. A list with `size > 1` stays unselected unless an option has `selected`.
 - Vanilla Full, Vanilla Lite and React DOM add `clearValues()` to empty managed controls and persist the result. React scopes can expose clear and reset through `actionsRef`. Controlled React is unchanged.
 - jQuery adds chainable `clearValues()` and `resetValues()` with Typeahead synchronization, change notifications and one immediate save. The existing reset buttons keep their previous behavior.
 

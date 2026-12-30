@@ -283,6 +283,8 @@ Both methods return the jQuery collection and apply to each initialized root. Th
 
 Both methods synchronize Twitter Typeahead inputs, trigger `change` after updating the controls and save once immediately, replacing a pending save. They leave HTML defaults intact, ignore `data-def` and do not call the external `resetForm()` plugin or fire a form-wide reset. Use `urlHash: { writeEmpty: true }` when shared links should explicitly clear empty fields.
 
+For single selects, both `resetValues()` and partial `.reset-fields` resets honor the last explicit `selected` option. Otherwise a dropdown selects the first enabled choice outside disabled groups. A list with `size > 1` stays unselected without an explicit default. Partial resets still clear multiple selections.
+
 ## Reset buttons
 
 A `<button type="button" class="reset-fields">Reset</button>` inside an initialized form restores its HTML defaults. FormSaver uses the optional jQuery `resetForm()` plugin when available. If a control named or identified by `reset` hides the native method, FormSaver calls the browser's reset method directly, bypassing the plugin. A `reset` handler can still cancel the native reset with `event.preventDefault()`.

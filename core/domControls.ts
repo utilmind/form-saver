@@ -129,6 +129,27 @@ export const getDomFormControls = (
     return result
 }
 
+// The last explicit selection wins, even when disabled. Only a dropdown
+// implicitly selects the first enabled option when no default was specified.
+function defaultSelectedIndex(select: HTMLSelectElement) {
+    const options = select.options
+    let first = -1
+    for (let i = options.length - 1; i >= 0; --i) {
+        const option = options[i]
+        if (option.defaultSelected) {
+            return i
+        }
+        const parent = option.parentElement
+        if (
+            !option.disabled &&
+            !(parent?.tagName === 'OPTGROUP' && (parent as HTMLOptGroupElement).disabled)
+        ) {
+            first = i
+        }
+    }
+    return select.size > 1 ? -1 : first
+}
+
 const collectDomControlValues = (
     root: HTMLElement,
     options: DomControlOptions,
@@ -186,9 +207,13 @@ const collectDomControlValues = (
             setField(values, name, useDefaultValues ? textarea.defaultValue : textarea.value)
         } else if (tag === 'SELECT') {
             const select = ctrl as HTMLSelectElement
-            // Only HTML defaults fall back to the first option. A cleared select has value ''.
-            if (!select.multiple && !useDefaultValues) {
-                setField(values, name, select.value)
+            if (!select.multiple) {
+                if (useDefaultValues) {
+                    const index = defaultSelectedIndex(select)
+                    setField(values, name, index < 0 ? '' : select.options[index].value)
+                } else {
+                    setField(values, name, select.value)
+                }
                 continue
             }
             const selected: string[] = []
@@ -203,13 +228,7 @@ const collectDomControlValues = (
                 }
             }
 
-            if (select.multiple) {
-                setField(values, name, selected)
-            } else if (selected.length) {
-                setField(values, name, selected[selected.length - 1])
-            } else {
-                setField(values, name, opts.length ? opts[0].value : '')
-            }
+            setField(values, name, selected)
         }
     }
 
@@ -303,15 +322,14 @@ export function resetControl(control: SupportedControl, clear: boolean) {
             }
             return
         }
+        if (!control.multiple) {
+            control.selectedIndex = defaultSelectedIndex(control)
+            return
+        }
         const options = control.options
-        let hasDefault = false
         for (let i = 0; i < options.length; ++i) {
             const option = options[i]
             option.selected = option.defaultSelected
-            hasDefault ||= option.defaultSelected
-        }
-        if (!control.multiple && !hasDefault) {
-            control.selectedIndex = 0
         }
     } else if (control.type === 'checkbox' || control.type === 'radio') {
         const input = control as HTMLInputElement

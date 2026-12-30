@@ -207,7 +207,8 @@ function save(form: JQuery, config: FormSaverOptions, trigger?: Trigger) {
                 } else if (type === 'select-multiple') {
                     value = []
                 } else if (type === 'select-one') {
-                    value = ''
+                    // jQuery can report null for an explicitly selected disabled option.
+                    value = raw == null ? field.value : ''
                 }
             }
             if (storage) {
@@ -581,7 +582,8 @@ $.fn.initFormSaverUtils = function () {
                 inputs.filter(':checked').prop('checked', false)
                 inputs.filter('select').each(function () {
                     const select = this as HTMLSelectElement
-                    select.selectedIndex = select.multiple ? -1 : 0
+                    // Partial reset historically clears multiple selections.
+                    resetControl(select, select.multiple)
                 })
                 block.trigger('reset')
             } else {

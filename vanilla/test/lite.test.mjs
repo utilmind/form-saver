@@ -424,3 +424,34 @@ test('clearValues empties only managed fields, saves once and preserves reset de
     assert.equal(saver.clearValues(), null)
     assert.equal(field.value, 'Paris')
 })
+
+test('resetValues restores single select defaults by index after a clear', (t) => {
+    const { form, init } = setup(
+        t,
+        `
+        <select name="city"><option disabled>Choose</option><option>Paris</option></select>
+        <select name="zone"><optgroup disabled><option>West</option></optgroup><option>East</option></select>
+        <select name="list" size="3"><option>A</option><option>B</option></select>
+        <select name="locked"><option disabled>X</option></select>
+        <select name="explicit" size="3"><option>A</option><option selected disabled>B</option></select>
+        <select name="duplicate"><option selected>X</option><option selected>X</option></select>
+        <select name="empty"></select>
+    `
+    )
+    const saver = init()
+    saver.clearValues()
+    const expected = {
+        city: 'Paris',
+        zone: 'East',
+        list: '',
+        locked: '',
+        explicit: 'B',
+        duplicate: 'X',
+        empty: ''
+    }
+    assert.deepEqual(saver.resetValues().values, expected)
+    assert.deepEqual(
+        Array.from(form.elements, (field) => field.selectedIndex),
+        [1, 1, -1, -1, 1, 1, -1]
+    )
+})

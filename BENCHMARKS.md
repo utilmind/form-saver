@@ -207,3 +207,16 @@ A paired Chrome 159 run alternated the previous demo plugin and the new plugin o
 | 3.7.1 | 0.445 / 0.435 | 4.475 / 4.720 |
 
 The largest difference reversed on an isolated 15-pair repeat for jQuery 1.12.4 with URL updates (3.540 / 3.345 ms). These measurements cover ordinary edits, not the duration of a clear or reset.
+
+## Single-select defaults (unreleased)
+
+Compared with `796f57a` on Node.js 24.18.0. The table reports bytes for the new build and the change in gzip level 9 size.
+
+| Build | Minified | Gzip | Gzip change | Brotli |
+| --- | ---: | ---: | ---: | ---: |
+| Vanilla Lite | 6703 | 2834 | +82 | 2557 |
+| Vanilla Full | 13321 | 5282 | +79 | 4797 |
+| React, all exports | 24039 | 8823 | +67 | 8021 |
+| jQuery | 10926 | 4401 | +89 | 3978 |
+
+A paired Chrome 159 check alternated the old and new ES2020 `resetControl` implementations on 100 attached dropdowns with 20 enabled options each and no explicit defaults. Before each timed batch, the harness selected option index 15. After three warm-up rounds, the median of 13 rounds of ten batches was 0.53 ms per batch before and 0.40 ms after. This isolates DOM reset work and excludes persistence and change notifications.

@@ -84,6 +84,51 @@ for (const file of [pkg.main, pkg.unpkg]) {
             assert.equal(typeof window.saveForm, 'function')
         })
 
+        test('resets single selects and persists their native defaults', (t) => {
+            const window = loadPlugin(t, source)
+            const form = window.jQuery('#filters').html(`
+                <select name="city"><option disabled>Choose</option><option>Paris</option></select>
+                <select name="zone"><optgroup disabled><option>West</option></optgroup><option>East</option></select>
+                <select name="list" size="3"><option>A</option><option>B</option></select>
+                <select name="locked"><option disabled>X</option></select>
+                <select name="explicit" size="3"><option>A</option><option selected disabled>B</option></select>
+            `)
+            form.initFormSaver({
+                storageKey: 'draft',
+                restoreOnInit: false,
+                urlHash: { writeEmpty: true }
+            })
+            form.clearValues().resetValues()
+            assert.deepEqual(
+                Array.from(form[0].elements, (field) => field.selectedIndex),
+                [1, 1, -1, -1, 1]
+            )
+            assert.deepEqual(JSON.parse(window.localStorage.draft).values, {
+                city: 'Paris',
+                zone: 'East',
+                list: '',
+                locked: '',
+                explicit: 'B'
+            })
+            assert.equal(window.location.hash, '#city=Paris&zone=East&list=&locked=&explicit=B')
+        })
+
+        test('partial reset restores single choices and still clears multiple selections', (t) => {
+            const window = loadPlugin(t, source)
+            const form = window.jQuery('#filters').html(`
+                <div class="group">
+                    <select name="city"><option disabled>Choose</option><option>Paris</option></select>
+                    <select name="tags" multiple><option selected>A</option></select>
+                </div>
+                <button class="reset-fields" data-reset-block=".group"></button>
+            `)
+            form.initFormSaverUtils()
+            form[0].elements.city.selectedIndex = -1
+            form.find('.reset-fields').trigger('click')
+            assert.equal(form[0].elements.city.selectedIndex, 1)
+            assert.equal(form[0].elements.tags.selectedIndex, -1)
+        })
+
         test('clears and resets managed fields with Typeahead and one save per operation', (t) => {
             const window = loadPlugin(t, source)
             const $ = window.jQuery

@@ -22,6 +22,8 @@ Choose `useFormSaver` for controlled React state. For a direct comparison with `
 | Shared drafts | Full writes eligible fields from the current container to the URL | Other saved keys can remain in storage without appearing in the link |
 | Framework features | None | React controlled inputs and jQuery Typeahead stay in their adapters |
 
+In the upcoming release, Vanilla, React DOM and jQuery reset single selects to the last explicit `selected` option. Without one, a dropdown selects the first enabled option outside disabled groups, while a list with `size > 1` has no selection.
+
 ## Option names across adapters
 
 These names describe the current branch. React DOM includes `useFormSaverDom` and `FormSaverScope`. Controlled React uses `useFormSaver`. The two React APIs share options unless specified.
