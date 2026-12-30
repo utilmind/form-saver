@@ -18,11 +18,65 @@ function readAsset(path) {
     return readFileSync(join('demo/dist', file), 'utf8')
 }
 
-for (const path of ['/', '/vanilla/', '/vanilla/lite/', '/jquery/', '/react/', '/react/about/']) {
+const playgrounds = ['/', '/vanilla/', '/vanilla/lite/', '/jquery/', '/react/']
+
+test('publishes the demo preview, sitemap and a map link with filters enabled', (t) => {
+    const png = readFileSync('demo/dist/preview.png')
+    assert.deepEqual(png, readFileSync('demo/site/preview.png'))
+    assert.equal(png.readUInt32BE(16), 1200)
+    assert.equal(png.readUInt32BE(20), 630)
+    assert.ok(readAsset('/robots.txt').includes('Sitemap: ' + base + '/sitemap.xml'))
+    const xml = new JSDOM(readAsset('/sitemap.xml'), { contentType: 'application/xml' })
+    const home = new JSDOM(readAsset('/'))
+    t.after(() => {
+        xml.window.close()
+        home.window.close()
+    })
+    assert.deepEqual(
+        Array.from(xml.window.document.querySelectorAll('loc'), (loc) => loc.textContent).sort(),
+        playgrounds.map((path) => base + path).sort()
+    )
+    const doc = home.window.document
+    const software = JSON.parse(doc.querySelector('script[type="application/ld+json"]').textContent)
+    assert.equal(software.url, base + '/')
+    assert.equal(software.image, base + '/preview.png')
+    assert.equal(
+        doc.querySelector('a[href^="https://map-track-pos.utilmind.com/"]').href,
+        'https://map-track-pos.utilmind.com/#50.4501,30.5234,12z&engine=leaflet2&rotate=0&show-hash=1&format=center'
+    )
+})
+
+const paths = [...playgrounds, '/react/about/']
+
+test('each page has its own title and description', (t) => {
+    const documents = paths.map((path) => {
+        const { window } = new JSDOM(readAsset(path))
+        t.after(() => window.close())
+        return window.document
+    })
+    assert.equal(new Set(documents.map((doc) => doc.title)).size, paths.length)
+    assert.equal(
+        new Set(documents.map((doc) => doc.querySelector('meta[name="description"]').content)).size,
+        paths.length
+    )
+})
+
+for (const path of paths) {
     test('serves the expected links and assets for ' + path, (t) => {
         const { window } = new JSDOM(readAsset(path), { url: base + path })
         t.after(() => window.close())
         const document = window.document
+        assert.ok(document.title.includes('FormSaver'))
+        assert.ok(document.querySelector('h1').textContent.trim())
+        assert.equal(document.querySelectorAll('link[rel="canonical"]').length, 1)
+        assert.equal(document.querySelector('link[rel="canonical"]').href, base + path)
+        const meta = (selector) => document.querySelector(selector).content
+        const og = (field) => meta(`meta[property="og:${field}"]`)
+        assert.equal(og('url'), base + path)
+        assert.equal(og('title'), document.title)
+        assert.equal(og('description'), meta('meta[name="description"]'))
+        assert.equal(og('image'), base + '/preview.png')
+        assert.equal(meta('meta[name="twitter:card"]'), 'summary_large_image')
         assert.equal(document.querySelectorAll('.mast').length, 1)
         assert.ok(document.querySelector('.mast a[href="/vanilla/"]'))
         const cdnScripts = document.querySelectorAll('script[src^="https://cdn.jsdelivr.net/"]')

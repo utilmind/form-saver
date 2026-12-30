@@ -1,0 +1,12 @@
+{
+    "demo": {
+        "title": "FormSaver React — Autosave and restore React forms with hooks",
+        "description": "Try useFormSaver, useFormSaverDom and FormSaverScope. Save controlled and uncontrolled React forms in localStorage, sessionStorage or the URL hash.",
+        "path": "/react/"
+    },
+    "about": {
+        "title": "About FormSaver React — How the demo saves drafts",
+        "description": "Learn how the FormSaver React demo keeps separate drafts for each example and restores them when you return to the form.",
+        "path": "/react/about/"
+    }
+}
