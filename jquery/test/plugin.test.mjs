@@ -113,6 +113,57 @@ for (const file of [pkg.main, pkg.unpkg]) {
             assert.equal(window.location.hash, '#city=Paris&zone=East&list=&locked=&explicit=B')
         })
 
+        test('round-trips disabled multiple selections through reset, storage and links', (t) => {
+            const window = loadPlugin(t, source)
+            const html = `<select name="tags" multiple>
+                <option disabled selected>A</option>
+                <option selected>B</option>
+                <optgroup disabled><option selected value="C,D">C</option></optgroup>
+                <option disabled>E</option>
+            </select>`
+            const form = window.jQuery('#filters').html(html)
+            form.initFormSaver({ storageKey: 'draft', urlHash: { writeEmpty: true } })
+            form.clearValues().resetValues()
+            const values = ['A', 'B', 'C,D']
+            assert.equal(JSON.parse(window.localStorage.draft).values.tags, JSON.stringify(values))
+            assert.equal(window.location.hash, '#tags=A,B,C%2CD')
+
+            for (const urlHash of [false, true]) {
+                const copy = window.jQuery('<form>').html(html)
+                const select = copy.find('select')[0]
+                select.selectedIndex = -1
+                copy.initFormSaver({
+                    storageKey: 'draft',
+                    storage: urlHash ? false : 'local',
+                    urlHash
+                })
+                assert.deepEqual(
+                    Array.from(select.selectedOptions, (option) => option.value),
+                    values
+                )
+            }
+
+            form.clearValues()
+            assert.equal(JSON.parse(window.localStorage.draft).values.tags, '[]')
+            assert.equal(window.location.hash, '#tags=')
+        })
+
+        test('saves a disabled-only selection and respects a complete custom select hook', (t) => {
+            const window = loadPlugin(t, source)
+            const $ = window.jQuery
+            const form = $('#filters').html(
+                '<select name="tags" multiple><option disabled selected>Tea</option></select>'
+            )
+            const options = { storage: false }
+            assert.equal(window.saveForm(form, options), '#tags=Tea')
+            $.valHooks.select.get = () => ['TEA']
+            assert.equal(window.saveForm(form, options), '#tags=TEA')
+
+            form.find('select').prepend('<option selected>Milk</option>')
+            $.valHooks.select.get = () => ['MILK']
+            assert.equal(window.saveForm(form, options), '#tags=MILK,Tea')
+        })
+
         test('partial reset restores single choices and still clears multiple selections', (t) => {
             const window = loadPlugin(t, source)
             const form = window.jQuery('#filters').html(`

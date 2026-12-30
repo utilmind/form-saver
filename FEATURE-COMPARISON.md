@@ -26,6 +26,8 @@ On form roots, Vanilla, React DOM and jQuery dispatch one bubbling, cancelable `
 
 In the upcoming release, Vanilla, React DOM and jQuery reset single selects to the last explicit `selected` option. Without one, a dropdown selects the first enabled option outside disabled groups, while a list with `size > 1` has no selection.
 
+Vanilla and React DOM preserve selected disabled options in multiple selects. The jQuery 3.1.0 preview does the same, including options inside disabled groups.
+
 **[Mixed radio groups](./README.md#excluding-radio-groups).** Vanilla, React DOM and jQuery skip excluded radios. When a managed radio is checked during reset or restore, the browser unchecks any other selected option in the group, including an excluded one. Apply `.no-save` to the entire group. Controlled React bindings filter the shared field name as a unit.
 
 ## Option names across adapters

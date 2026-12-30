@@ -129,6 +129,14 @@ export const getDomFormControls = (
     return result
 }
 
+export function isDisabledOption(option: HTMLOptionElement) {
+    const parent = option.parentElement
+    return (
+        option.disabled ||
+        (parent?.tagName === 'OPTGROUP' && (parent as HTMLOptGroupElement).disabled)
+    )
+}
+
 // The last explicit selection wins, even when disabled. Only a dropdown
 // implicitly selects the first enabled option when no default was specified.
 function defaultSelectedIndex(select: HTMLSelectElement) {
@@ -139,11 +147,7 @@ function defaultSelectedIndex(select: HTMLSelectElement) {
         if (option.defaultSelected) {
             return i
         }
-        const parent = option.parentElement
-        if (
-            !option.disabled &&
-            !(parent?.tagName === 'OPTGROUP' && (parent as HTMLOptGroupElement).disabled)
-        ) {
+        if (!isDisabledOption(option)) {
             first = i
         }
     }

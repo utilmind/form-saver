@@ -1,7 +1,7 @@
 # FormSaver for jQuery
 
-[![jQuery 3.0.0](https://img.shields.io/badge/jQuery-v3.0.0-blue)](https://www.npmjs.com/package/form-saver-jquery)
-[![jQuery gzip 3.99 KiB](https://img.shields.io/badge/gzip-3.99%20KiB-00765f)](https://github.com/utilmind/form-saver#bundle-size)
+[![jQuery 3.1.0](https://img.shields.io/badge/jQuery-v3.1.0-blue)](https://www.npmjs.com/package/form-saver-jquery)
+[![jQuery gzip 4.52 KiB](https://img.shields.io/badge/gzip-4.52%20KiB-00765f)](https://github.com/utilmind/form-saver#bundle-size)
 
 [Try the jQuery playground](https://form-saver.utilmind.com/jquery/) · [All demos](https://form-saver.utilmind.com/)
 
@@ -40,7 +40,7 @@ Use a browser with `URLSearchParams`. Manual saves can still build a link when U
 ### npm
 
 ```bash
-npm install form-saver-jquery@3.0.0
+npm install form-saver-jquery@3.1.0
 ```
 
 To test a local checkout, [install the local archive](#local-npm-package).
@@ -59,13 +59,13 @@ Load one of the following versioned scripts after jQuery.
 **jsDelivr**
 
 ```html
-<script src="https://cdn.jsdelivr.net/npm/form-saver-jquery@3.0.0/form-saver.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/form-saver-jquery@3.1.0/form-saver.js"></script>
 ```
 
 **unpkg**
 
 ```html
-<script src="https://unpkg.com/form-saver-jquery@3.0.0/form-saver.js"></script>
+<script src="https://unpkg.com/form-saver-jquery@3.1.0/form-saver.js"></script>
 ```
 
 Replace `form-saver.js` with `form-saver.src.js` for the readable script.
@@ -254,7 +254,7 @@ With `urlHash: true`, FormSaver writes `#category=cafes` without a prefix. When 
 From the FormSaver repository root, run `npm ci` and `npm run pack:jquery` with Node.js 24. The original `npm run pack:release` command also works. In a separate application, install the archive using its local path.
 
 ```bash
-npm install ../form-saver/_packs/form-saver-jquery-3.0.0.tgz
+npm install ../form-saver/_packs/form-saver-jquery-3.1.0.tgz
 ```
 
 ## Development
@@ -273,7 +273,7 @@ This adds the jQuery methods and the four global helpers to the type system. Con
 
 From the repository root, run `npm test --workspace form-saver-jquery` to build and test both scripts. Run `npm run size` to compare minified, gzip and Brotli sizes.
 
-## Clear and reset values (unreleased)
+## Clear and reset values (3.1.0)
 
 ```js
 var $form = $('#filters').initFormSaver({ storageKey: 'filters' });
@@ -297,6 +297,8 @@ $form.on('reset', function (event) {
     }
 });
 ```
+
+For `<select multiple>`, FormSaver 3.1.0 saves selected disabled options, including those in disabled `<optgroup>` elements. If a custom `valHooks.select.get` returns a value for every selected option, FormSaver keeps that list. If it returns one value per enabled selection, FormSaver inserts the disabled choices at their original positions. The usual URL rules for empty list items still apply.
 
 For single selects, both `resetValues()` and partial `.reset-fields` resets honor the last explicit `selected` option. Otherwise a dropdown selects the first enabled choice outside disabled groups. A list with `size > 1` stays unselected without an explicit default. Partial resets still clear multiple selections.
 

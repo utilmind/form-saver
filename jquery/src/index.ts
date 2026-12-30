@@ -2,6 +2,7 @@ import { DEF_FORM_SAVER_AUTOSAVE_MS, DEF_FORM_SAVER_DEBOUNCE_MS } from '../../co
 import { createEditTimers } from '../../core/domController.js'
 import {
     DEF_DOM_CONTROL_SELECTOR,
+    isDisabledOption,
     isPersistableInput,
     requestReset,
     resetControl,
@@ -144,6 +145,27 @@ function multiple(group?: Control[]) {
     )
 }
 
+// jQuery skips disabled choices. Preserve complete valHooks results and the
+// order of enabled values when filling gaps left by the standard select hook.
+function multipleValues(select: HTMLSelectElement, values: string[]) {
+    const selected = select.selectedOptions
+    if (values.length >= selected.length) {
+        return values
+    }
+    const result: string[] = []
+    let index = 0
+    for (let i = 0; i < selected.length; ++i) {
+        const option = selected[i]
+        if (isDisabledOption(option)) {
+            result.push(option.value)
+        } else {
+            result.push(values[index])
+            ++index
+        }
+    }
+    return index === values.length ? result : values
+}
+
 function timers(form: JQuery) {
     let instance = form.data('fsTimers') as ReturnType<typeof createEditTimers> | undefined
     if (!instance) {
@@ -197,15 +219,17 @@ function save(form: JQuery, config: FormSaverOptions, trigger?: Trigger) {
             } else {
                 // Preserve valHooks, including old jQuery's null for an empty multi-select.
                 const raw = $(field).val() as string | string[] | number | null | undefined
-                // A cleared HTML default must override the markup when the draft is restored.
                 if (
+                    type === 'select-multiple' &&
+                    (Array.isArray(raw) || raw == null || raw === '')
+                ) {
+                    value = multipleValues(field as HTMLSelectElement, raw || [])
+                } else if (
                     raw !== undefined &&
                     raw !== null &&
                     (raw !== '' || ('defaultValue' in field && field.defaultValue))
                 ) {
                     value = raw
-                } else if (type === 'select-multiple') {
-                    value = []
                 } else if (type === 'select-one') {
                     // jQuery can report null for an explicitly selected disabled option.
                     value = raw == null ? field.value : ''
