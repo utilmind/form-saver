@@ -735,6 +735,8 @@ Use `.no-save` on a field or an enclosing block to skip saving and restoring it.
 
 By default, password fields, hidden inputs, file/image/button/reset/submit inputs, readonly inputs, and readonly textareas are not saved. Controls matching `[data-form-saver-ignore]` or `.no-save`, or inside an element matching those selectors, are skipped.
 
+**Radio groups.** In DOM mode, place `<fieldset className="no-save">` around every option with the same name in the form. If you exclude just one radio, `clearValues()` leaves it checked when selected, but the browser unchecks it when FormSaver restores or resets another option in that group. With controlled `bind.radio`, the options share one state key. A bound option marked `.no-save` excludes that key from persistence for the whole group.
+
 ### `FormSaverScope`
 
 `FormSaverScope` is a lightweight wrapper around `useFormSaverDom`.

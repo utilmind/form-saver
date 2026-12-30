@@ -4,6 +4,7 @@ Vanilla, React and jQuery have independent version numbers. Each entry lists its
 
 ## Unreleased
 
+- Documented [mixed radio groups](./README.md#excluding-radio-groups) and how to exclude every option from FormSaver.
 - On form roots, Vanilla, React DOM and jQuery now dispatch a cancelable, bubbling `reset` before both `clearValues()` and `resetValues()`. The DOM event carries `detail.action` (`clear` or `reset`). Canceling skips the operation and its save. React DOM now preserves excluded controls and uses a script-generated event instead of the browser reset algorithm.
 - Single-select resets in Vanilla, React DOM containers and jQuery now follow HTML defaults. Dropdowns skip disabled options and disabled groups when choosing an implicit default. A list with `size > 1` stays unselected unless an option has `selected`.
 - Vanilla Full, Vanilla Lite and React DOM add `clearValues()` to empty managed controls and persist the result. React scopes can expose clear and reset through `actionsRef`. Controlled React is unchanged.

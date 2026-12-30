@@ -173,7 +173,7 @@ A normal save cancels both timers. There is no idle interval. Pending edits are 
 | `restoreUrlHashFromStorage()` | Full only. Rebuild the URL from eligible stored fields without changing the form |
 | `destroy()` | Cancel outstanding work and detach listeners. Call `saveForm()` first to keep pending edits |
 
-Both builds leave excluded fields and HTML defaults intact. `clearValues()` empties text, unchecks checkboxes and radios, deselects multiple options and sets single selects to an empty option or no selection. Native inputs such as range and color normalize empty values. Neither method emits `change`. To preserve explicit clears in a Full link, use `urlHash: { writeEmpty: true }`. Compact links can omit emptied fields.
+Both builds skip excluded controls and preserve HTML defaults. `clearValues()` empties text, unchecks checkboxes and radios, deselects multiple options and sets single selects to an empty option or no selection. Native inputs such as range and color normalize empty values. Neither method emits `change`. To preserve explicit clears in a Full link, use `urlHash: { writeEmpty: true }`. Compact links can omit emptied fields.
 
 On a form, both methods dispatch a bubbling, cancelable `reset` event before changing fields. The FormSaver `CustomEvent` carries `detail.action` with `clear` or `reset`. Native reset buttons retain their browser behavior and have no FormSaver action. Non-form containers emit no form event.
 
@@ -190,6 +190,8 @@ Canceling makes the method return `null` without changing fields or saving. Earl
 On reset, a single select restores the last explicit `selected` option, even if disabled. Without one, a dropdown selects the first enabled option outside disabled groups. A list with `size > 1` or no enabled choices stays unselected.
 
 New controls participate in the next edit or save. Call `loadForm()` to restore fields inserted after initialization. Disabled controls can participate. Readonly text fields, hidden inputs (`type="hidden"`), file inputs and buttons are excluded. A single checkbox saves a boolean. Groups of checkboxes and multiple selects save arrays.
+
+**Radio groups.** Put `.no-save` on a shared `<fieldset>` or on every radio with the same name in the form. If only one option is excluded, `clearValues()` leaves that option checked when selected. Restoring or resetting a managed option in the same group can still uncheck it because the browser allows only one selection. If you override `ignoreSelector`, make sure it matches the group or all its options.
 
 Vanilla and React can share a storage key when fields have matching names and value types. jQuery uses the same draft envelope but encodes checkbox and list values differently. Give it a separate key. Excluding a previously saved field does not erase its old value when merging unknown keys. Clear old drafts before changing which data may be retained.
 

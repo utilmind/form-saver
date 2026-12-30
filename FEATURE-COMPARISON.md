@@ -13,8 +13,8 @@ Choose `useFormSaver` for controlled React state. For a direct comparison with `
 | Initialization | `initFormSaver(root, options)` or `FormSaver.init()` | Native delegated events, including dynamically inserted controls like React DOM |
 | Storage | Local or session, explicit key, merge unknown keys by default | Reads and writes React drafts. jQuery uses the same envelope but encodes lists and checkboxes differently |
 | Timing | Change, 99 ms debounce, 30 s focused autosave, unload flush | Same default delays as React and jQuery |
-| Clearing (unreleased) | Full and Lite expose `clearValues()` and keep `resetValues()` for defaults | Successful actions save immediately and leave excluded controls alone |
-| Selection and reset | Named controls, scoped reset, ignores `.no-save` controls and containers | Uses the React DOM value model. Reset leaves excluded fields alone |
+| Clearing (unreleased) | Full and Lite expose `clearValues()` and keep `resetValues()` for defaults | Successful actions save immediately and skip excluded controls |
+| Selection and reset | Named controls, scoped reset, ignores `.no-save` controls and containers | Uses the React DOM value model. Reset skips excluded controls |
 | URL | Full opts in with `urlHash`. Lite never touches the URL | Full uses the React options and the shared React/jQuery wire format |
 | Link-only mode | Full supports `storage: false` with `urlHash` enabled | Same as React and jQuery |
 | Partial links | Full merges by default, supports replacement, string `keyField` and map prefixes. [Explicit links](./vanilla/README.md#partial-links-and-explicit-values) can include clears omitted from the automatic hash | Like React DOM, initial links patch drafts and navigation patches live fields |
@@ -25,6 +25,8 @@ Choose `useFormSaver` for controlled React state. For a direct comparison with `
 On form roots, Vanilla, React DOM and jQuery dispatch one bubbling, cancelable `reset` event for each call. Read `detail.action` on the DOM event (`nativeEvent` in React or `originalEvent` in jQuery). Its value is `clear` for `clearValues()` and `reset` for `resetValues()`. Calling `preventDefault()` cancels the operation and its save. Non-form scopes emit no form event.
 
 In the upcoming release, Vanilla, React DOM and jQuery reset single selects to the last explicit `selected` option. Without one, a dropdown selects the first enabled option outside disabled groups, while a list with `size > 1` has no selection.
+
+**[Mixed radio groups](./README.md#excluding-radio-groups).** Vanilla, React DOM and jQuery skip excluded radios. When a managed radio is checked during reset or restore, the browser unchecks any other selected option in the group, including an excluded one. Apply `.no-save` to the entire group. Controlled React bindings filter the shared field name as a unit.
 
 ## Option names across adapters
 

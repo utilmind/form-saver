@@ -173,6 +173,8 @@ Leaving the field cancels the timer. Ordinary saves follow the configured `saveE
 
 Add `.no-save` to an individual control or a container such as `<fieldset class="no-save">` to exclude its controls from saving and restoration.
 
+**Radio groups.** Put `.no-save` on the whole fieldset or on every radio with the same name in the form. If only one option is excluded, `clearValues()` leaves it checked when selected. Restoring or resetting a managed option in the same group can still uncheck it through the browser's single-choice behavior. To keep the group in saved drafts but skip it during clear and reset, put `.no-reset` on **each radio**.
+
 ## Restore order
 
 The following hash options belong inside `urlHash`.
