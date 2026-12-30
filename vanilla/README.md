@@ -1,8 +1,8 @@
 # FormSaver Vanilla
 
-[![Vanilla 0.1.0](https://img.shields.io/badge/Vanilla-v0.1.0-blue)](https://www.npmjs.com/package/form-saver-vanilla)
-[![Vanilla Full gzip 5.06 KiB](https://img.shields.io/badge/Full%20gzip-5.06%20KiB-00765f)](https://github.com/utilmind/form-saver#bundle-size)
-[![Vanilla Lite gzip 2.66 KiB](https://img.shields.io/badge/Lite%20gzip-2.66%20KiB-00765f)](https://github.com/utilmind/form-saver#bundle-size)
+[![Vanilla 0.2.0](https://img.shields.io/badge/Vanilla-v0.2.0-blue)](https://www.npmjs.com/package/form-saver-vanilla)
+[![Vanilla Full gzip 5.36 KiB](https://img.shields.io/badge/Full%20gzip-5.36%20KiB-00765f)](https://github.com/utilmind/form-saver#bundle-size)
+[![Vanilla Lite gzip 2.96 KiB](https://img.shields.io/badge/Lite%20gzip-2.96%20KiB-00765f)](https://github.com/utilmind/form-saver#bundle-size)
 
 [Try Full](https://form-saver.utilmind.com/vanilla/) · [Try Lite](https://form-saver.utilmind.com/vanilla/lite/)
 
@@ -18,7 +18,7 @@ Field names such as `constructor`, `toString` and `__proto__` work like ordinary
 ## Installation
 
 ```sh
-npm install form-saver-vanilla@0.1.0
+npm install form-saver-vanilla@0.2.0
 ```
 
 Import `initFormSaver` from `form-saver-vanilla` for Full or `form-saver-vanilla/lite` for Lite. For a classic browser script, choose one of the [standalone files](#browser-script-full). To test a local checkout, install the archive below.
@@ -30,7 +30,7 @@ Full and Lite ship together in one package. From the repository root with Node.j
 To try the archive in another project, replace the path below with the path to your checkout.
 
 ```sh
-npm install /path/to/form-saver/_packs/form-saver-vanilla-0.1.0.tgz
+npm install /path/to/form-saver/_packs/form-saver-vanilla-0.2.0.tgz
 ```
 
 For a local build without packing, run `npm run build:vanilla` in the repository root.
@@ -45,7 +45,7 @@ Initialize after the form exists. Both scripts expose `FormSaver.init`. This exa
     <label><input type="checkbox" name="rotate"> Rotate</label>
 </form>
 
-<script src="https://cdn.jsdelivr.net/npm/form-saver-vanilla@0.1.0/dist/form-saver.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/form-saver-vanilla@0.2.0/dist/form-saver.min.js"></script>
 <script>
     const settings = FormSaver.init('#settings', {
         storageKey: 'map-settings',
@@ -166,7 +166,7 @@ A normal save cancels both timers. There is no idle interval. Pending edits are 
 | `getValues()` | Read eligible fields without writing |
 | `saveForm()` | Save immediately. Return the draft or `null` when nothing was saved, including an unchanged URL-only hash |
 | `loadForm()` | Restore the current draft and return it, or `null` if unavailable |
-| `clearValues()` (unreleased) | Empty eligible controls and save immediately, returning the same result as `saveForm()` |
+| `clearValues()` | Empty eligible controls and save immediately, returning the same result as `saveForm()` |
 | `resetValues()` | Reset eligible controls to markup defaults and save |
 | `clearStoredValues()` | Cancel pending saves and remove the draft without changing the form |
 | `clearUrlHashValues()` | Full only. Remove form parameters, keeping the reserved first segment |

@@ -2,16 +2,27 @@
 
 Vanilla, React and jQuery have independent version numbers. Each entry lists its own release status.
 
-## Unreleased
+## form-saver-vanilla 0.2.0 — Unreleased
 
-- Documented how [jQuery partial resets](./jquery/README.md#partial-resets-and-exclusions) handle `.no-save` and `.no-reset` on fields and containers.
-- Vanilla, React DOM and jQuery now handle fields named after form methods such as `querySelectorAll`. Focused edits survive reload even when a field is named `contains`.
-- jQuery 3.1.0 preserves selected disabled options in multiple selects when saving drafts and links, including selections inside disabled groups.
-- Documented [mixed radio groups](./README.md#excluding-radio-groups) and how to exclude every option from FormSaver.
-- On form roots, Vanilla, React DOM and jQuery now dispatch a cancelable, bubbling `reset` before both `clearValues()` and `resetValues()`. The DOM event carries `detail.action` (`clear` or `reset`). Canceling skips the operation and its save. React DOM now preserves excluded controls and uses a script-generated event instead of the browser reset algorithm.
-- Single-select resets in Vanilla, React DOM containers and jQuery now follow HTML defaults. Dropdowns skip disabled options and disabled groups when choosing an implicit default. A list with `size > 1` stays unselected unless an option has `selected`.
-- Vanilla Full, Vanilla Lite and React DOM add `clearValues()` to empty managed controls and persist the result. React scopes can expose clear and reset through `actionsRef`. Controlled React is unchanged.
-- jQuery adds chainable `clearValues()` and `resetValues()` with Typeahead synchronization, change notifications and one immediate save. Full `.reset-fields` buttons now use managed resets without the optional `$.fn.resetForm` plugin. Partial resets can be canceled before changes.
+- Full and Lite add `clearValues()` to empty managed controls and save immediately. Use `resetValues()` to restore HTML defaults or `clearStoredValues()` to delete a draft without changing the form.
+- On forms, both clear and reset now dispatch a bubbling, cancelable `reset` event before changing values. Read `event.detail.action` for `clear` or `reset`. Calling `preventDefault()` cancels the action and its save. Earlier pending edits keep their timers.
+- Single selects honor the last explicit `selected` option. Without one, dropdowns skip disabled choices and disabled groups. Lists with `size > 1` stay unselected.
+- Fields named after DOM methods such as `querySelectorAll` and `addEventListener` no longer interrupt scanning or edit tracking. Full also handles a field named `contains` during focused reload recovery.
+
+## form-saver-react 0.5.0 — Unreleased
+
+- `useFormSaverDom` adds `clearValues()`. Pass `actionsRef` to `FormSaverScope` to call `clearValues()` and `resetValues()` from a parent. Controlled `useFormSaver` keeps its typed `resetValues(nextValues)` API.
+- **Upgrading from 0.4.0.** DOM resets now skip excluded fields and dispatch a script-generated `reset` on form roots. In `onReset`, read `event.nativeEvent.detail.action` to distinguish clearing from resetting. Calling `preventDefault()` also cancels the save. Use a native reset button to reset the entire form, including ignored controls.
+- DOM scopes now follow HTML defaults for single selects, including disabled options and list boxes. Exclude [entire radio groups](./README.md#excluding-radio-groups) to preserve the current selection.
+- Controls named after DOM methods no longer interfere with scanning, delegated edits, cleanup or saving the focused field before reload.
+
+## form-saver-jquery 3.1.0 — Unreleased
+
+- Chainable `$form.clearValues()` and `$form.resetValues()` update managed controls and Twitter Typeahead, trigger `change` and save once immediately. Both skip `.no-reset` fields.
+- **Upgrading from 3.0.0.** Full `.reset-fields` buttons now use the built-in reset. FormSaver no longer calls an external `$.fn.resetForm` plugin. [Partial resets](https://github.com/utilmind/form-saver/blob/master/jquery/README.md#partial-resets-and-exclusions) still support `data-def` and can change `.no-save` fields. Put `.no-reset` on each control to protect it.
+- Form actions and partial resets dispatch a bubbling, cancelable `reset` before making changes. Read `event.originalEvent.detail.action` in jQuery. Calling `preventDefault()` skips the action and its save.
+- Single selects follow HTML defaults. Multiple selects preserve selected disabled options, including those inside disabled groups, in drafts and links.
+- Fields named after DOM methods such as `querySelectorAll` or `getAttribute` no longer block saving, restoration or reset buttons.
 
 ## form-saver-vanilla 0.1.0 — 2026-12-29
 

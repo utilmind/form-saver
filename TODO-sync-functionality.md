@@ -19,7 +19,7 @@ The completed items below include changes since React 0.3.0 and jQuery 2.0.0. [C
 - [x] **Save delay.** Default to 99 ms in both packages.
 - [x] **React method names.** Both hooks expose `saveForm()`. DOM mode also exposes `loadForm()`.
 
-## Implemented since the Vanilla launch (unreleased)
+## Implemented in Vanilla 0.2.0, React 0.5.0 and jQuery 3.1.0
 
 - [x] **Form clearing.** Vanilla Full and Lite, React DOM and jQuery support `clearValues()`. The jQuery adapter also exposes `resetValues()`. Preserve Typeahead and existing reset buttons. New methods ignore `data-def`. Controlled React retains its typed reset API.
 
@@ -34,7 +34,7 @@ The completed items below include changes since React 0.3.0 and jQuery 2.0.0. [C
 
 ## React API review
 
-Keep the current API for React 0.4.0. Check real consumers before deprecating options.
+Keep the current API for React 0.5.0. Check real consumers before deprecating options.
 
 | Option | Current purpose | Decision to revisit |
 | --- | --- | --- |

@@ -184,7 +184,7 @@ Separate Chrome 159 runs on 500 text fields measured 0.315–0.325 ms before and
 
 Paired differences ranged from −0.020 to +0.020 ms for storage alone and −0.050 to +0.090 ms with URL updates.
 
-## DOM clearing and jQuery reset (unreleased)
+## DOM clearing and jQuery reset (development measurements)
 
 Measured against `aab063b` on Node.js 24.18.0. Each cell shows bytes before / after. Gzip uses level 9. The DOM methods run only on explicit calls.
 
@@ -208,7 +208,7 @@ A paired Chrome 159 run alternated the previous demo plugin and the new plugin o
 
 The largest difference reversed on an isolated 15-pair repeat for jQuery 1.12.4 with URL updates (3.540 / 3.345 ms). These measurements cover ordinary edits, not the duration of a clear or reset.
 
-## Single-select defaults (unreleased)
+## Single-select defaults (development measurements)
 
 Compared with `796f57a` on Node.js 24.18.0. The table reports bytes for the new build and the change in gzip level 9 size.
 

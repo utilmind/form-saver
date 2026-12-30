@@ -1,7 +1,7 @@
 # FormSaver React
 
-[![React 0.4.0](https://img.shields.io/badge/React-v0.4.0-blue)](https://www.npmjs.com/package/form-saver-react)
-[![React gzip 8.47 KiB](https://img.shields.io/badge/gzip-8.47%20KiB-00765f)](https://github.com/utilmind/form-saver#bundle-size)
+[![React 0.5.0](https://img.shields.io/badge/React-v0.5.0-blue)](https://www.npmjs.com/package/form-saver-react)
+[![React gzip 8.78 KiB](https://img.shields.io/badge/gzip-8.78%20KiB-00765f)](https://github.com/utilmind/form-saver#bundle-size)
 
 **Migration from 0.3.0.** Use `storage: 'local'` (the default) or `storage: 'session'`. Rename `urlHash.keepFirstHashPart` to `urlHash.keepPrefix` and `restoreOnMount` to `restoreOnInit`. Both hooks support `restoreOnInit`. Replace `urlHash.restoreMode` with `urlHash.resetMissing` and remove `arraySeparator`. See [URL encoding](#url-hash-synchronization) for the new serializer signature.
 
@@ -22,7 +22,7 @@ The React implementation saves values in a single JSON object and restores them 
 Use React 18 or later. The package ships ES2020 modules and TypeScript declarations. For older browsers, transpile the package in your application build. In a Next.js App Router project, put the hook in a Client Component.
 
 ```bash
-npm install form-saver-react@0.4.0
+npm install form-saver-react@0.5.0
 ```
 
 To test a local checkout, [install the local archive](#using-it-from-another-local-project).
@@ -387,7 +387,7 @@ export function SettingsForm() {
 </FormSaverScope>
 ```
 
-Use `useFormSaverDom` directly for the full set of imperative methods. **Unreleased:** `FormSaverScope` also accepts an optional `actionsRef` for clearing and resetting its controls. The child's DOM ref remains available with `asChild`.
+Use `useFormSaverDom` directly for the full set of imperative methods. `FormSaverScope` also accepts an optional `actionsRef` for clearing and resetting its controls. The child's DOM ref remains available with `asChild`.
 
 ```tsx
 import { useRef } from 'react'
@@ -699,7 +699,7 @@ const result = {
     getValues,
     saveForm,
     loadForm,
-    clearValues, // unreleased
+    clearValues,
     resetValues,
     clearStoredValues,
     clearUrlHashValues,
@@ -712,7 +712,7 @@ const result = {
 
 `clearValues()` empties managed controls and saves immediately without dispatching change events. It skips ignored controls and preserves HTML defaults. It unchecks checkboxes and radios, clears multiple selections and sets a single select to its empty option or no selection. Use `urlHash: { writeEmpty: true }` to preserve explicit clears in shared links. Controlled `useFormSaver` keeps its existing typed `resetValues(nextValues)` method.
 
-On a form, each method dispatches a bubbling, cancelable DOM `reset` event even with a control named `reset`. React `onReset` and DOM listeners can call `preventDefault()` to skip both the reset and its save. The method then returns `null` and leaves earlier edits scheduled. Otherwise it updates and saves only managed controls.
+On a form, both `clearValues()` and `resetValues()` dispatch a bubbling, cancelable DOM `reset` event even with a control named `reset`. React `onReset` and DOM listeners can call `preventDefault()` to skip both the reset and its save. The method then returns `null` and leaves earlier edits scheduled. Otherwise it updates and saves only managed controls.
 
 Read `event.nativeEvent.detail.action` in React. FormSaver sets `clear` for `clearValues()` and `reset` for `resetValues()`. A browser reset has no FormSaver action.
 
@@ -878,7 +878,7 @@ npm run pack:react
 Install the archive in a separate React or Next.js project. Adjust the path to match your checkout.
 
 ```bash
-npm install ../form-saver/_packs/form-saver-react-0.4.0.tgz
+npm install ../form-saver/_packs/form-saver-react-0.5.0.tgz
 ```
 
 The archive contains compiled ESM, declarations and TypeScript sources for both JavaScript and declaration maps.

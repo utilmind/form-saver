@@ -31,6 +31,8 @@
 
 ## Installation
 
+**Upgrading from 3.0.0?** Use the [built-in clear and reset methods](#clear-and-reset-values-310) for initialized forms. FormSaver no longer calls an external `$.fn.resetForm` plugin.
+
 **Upgrading from 2.0.0?** Version 3.0.0 makes URL sync opt-in, requires an options object and changes the stored draft format. [Migrate drafts and options](#url-encoding-and-older-links) before switching. Use a new storage key if you do not need older drafts.
 
 Use jQuery 1.7 through 3.x. FormSaver is a classic ES5 browser script. It registers `jQuery.fn.initFormSaver` on the global jQuery instance, including in WordPress no-conflict mode. Load jQuery once, followed by one FormSaver script.
