@@ -2,7 +2,7 @@
     "name": "form-saver-vanilla",
     "version": "0.2.0",
     "private": true,
-    "description": "Save and restore native HTML forms with browser storage and optional URL hash synchronization. No runtime dependencies.",
+    "description": "Autosave and restore HTML forms with localStorage or sessionStorage in vanilla JavaScript. Optional URL hash sync and no runtime dependencies.",
     "type": "module",
     "license": "MIT",
     "repository": {
@@ -10,7 +10,7 @@
         "url": "git+https://github.com/utilmind/form-saver.git",
         "directory": "vanilla"
     },
-    "homepage": "https://github.com/utilmind/form-saver#readme",
+    "homepage": "https://form-saver.utilmind.com/vanilla/",
     "author": {
         "name": "Oleksii Kuznietsov",
         "url": "https://github.com/utilmind"
@@ -25,7 +25,17 @@
         "autosave",
         "localstorage",
         "sessionstorage",
-        "url-hash"
+        "url-hash",
+        "javascript",
+        "vanilla",
+        "html-forms",
+        "form-saver",
+        "form-persistence",
+        "form-state",
+        "form-data",
+        "drafts",
+        "browser-storage",
+        "zero-dependencies"
     ],
     "main": "./dist/form-saver.js",
     "types": "./dist/vanilla/src/full.d.ts",

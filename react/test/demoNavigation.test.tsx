@@ -268,11 +268,13 @@ describe('demo URL synchronization', () => {
         expect(window.location.pathname).toBe('/about/')
         expect(window.location.search).toBe('')
         expect(window.location.hash).toBe('')
+        expect(document.title).toContain('About FormSaver React')
         expect(screen.getByText(/React hook package/)).toBeTruthy()
 
         fireEvent.click(screen.getByRole('link', { name: 'View demo' }))
 
         expect(window.location.pathname).toBe('/')
+        expect(document.title).toContain('Autosave')
         expect(window.location.search).toBe('?demo=controlled-bind')
 
         await waitFor(() => {

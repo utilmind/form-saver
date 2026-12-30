@@ -15,7 +15,7 @@
 
 FormSaver saves form drafts in the browser and restores them on reload. Choose Vanilla for native HTML forms, React for hooks or jQuery for existing plugin-based applications. All three packages share a TypeScript core and ship independently.
 
-[Compare features](./FEATURE-COMPARISON.md) · [Compare options](./FEATURE-COMPARISON.md#option-names-across-adapters) · [Release notes](./CHANGELOG.md) · [Roadmap](./ROADMAP.md)
+[Practical recipes](./RECIPES.md) · [Compare features](./FEATURE-COMPARISON.md) · [Compare options](./FEATURE-COMPARISON.md#option-names-across-adapters) · [Release notes](./CHANGELOG.md) · [Roadmap](./ROADMAP.md)
 
 ## Clearing a form
 
