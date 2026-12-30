@@ -1,7 +1,7 @@
 {
     "name": "form-saver-react",
     "version": "0.5.0",
-    "description": "React hooks and TypeScript helpers for saving and restoring forms in localStorage, sessionStorage and the URL hash.",
+    "description": "React hooks to autosave and restore controlled and uncontrolled forms with localStorage, sessionStorage or the URL hash. Supports TypeScript and SSR.",
     "private": true,
     "type": "module",
     "sideEffects": false,
@@ -72,6 +72,16 @@
         "autosave",
         "localstorage",
         "sessionstorage",
-        "url-hash"
+        "url-hash",
+        "react-hook",
+        "react-forms",
+        "form-saver",
+        "form-persistence",
+        "form-state",
+        "controlled-inputs",
+        "uncontrolled-forms",
+        "drafts",
+        "nextjs",
+        "ssr"
     ]
 }
