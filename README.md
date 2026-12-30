@@ -15,7 +15,7 @@
 
 FormSaver saves form drafts in the browser and restores them on reload. Choose Vanilla for native HTML forms, React for hooks or jQuery for existing plugin-based applications. All three packages share a TypeScript core and ship independently.
 
-[Compare features](./FEATURE-COMPARISON.md) · [Compare options](./FEATURE-COMPARISON.md#option-names-across-adapters) · [Release notes](./CHANGELOG.md) · [Roadmap](./TODO-sync-functionality.md)
+[Compare features](./FEATURE-COMPARISON.md) · [Compare options](./FEATURE-COMPARISON.md#option-names-across-adapters) · [Release notes](./CHANGELOG.md) · [Roadmap](./ROADMAP.md)
 
 ## Clearing a form
 
@@ -129,7 +129,7 @@ If the browser fires `beforeunload` while a field is still being edited, FormSav
 
 ## Sharing the hash with map-track-pos
 
-Use [map-track-pos](https://github.com/utilmind/map-track-pos) with FormSaver to share a Leaflet or Mapbox GL JS view and its search filters in one link.
+Use [map-track-pos](https://github.com/utilmind/map-track-pos) with FormSaver to share a Leaflet, MapLibre GL JS or Mapbox GL JS view and its search filters in one link.
 
 ```text
 Initial view     #50.4501,30.5234,12z&category=cafes
@@ -143,7 +143,9 @@ Either library can write first. If FormSaver starts with an empty hash, it write
 
 See [how map-track-pos shares the hash](https://github.com/utilmind/map-track-pos#sharing-the-hash-with-formsaver) for the map side of the integration.
 
-## Sharing links between React and jQuery
+<a id="sharing-links-between-react-and-jquery"></a>
+
+## Sharing links across Vanilla Full, React and jQuery
 
 Vanilla Full, React and jQuery share the same URL format. The jQuery plugin requires [URLSearchParams or a polyfill](./jquery/README.md#installation). For example, a search for `C++ tools` with two tags, `a,b` and `New York`, produces the same parameters in all three packages.
 
