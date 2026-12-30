@@ -22,9 +22,13 @@
     <p class="status-row" id="status" role="status">Ready. Change a filter to save it automatically.</p>
     <section class="layout-grid">
         <form id="filters" class="settings-card" autocomplete="off">
+            <div class="value-actions">
+                <button type="button" id="clear-values">Clear values<small>Empty the fields</small></button>
+                <button type="button" id="reset-values">Reset values<small>Restore defaults</small></button>
+            </div>
             <div class="form-row">
                 <label for="city">City</label>
-                <input type="text" id="city" name="city" placeholder="Try New York or São Paulo">
+                <input type="text" id="city" name="city" value="Paris" placeholder="Try New York or São Paulo">
             </div>
             <div class="form-row">
                 <label for="sort">Sort by</label>
@@ -41,13 +45,13 @@
                 <label><input type="checkbox" name="places" value="Cafés"> Cafés</label>
             </fieldset>
             <div class="form-row checkbox-row">
-                <label><input type="checkbox" name="open"> Open now</label>
+                <label><input type="checkbox" name="open" checked> Open now</label>
             </div>
             <div class="button-row">
                 <button type="submit">Reload page</button>
-                <button type="button" id="reset-values" class="secondary">Reset values</button>
-                <button type="button" id="clear" class="danger-button">Clear saved data</button>
+                <button type="button" id="clear" class="danger-button">Delete saved data</button>
             </div>
+            <small>Deleting saved data leaves the fields unchanged.</small>
         </form>
         <aside class="debug-card">
             <h2>Saved data</h2>

@@ -4,7 +4,7 @@ import { createRequire } from 'node:module'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { setTimeout as delay } from 'node:timers/promises'
-import { URL } from 'node:url'
+import { URL, URLSearchParams } from 'node:url'
 
 const require = createRequire(new URL('../jquery/package.json', import.meta.url))
 const { JSDOM, VirtualConsole } = require('jsdom')
@@ -28,13 +28,14 @@ for (const path of ['/', '/vanilla/', '/vanilla/lite/', '/jquery/', '/react/', '
             const file = path === '/vanilla/' ? 'form-saver.min.js' : 'form-saver.lite.min.js'
             const scripts = [...document.querySelectorAll('script[src]')]
             assert.equal(scripts.length, 2)
-            assert.equal(scripts[0].getAttribute('src'), '/assets/' + file + '?v=' + version)
+            assert.equal(new URL(scripts[0].src).pathname, '/assets/' + file)
+            assert.equal(new URL(scripts[0].src).searchParams.get('v'), version)
         }
         if (path === '/jquery/') {
             const plugin = document.querySelectorAll('script[src^="/assets/form-saver.js"]')
             assert.equal(plugin.length, 1)
             const { version } = require('../jquery/package.json')
-            assert.equal(plugin[0].getAttribute('src'), '/assets/form-saver.js?v=' + version)
+            assert.equal(new URL(plugin[0].src).searchParams.get('v'), version)
         }
 
         const repo = document.querySelector('.mast .repo')
@@ -45,6 +46,9 @@ for (const path of ['/', '/vanilla/', '/vanilla/lite/', '/jquery/', '/react/', '
             const url = new URL(element.src || element.href)
             if (url.origin === base) {
                 assert.ok(readAsset(url.pathname).length)
+                if (url.pathname.startsWith('/assets/')) {
+                    assert.match(url.searchParams.get('h'), /^[a-f0-9]{12}$/)
+                }
             }
         }
     })
@@ -72,10 +76,22 @@ for (const mode of ['local', 'session', 'url']) {
         )
         assert.equal(window.localStorage.length, mode === 'local' ? 1 : 0)
         assert.equal(window.sessionStorage.length, mode === 'session' ? 1 : 0)
-        $('#reset-values').trigger('click')
+        $('#clear-values').trigger('click')
         assert.equal($('#query').val(), '')
+        assert.equal($('#settings :checked').length, 0)
+        assert.equal($('#density')[0].selectedIndex, -1)
+        assert.equal(
+            new window.URLSearchParams(window.location.hash.slice(1)).get('searchQuery'),
+            ''
+        )
+        $('#reset-values').trigger('click')
+        assert.equal($('#query').val(), 'City guide')
+        assert.equal($('[name=mode]:checked').val(), 'basic')
+        assert.ok($('[name=emailNotifications]').prop('checked'))
+        assert.equal($('#density').val(), 'comfortable')
         $('#clear').trigger('click')
         await new Promise((resolve) => window.setTimeout(resolve, 200))
+        assert.equal($('#query').val(), 'City guide')
         assert.equal(window.location.hash, '')
         assert.equal(window.localStorage.length + window.sessionStorage.length, 0)
     })
@@ -159,16 +175,26 @@ for (const build of ['full', 'lite']) {
             : openDemo(t, path, { [key]: draft })
         assert.equal(restored.document.querySelector('#city').value, city.value)
         assert.ok(restored.document.querySelector('[value="Cafés"]').checked)
-        document.querySelector('#reset-values').click()
+        document.querySelector('#clear-values').click()
         assert.equal(city.value, '')
         assert.equal(document.querySelector('[value="Parks"]').checked, false)
-        city.value = 'Paris'
+        assert.equal(document.querySelector('#sort').selectedIndex, -1)
+        assert.equal(document.querySelector('[name=open]').checked, false)
+        assert.equal(JSON.parse(localStorage.getItem(key)).values.city, '')
+        if (full) {
+            assert.equal(new URLSearchParams(location.hash.slice(1)).get('city'), '')
+        }
+        document.querySelector('#reset-values').click()
+        assert.equal(city.value, 'Paris')
+        assert.equal(document.querySelector('#sort').value, 'distance')
+        assert.ok(document.querySelector('[name=open]').checked)
+        city.value = 'Berlin'
         city.dispatchEvent(new Event('input', { bubbles: true }))
         const reload = document.querySelector('button[type="submit"]')
         reload.click()
-        assert.equal(JSON.parse(localStorage.getItem(key)).values.city, 'Paris')
+        assert.equal(JSON.parse(localStorage.getItem(key)).values.city, 'Berlin')
         if (full) {
-            assert.match(location.hash, /city=Paris/)
+            assert.match(location.hash, /city=Berlin/)
         }
         document.querySelector('#clear').click()
         reload.click()

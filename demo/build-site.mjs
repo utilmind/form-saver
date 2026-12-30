@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import { copyFile, mkdir, readFile, writeFile } from 'node:fs/promises'
 import { createRequire } from 'node:module'
 import { dirname, join } from 'node:path'
@@ -7,6 +8,7 @@ const require = createRequire(new URL('../jquery/package.json', import.meta.url)
 const { version: vanillaVersion } = require('../vanilla/package.json')
 const { version } = require('../jquery/package.json')
 const jqueryDir = dirname(require.resolve('jquery'))
+const revisions = new Map()
 const out = 'demo/dist'
 const header = await readFile('demo/site/header.html', 'utf8')
 
@@ -29,6 +31,16 @@ for (const [source, target] of [
     ['LICENSE.txt', 'LICENSE.txt']
 ]) {
     await copyFile(source, join(out, target))
+    // Demo builds may use new methods before a package version changes.
+    if (target.startsWith('assets/')) {
+        revisions.set(
+            target,
+            createHash('sha256')
+                .update(await readFile(source))
+                .digest('hex')
+                .slice(0, 12)
+        )
+    }
 }
 
 // The React build includes the form styles. Load the shared site theme after them.
@@ -57,6 +69,11 @@ for (const [source, target, active, build] of [
         .replace('src="/assets/form-saver.js"', `src="/assets/form-saver.js?v=${version}"`)
         .replace('</head>', links.join('\n') + '\n</head>')
         .replace(/<body[^>]*>/, '$&\n' + nav)
+        .replace(/"\/(assets\/[\w.-]+)(\?v=[^"]+)?"/g, (match, file, versionQuery) => {
+            const revision = revisions.get(file)
+            const separator = versionQuery ? '&amp;' : '?'
+            return revision ? match.slice(0, -1) + separator + 'h=' + revision + '"' : match
+        })
     await writeFile(join(out, target), html)
 }
 

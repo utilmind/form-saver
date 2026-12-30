@@ -4,11 +4,13 @@ import { type ChangeEvent, useCallback, useMemo } from 'react'
 import {
     DebugPanel,
     type DemoSettings,
+    emptySettings,
     initialSettings,
     type RegisterDemoTabSave,
     STORAGE_KEYS,
     useRegisterDemoTabSave,
-    useStorageDebug
+    useStorageDebug,
+    ValueActions
 } from './demo-shared'
 
 interface ControlledBindTabProps {
@@ -24,7 +26,7 @@ export const ControlledBindTab = ({ registerSave }: ControlledBindTabProps) => {
         storageKey,
         initialValues: initialSettings,
         mergeUnknownKeys: true,
-        urlHash: true,
+        urlHash: { writeEmpty: true },
         onRestore: refreshSavedJson,
         onSave: handleFormSaved,
         onError: (error: unknown): void => {
@@ -37,22 +39,27 @@ export const ControlledBindTab = ({ registerSave }: ControlledBindTabProps) => {
             return 'Restoring saved controlled values...'
         }
 
-        return 'Ready. Text fields save on blur or after 30 seconds while focused; other controls save on change.'
+        return 'Controlled fields use resetValues(emptySettings) to clear and resetValues() to restore defaults. Both actions save the result.'
     }, [form.hasRestored])
 
     const handleResultsPerPageChange = useCallback(
         (event: ChangeEvent<HTMLInputElement>): void => {
-            const nextValue = Number(event.target.value)
+            const nextValue = event.target.valueAsNumber
 
-            form.setValue('resultsPerPage', Number.isFinite(nextValue) ? nextValue : 0)
+            form.setValue('resultsPerPage', Number.isFinite(nextValue) ? nextValue : '')
         },
         [form]
     )
 
+    const handleClearValues = useCallback((): void => {
+        form.resetValues(emptySettings)
+        form.saveForm()
+    }, [form])
+
     const handleResetValues = useCallback((): void => {
         form.resetValues()
-        refreshSavedJson()
-    }, [form, refreshSavedJson])
+        form.saveForm()
+    }, [form])
 
     const handleClearStorage = useCallback((): void => {
         form.clearStoredValues()
@@ -79,6 +86,7 @@ export const ControlledBindTab = ({ registerSave }: ControlledBindTabProps) => {
                         event.preventDefault()
                     }}
                 >
+                    <ValueActions onClear={handleClearValues} onReset={handleResetValues} />
                     <div className="form-row">
                         <label htmlFor="searchQuery">Search query</label>
                         <input
@@ -115,6 +123,7 @@ export const ControlledBindTab = ({ registerSave }: ControlledBindTabProps) => {
                     <div className="form-row">
                         <label htmlFor="density">Density</label>
                         <select id="density" {...form.bind.select('density')}>
+                            <option value="" hidden></option>
                             <option value="comfortable">Comfortable</option>
                             <option value="compact">Compact</option>
                             <option value="dense">Dense</option>
@@ -158,17 +167,15 @@ export const ControlledBindTab = ({ registerSave }: ControlledBindTabProps) => {
                         <button type="button" onClick={handleSaveNow}>
                             Save now
                         </button>
-                        <button type="button" onClick={handleResetValues}>
-                            Reset values
-                        </button>
                         <button
                             type="button"
                             className="danger-button"
                             onClick={handleClearStorage}
                         >
-                            Clear storage and hash
+                            Delete saved data
                         </button>
                     </div>
+                    <small>Deleting saved data leaves the fields unchanged.</small>
                 </form>
 
                 <DebugPanel

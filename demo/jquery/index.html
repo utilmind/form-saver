@@ -24,12 +24,16 @@
     <p class="status-row" id="status" role="status">Loading the plugin…</p>
     <section class="layout-grid">
         <form id="settings" class="settings-card" autocomplete="off">
+            <div class="value-actions">
+                <button type="button" id="clear-values">Clear values<small>Empty the fields</small></button>
+                <button type="button" id="reset-values">Reset values<small>Restore defaults</small></button>
+            </div>
             <div class="form-row">
                 <label for="query">Search query</label>
-                <input type="text" id="query" name="searchQuery" placeholder="Try C++ &amp; JavaScript">
+                <input type="text" id="query" name="searchQuery" value="City guide" placeholder="Try C++ &amp; JavaScript">
             </div>
             <div class="form-row checkbox-row">
-                <label><input type="checkbox" name="emailNotifications"> Email notifications</label>
+                <label><input type="checkbox" name="emailNotifications" checked> Email notifications</label>
             </div>
             <fieldset class="form-row radio-group">
                 <legend>Mode</legend>
@@ -58,9 +62,9 @@
             </div>
             <div class="button-row">
                 <button type="submit">Save now</button>
-                <button type="button" id="reset-values" class="secondary">Reset values</button>
-                <button type="button" class="danger-button" id="clear">Clear saved data</button>
+                <button type="button" class="danger-button" id="clear">Delete saved data</button>
             </div>
+            <small>Deleting saved data leaves the fields unchanged.</small>
         </form>
         <aside class="debug-card">
             <h2>Saved data</h2>

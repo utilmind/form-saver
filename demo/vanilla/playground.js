@@ -55,8 +55,15 @@
             window.location.reload();
         }
     };
+    document.getElementById('clear-values').onclick = function () {
+        if (saver.clearValues()) {
+            status.textContent = 'clearValues() emptied the fields and saved the result.';
+        }
+    };
     document.getElementById('reset-values').onclick = function () {
-        saver.resetValues();
+        if (saver.resetValues()) {
+            status.textContent = 'resetValues() restored Paris, Distance and Open now.';
+        }
     };
     document.getElementById('clear').onclick = function () {
         pending = false;

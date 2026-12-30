@@ -24,7 +24,7 @@
         status.textContent = 'Saving…';
     };
     document.getElementById('erase').onclick = function () {
-        saver.resetValues();
+        saver.clearValues();
         note.focus();
     };
     form.onsubmit = function (event) {

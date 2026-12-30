@@ -4,6 +4,7 @@ import {
     type FormSaverValues,
     removeStoredForm,
     useFormSaver,
+    type UseFormSaverDomResult,
     writeStoredForm
 } from 'form-saver-react'
 import { type FormEvent, useCallback, useRef } from 'react'
@@ -12,12 +13,14 @@ import {
     CustomAddon,
     type CustomAddonSettings,
     DebugPanel,
+    emptyCustomAddon,
     initialCustomAddon,
     type RegisterDemoTabSave,
     renderNativeSettingsControls,
     STORAGE_KEYS,
     useRegisterDemoTabSave,
-    useStorageDebug
+    useStorageDebug,
+    ValueActions
 } from './demo-shared'
 
 interface ScopeComponentTabProps {
@@ -26,6 +29,7 @@ interface ScopeComponentTabProps {
 
 export const ScopeComponentTab = ({ registerSave }: ScopeComponentTabProps) => {
     const storageKey = STORAGE_KEYS['scope-component']
+    const actions = useRef<Pick<UseFormSaverDomResult, 'clearValues' | 'resetValues'>>(null)
     const formRef = useRef<HTMLFormElement | null>(null)
     const { savedJson, refreshSavedJson, handleFormSaved } =
         useStorageDebug<FormSaverValues>(storageKey)
@@ -34,7 +38,7 @@ export const ScopeComponentTab = ({ registerSave }: ScopeComponentTabProps) => {
         storageKey,
         initialValues: initialCustomAddon,
         mergeUnknownKeys: true,
-        urlHash: true,
+        urlHash: { writeEmpty: true },
         onRestore: refreshSavedJson,
         onSave: handleFormSaved,
         onError: (error: unknown): void => {
@@ -62,17 +66,17 @@ export const ScopeComponentTab = ({ registerSave }: ScopeComponentTabProps) => {
         refreshSavedJson()
     }, [customForm, refreshSavedJson, saveNativeControls])
 
+    const handleClearValues = useCallback((): void => {
+        actions.current?.clearValues()
+        customForm.resetValues(emptyCustomAddon)
+        customForm.saveForm()
+    }, [customForm])
+
     const handleResetValues = useCallback((): void => {
-        const form = formRef.current
-
-        if (form) {
-            form.reset()
-            saveNativeControls()
-        }
-
+        actions.current?.resetValues()
         customForm.resetValues()
-        refreshSavedJson()
-    }, [customForm, refreshSavedJson, saveNativeControls])
+        customForm.saveForm()
+    }, [customForm])
 
     const handleClearStorage = useCallback((): void => {
         removeStoredForm(storageKey)
@@ -87,17 +91,17 @@ export const ScopeComponentTab = ({ registerSave }: ScopeComponentTabProps) => {
         <section className="tab-content">
             <div className="status-row">
                 <span>
-                    This tab uses <code>{'<FormSaverScope asChild>'}</code>. The component clones
-                    the form and attaches its ref without creating an extra DOM element. Text edits
-                    save on blur or after 30 seconds while focused.
+                    The scope exposes <code>clearValues()</code> and <code>resetValues()</code>{' '}
+                    through <code>actionsRef</code>. Try both and compare the saved JSON.
                 </span>
             </div>
             <section className="layout-grid">
                 <FormSaverScope
                     asChild
+                    actionsRef={actions}
                     storageKey={storageKey}
                     mergeUnknownKeys
-                    urlHash
+                    urlHash={{ writeEmpty: true }}
                     onRestore={refreshSavedJson}
                     onSave={handleFormSaved}
                     onError={(error: unknown): void => {
@@ -105,6 +109,7 @@ export const ScopeComponentTab = ({ registerSave }: ScopeComponentTabProps) => {
                     }}
                 >
                     <form ref={formRef} className="settings-card" onSubmit={handleSubmit}>
+                        <ValueActions onClear={handleClearValues} onReset={handleResetValues} />
                         {renderNativeSettingsControls('scope')}
                         <CustomAddon form={customForm} />
 
@@ -112,17 +117,15 @@ export const ScopeComponentTab = ({ registerSave }: ScopeComponentTabProps) => {
                             <button type="button" onClick={handleSaveNow}>
                                 Save now
                             </button>
-                            <button type="button" onClick={handleResetValues}>
-                                Reset values
-                            </button>
                             <button
                                 type="button"
                                 className="danger-button"
                                 onClick={handleClearStorage}
                             >
-                                Clear storage and hash
+                                Delete saved data
                             </button>
                         </div>
+                        <small>Deleting saved data leaves the fields unchanged.</small>
                     </form>
                 </FormSaverScope>
 

@@ -261,6 +261,38 @@ h1 {
     color: #6c7589;
 }
 
+.value-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.75rem;
+    margin-bottom: 1.3rem;
+}
+
+.value-actions button {
+    background: #edf2ff;
+    color: #243eaa;
+    border: 1px solid #d5dffd;
+    font-weight: 650;
+    padding: 0.8rem 0.35rem;
+}
+
+.value-actions button:hover {
+    border-color: currentColor;
+}
+
+.value-actions small {
+    display: block;
+    margin-top: 0.25rem;
+    font-weight: 400;
+    color: #485a77;
+}
+
+.button-row + small {
+    display: block;
+    color: #52617b;
+    margin-top: 0.65rem;
+}
+
 .button-row {
     display: flex;
     flex-wrap: wrap;

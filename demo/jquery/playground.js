@@ -13,7 +13,7 @@
 
     var storage = mode === 'url' ? null : mode === 'session' ? sessionStorage : localStorage,
         key = 'form-saver-demo-jquery-' + mode,
-        options = {storageKey: key, urlHash: true};
+        options = {storageKey: key, urlHash: {writeEmpty: true}};
 
     if (mode === 'session') {
         options.storage = 'session';
@@ -74,9 +74,22 @@
         save();
     });
 
+    function showValues(message) {
+        cleared = false;
+        // Both actions save immediately after their change notifications.
+        clearTimeout(timer);
+        inspect();
+        status.text(message);
+    }
+
+    $('#clear-values').on('click', function () {
+        form.clearValues();
+        showValues('clearValues() emptied the fields and saved the result.');
+    });
+
     $('#reset-values').on('click', function () {
-        form[0].reset();
-        save();
+        form.resetValues();
+        showValues('resetValues() restored City guide, email notifications, Basic and Comfortable.');
     });
 
     function clearSaved() {
@@ -108,7 +121,7 @@
     });
 
     $('#copy').on('click', function () {
-        var hash = window.saveForm(form, key, false, true, 1);
+        var hash = window.saveForm(form, {storage: false, urlHash: options.urlHash});
         var link = location.origin + location.pathname + location.search + hash;
         save();
         clearTimeout(timer);

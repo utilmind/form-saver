@@ -199,6 +199,8 @@ Run one of these commands from the repository root. Each command tests the selec
 
 [form-saver.utilmind.com](https://form-saver.utilmind.com/) uses Vanilla Lite for the note on the home page. Compare [Full](https://form-saver.utilmind.com/vanilla/) and [Lite](https://form-saver.utilmind.com/vanilla/lite/) on the same native HTML form. Each build saves its own local draft. Full also lets you share filters in the URL. The jQuery playground compares local storage, session storage and URL-only mode. The React playground demonstrates all three React APIs. Use sample data in the playgrounds because field values are visible in the URL.
 
+Try **Clear values** to empty the fields, then **Reset values** to restore the defaults. Both actions save the result. **Delete saved data** leaves the current fields unchanged. The React controlled example passes an explicit empty state to `resetValues(emptySettings)`. The DOM hook and Scope examples use `clearValues()` for native controls.
+
 For changes to the home page, shared header, Vanilla playground, jQuery playground or React demo, run these commands from the repository root after `npm ci`:
 
 ```bash
@@ -206,7 +208,7 @@ npm run site:build
 npm run site:preview
 ```
 
-Deploy the contents of `demo/dist/` at the web root. The build versions the Vanilla and jQuery script URLs using their package manifests. The build includes local scripts, styles and a separate `react/about/index.html` for direct navigation. No application server or SPA fallback is required.
+Deploy the contents of `demo/dist/` at the web root. The build versions the Vanilla and jQuery script URLs using their package manifests. Local assets also carry a content hash so the browser picks up changes between releases. The build includes local scripts, styles and a separate `react/about/index.html` for direct navigation. No application server or SPA fallback is required.
 
 ## React demo development
 

@@ -27,6 +27,41 @@ describe('demo URL synchronization', () => {
         window.history.replaceState(null, '', '/?demo=controlled-bind')
     })
 
+    it.each(['controlled-bind', 'dom-hook', 'scope-component'] as const)(
+        'clears, resets and deletes saved data independently in %s',
+        (tab) => {
+            window.history.replaceState(null, '', '/?demo=' + tab)
+            render(<App />)
+            const controlled = tab === 'controlled-bind'
+            const field = screen.getByLabelText(controlled ? 'Search query' : 'Project name')
+            const key = controlled ? 'searchQuery' : 'projectName'
+            const storageKey = STORAGE_KEYS[tab]
+
+            fireEvent.click(screen.getByRole('button', { name: /Clear values/i }))
+            expect(field.value).toBe('')
+            expect(getHashParams().get(key)).toBe('')
+            expect(getHashParams().get('emailNotifications')).toBe('0')
+            expect(readStoredForm(storageKey)?.values[key]).toBe('')
+            if (!controlled) {
+                expect(getHashParams().get('customReviewLevel')).toBe('')
+            }
+
+            fireEvent.click(screen.getByRole('button', { name: /Reset values/i }))
+            expect(field.value).toBe('City guide')
+            expect(getHashParams().get(key)).toBe('City guide')
+            expect(getHashParams().get('emailNotifications')).toBe('1')
+            expect(readStoredForm(storageKey)?.values[key]).toBe('City guide')
+            if (!controlled) {
+                expect(getHashParams().get('customReviewLevel')).toBe('quick')
+            }
+
+            fireEvent.click(screen.getByRole('button', { name: /Delete saved data/i }))
+            expect(field.value).toBe('City guide')
+            expect(window.location.hash).toBe('')
+            expect(window.localStorage.getItem(storageKey)).toBeNull()
+        }
+    )
+
     it('switches the hash to the target tab saved values', () => {
         writeStoredForm(STORAGE_KEYS['dom-hook'], {
             projectName: 'DOM project',
@@ -119,10 +154,14 @@ describe('demo URL synchronization', () => {
             customReviewed: false,
             customReviewLevel: 'quick'
         }
-        const staleHash = serializeFormValuesToUrlHash(oldValues, {
-            ...initialNativeSettings,
-            ...initialCustomAddon
-        })
+        const staleHash = serializeFormValuesToUrlHash(
+            oldValues,
+            {
+                ...initialNativeSettings,
+                ...initialCustomAddon
+            },
+            true
+        )
 
         writeStoredForm(storageKey, oldValues)
         window.history.replaceState(null, '', `/?demo=scope-component${staleHash}`)
