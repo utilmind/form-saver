@@ -24,6 +24,8 @@ Vanilla Full and Lite, React DOM and initialized jQuery forms support `clearValu
 
 On a `<form>`, both methods dispatch a bubbling, cancelable `reset` event before changing fields. The FormSaver `CustomEvent` carries `detail.action` with `"clear"` for `clearValues()` and `"reset"` for `resetValues()`. Calling `event.preventDefault()` cancels the action and its save. Earlier pending edits keep their own timers. Non-form containers do not emit this event.
 
+In jQuery, [partial resets](./jquery/README.md#partial-resets-and-exclusions) can change `.no-save` fields. Add `.no-reset` directly to each field you want to preserve.
+
 ### Excluding radio groups
 
 Keep all radio buttons with the same `name` in a form under the same exclusion rule. Suppose only SMS has `.no-save` and the user selects it. If FormSaver restores Email from a draft or link, or `resetValues()` checks Email by default, the browser automatically unchecks SMS. Clearing managed options with `clearValues()` leaves the excluded SMS option selected.

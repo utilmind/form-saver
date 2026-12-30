@@ -306,7 +306,36 @@ For single selects, both `resetValues()` and partial `.reset-fields` resets hono
 
 ## Reset buttons
 
-A `<button type="button" class="reset-fields">Reset</button>` uses the same managed reset as `$form.resetValues()` and focuses the first eligible field after success. Standalone `initFormSaverUtils()` works without persistence. A partial reset with `data-reset-block` sends a cancelable `reset` on the target block before applying the existing partial reset rules, including `data-def`.
+On a `<form>`, a `<button type="button" class="reset-fields">Reset</button>` without `data-reset-block` uses the same managed reset as `$form.resetValues()` and focuses the first eligible field after success. Standalone `initFormSaverUtils()` works without persistence.
+
+### Partial resets and exclusions
+
+Use `data-reset-block` to reset just one section. A partial reset checks `.no-reset` on each control. It can change fields excluded from persistence by `.no-save`, even inside a `.no-save` container.
+
+| Classes on an otherwise eligible field | Save and restore | Full reset or `clearValues()` | Partial reset |
+| --- | --- | --- | --- |
+| None | Yes | Yes | Yes |
+| `.no-save` | No | No | Yes |
+| `.no-reset` | Yes | No | No |
+| `.no-save.no-reset` | No | No | No |
+
+Place `.no-reset` directly on each field you want to protect. A parent with `.no-reset` does not protect its children. For radio buttons, apply the same rule to every option in the group.
+
+```html
+<form id="filters">
+    <fieldset id="location">
+        <input name="city" value="Paris" data-def="Rome">
+        <input name="note" class="no-save" value="">
+        <input name="country" class="no-reset" value="France">
+        <input name="privateNote" class="no-save no-reset" value="">
+    </fieldset>
+    <button type="button" class="reset-fields" data-reset-block="#location">Reset location</button>
+</form>
+```
+
+After `$('#filters').initFormSaver({ storageKey: 'filters' })`, **Reset location** sets the city to Rome and clears the note. Both the country and the private note keep their current values. A full `resetValues()` restores Paris and leaves all three other fields alone.
+
+Each target block receives a bubbling, cancelable `reset` before any changes. Call `preventDefault()` to skip that block. A successful partial reset unchecks checkboxes and radios, clears multiple selections and triggers `change` on the affected controls. Normal save settings apply. On a non-form root, a `.reset-fields` button without a selector uses the root as its target block.
 
 **Migration from 3.0.0.** FormSaver no longer looks for an external `$.fn.resetForm` plugin. Use `$form.resetValues()` to restore HTML defaults and `$form.clearValues()` to empty fields. A native reset button still uses the browser’s own reset behavior.
 

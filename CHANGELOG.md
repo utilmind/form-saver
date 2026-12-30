@@ -4,6 +4,7 @@ Vanilla, React and jQuery have independent version numbers. Each entry lists its
 
 ## Unreleased
 
+- Documented how [jQuery partial resets](./jquery/README.md#partial-resets-and-exclusions) handle `.no-save` and `.no-reset` on fields and containers.
 - Vanilla, React DOM and jQuery now handle fields named after form methods such as `querySelectorAll`. Focused edits survive reload even when a field is named `contains`.
 - jQuery 3.1.0 preserves selected disabled options in multiple selects when saving drafts and links, including selections inside disabled groups.
 - Documented [mixed radio groups](./README.md#excluding-radio-groups) and how to exclude every option from FormSaver.
