@@ -15,6 +15,7 @@ import {
     DebugPanel,
     emptyCustomAddon,
     initialCustomAddon,
+    logReset,
     type RegisterDemoTabSave,
     renderNativeSettingsControls,
     STORAGE_KEYS,
@@ -67,7 +68,9 @@ export const ScopeComponentTab = ({ registerSave }: ScopeComponentTabProps) => {
     }, [customForm, refreshSavedJson, saveNativeControls])
 
     const handleClearValues = useCallback((): void => {
-        actions.current?.clearValues()
+        if (!actions.current?.clearValues()) {
+            return
+        }
         customForm.resetValues(emptyCustomAddon)
         customForm.saveForm()
     }, [customForm])
@@ -110,7 +113,12 @@ export const ScopeComponentTab = ({ registerSave }: ScopeComponentTabProps) => {
                         console.error('FormSaverScope demo error:', error)
                     }}
                 >
-                    <form ref={formRef} className="settings-card" onSubmit={handleSubmit}>
+                    <form
+                        ref={formRef}
+                        className="settings-card"
+                        onSubmit={handleSubmit}
+                        onReset={logReset}
+                    >
                         <ValueActions onClear={handleClearValues} onReset={handleResetValues} />
                         {renderNativeSettingsControls('scope')}
                         <CustomAddon form={customForm} />

@@ -173,9 +173,19 @@ A normal save cancels both timers. There is no idle interval. Pending edits are 
 | `restoreUrlHashFromStorage()` | Full only. Rebuild the URL from eligible stored fields without changing the form |
 | `destroy()` | Cancel outstanding work and detach listeners. Call `saveForm()` first to keep pending edits |
 
-Both builds leave excluded fields and HTML defaults intact. `clearValues()` empties text, unchecks checkboxes and radios, deselects multiple options and sets single selects to an empty option or no selection. Native inputs such as range and color normalize empty values. `clearValues()` emits neither `change` nor `reset`. To preserve explicit clears in a Full link, use `urlHash: { writeEmpty: true }`. Compact links can omit emptied fields.
+Both builds leave excluded fields and HTML defaults intact. `clearValues()` empties text, unchecks checkboxes and radios, deselects multiple options and sets single selects to an empty option or no selection. Native inputs such as range and color normalize empty values. Neither method emits `change`. To preserve explicit clears in a Full link, use `urlHash: { writeEmpty: true }`. Compact links can omit emptied fields.
 
-When the root is a form, `resetValues()` dispatches one bubbling, cancelable DOM `reset` event before changing fields. Calling `preventDefault()` makes it return `null` without resetting or saving. Earlier pending edits remain scheduled. Non-form containers reset only their managed fields without a form event. Native reset buttons retain their browser behavior.
+On a form, both methods dispatch a bubbling, cancelable `reset` event before changing fields. The FormSaver `CustomEvent` carries `detail.action` with `clear` or `reset`. Native reset buttons retain their browser behavior and have no FormSaver action. Non-form containers emit no form event.
+
+```js
+form.addEventListener('reset', (event) => {
+    if (event.detail?.action === 'clear' && !confirm('Clear all fields?')) {
+        event.preventDefault()
+    }
+})
+```
+
+Canceling makes the method return `null` without changing fields or saving. Earlier pending edits remain scheduled.
 
 On reset, a single select restores the last explicit `selected` option, even if disabled. Without one, a dropdown selects the first enabled option outside disabled groups. A list with `size > 1` or no enabled choices stays unselected.
 

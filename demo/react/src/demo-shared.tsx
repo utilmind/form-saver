@@ -1,5 +1,5 @@
 import type { FormSaverValuesConstraint, useFormSaver } from 'form-saver-react'
-import { useCallback, useEffect, useState } from 'react'
+import { type FormEvent, useCallback, useEffect, useState } from 'react'
 
 export type DemoTab = 'controlled-bind' | 'dom-hook' | 'scope-component'
 export type DemoMode = 'basic' | 'advanced' | 'expert'
@@ -77,6 +77,12 @@ export const initialCustomAddon: CustomAddonSettings = {
 export const emptyCustomAddon: CustomAddonSettings = {
     customReviewed: false,
     customReviewLevel: null
+}
+
+export function logReset({ nativeEvent }: FormEvent<HTMLFormElement>) {
+    const action = (nativeEvent as Event & { detail?: { action: 'clear' | 'reset' } }).detail
+        ?.action
+    console.log('[FormSaver] reset:', action ?? 'native', nativeEvent)
 }
 
 export const ValueActions = ({

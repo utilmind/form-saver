@@ -465,7 +465,7 @@ test('reset bubbles before changes and cancellation preserves earlier pending ed
     const seen = []
     form.elements.skip.value = 'edited'
     form.parentElement.addEventListener('reset', (event) => {
-        seen.push([event.target === form, event.cancelable, field.value])
+        seen.push([event.target === form, event.cancelable, field.value, event.detail.action])
         if (seen.length === 1) {
             event.preventDefault()
         }
@@ -482,8 +482,9 @@ test('reset bubbles before changes and cancellation preserves earlier pending ed
     assert.equal(form.elements.skip.value, 'edited')
     saver.clearValues()
     assert.deepEqual(seen, [
-        [true, true, 'Berlin'],
-        [true, true, 'Berlin']
+        [true, true, 'Berlin', 'reset'],
+        [true, true, 'Berlin', 'reset'],
+        [true, true, 'Paris', 'clear']
     ])
 })
 
@@ -494,9 +495,30 @@ test('a nested reset does not trigger a second event or write', (t) => {
     form.addEventListener('reset', () => {
         if (++calls === 1) {
             assert.equal(saver.resetValues(), null)
+            assert.equal(saver.clearValues(), null)
         }
     })
     saver.resetValues()
     assert.equal(calls, 1)
     assert.equal(saves.length, 1)
+})
+
+test('clear can be vetoed independently of a reset or browser reset', (t) => {
+    const { form, field, init, saves } = setup(t)
+    const saver = init()
+    const actions = []
+    form.addEventListener('reset', (event) => {
+        actions.push(event.detail?.action)
+        if (event.detail?.action === 'clear') {
+            event.preventDefault()
+        }
+    })
+    field.value = 'Berlin'
+    assert.equal(saver.clearValues(), null)
+    assert.equal(field.value, 'Berlin')
+    assert.deepEqual(saves, [])
+    saver.resetValues()
+    assert.equal(field.value, 'Paris')
+    form.reset()
+    assert.deepEqual(actions, ['clear', 'reset', undefined])
 })

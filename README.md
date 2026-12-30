@@ -18,7 +18,7 @@ FormSaver saves form drafts in the browser and restores them on reload. Choose V
 
 Vanilla Full and Lite, React DOM and initialized jQuery forms support `clearValues()` and `resetValues()`. For an input with `value="Paris"`, clearing saves an empty string and resetting saves Paris. For single selects, reset respects explicit selections, disabled options and list size. Vanilla and React DOM also offer `clearStoredValues()` to remove the draft without editing the form. For URL-only links, enable `urlHash: { writeEmpty: true }` to include explicit clears when reopening a link. If a required `keyField` is empty, the link still fails the integrity check. Controlled React forms keep their existing typed `resetValues(nextValues)` API.
 
-On a `<form>`, `resetValues()` dispatches one bubbling, cancelable `reset` event before restoring managed controls. Call `event.preventDefault()` to skip both the reset and its save. Earlier pending edits keep their own timers. `clearValues()` and resets on non-form containers do not emit this event.
+On a `<form>`, both methods dispatch a bubbling, cancelable `reset` event before changing fields. The FormSaver `CustomEvent` carries `detail.action` with `"clear"` for `clearValues()` and `"reset"` for `resetValues()`. Calling `event.preventDefault()` cancels the action and its save. Earlier pending edits keep their own timers. Non-form containers do not emit this event.
 
 ## Installation
 
@@ -201,7 +201,7 @@ Run one of these commands from the repository root. Each command tests the selec
 
 [form-saver.utilmind.com](https://form-saver.utilmind.com/) uses Vanilla Lite for the note on the home page. Compare [Full](https://form-saver.utilmind.com/vanilla/) and [Lite](https://form-saver.utilmind.com/vanilla/lite/) on the same native HTML form. Each build saves its own local draft. Full also lets you share filters in the URL. The jQuery playground compares local storage, session storage and URL-only mode. Try the Twitter Typeahead city field with both the keyboard and the mouse. The React playground demonstrates all three React APIs. Use sample data in the playgrounds because field values are visible in the URL.
 
-Try **Clear values** to empty the fields, then **Reset values** to restore the defaults. Both actions save the result. **Delete saved data** leaves the current fields unchanged. The React controlled example passes an explicit empty state to `resetValues(emptySettings)`. The DOM hook and Scope examples use `clearValues()` for native controls.
+Open the browser console and try **Clear values** to empty the fields, then **Reset values** to restore the defaults. The DOM demos log each action and its event. Both actions save the result. **Delete saved data** leaves the current fields unchanged. The React controlled example passes an explicit empty state to `resetValues(emptySettings)`. The DOM hook and Scope examples use `clearValues()` for native controls.
 
 For changes to the home page, shared header, Vanilla playground, jQuery playground or React demo, run these commands from the repository root after `npm ci`:
 

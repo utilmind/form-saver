@@ -710,9 +710,20 @@ const result = {
 }
 ```
 
-`clearValues()` empties managed controls and saves immediately without dispatching native reset or change events. It skips ignored controls and preserves HTML defaults. It unchecks checkboxes and radios, clears multiple selections and sets a single select to its empty option or no selection. Use `urlHash: { writeEmpty: true }` to preserve explicit clears in shared links. Controlled `useFormSaver` keeps its existing typed `resetValues(nextValues)` method.
+`clearValues()` empties managed controls and saves immediately without dispatching change events. It skips ignored controls and preserves HTML defaults. It unchecks checkboxes and radios, clears multiple selections and sets a single select to its empty option or no selection. Use `urlHash: { writeEmpty: true }` to preserve explicit clears in shared links. Controlled `useFormSaver` keeps its existing typed `resetValues(nextValues)` method.
 
-On a form, `resetValues()` dispatches a bubbling, cancelable DOM `reset` event even with a control named `reset`. React `onReset` and DOM listeners can call `preventDefault()` to skip both the reset and its save. The method then returns `null` and leaves earlier edits scheduled. Otherwise it restores and saves only managed controls.
+On a form, each method dispatches a bubbling, cancelable DOM `reset` event even with a control named `reset`. React `onReset` and DOM listeners can call `preventDefault()` to skip both the reset and its save. The method then returns `null` and leaves earlier edits scheduled. Otherwise it updates and saves only managed controls.
+
+Read `event.nativeEvent.detail.action` in React. FormSaver sets `clear` for `clearValues()` and `reset` for `resetValues()`. A browser reset has no FormSaver action.
+
+```tsx
+function onReset(event: React.FormEvent<HTMLFormElement>) {
+    const source = event.nativeEvent as Event & { detail?: { action: 'clear' | 'reset' } }
+    if (source.detail?.action === 'clear' && !confirm('Clear all fields?')) {
+        event.preventDefault()
+    }
+}
+```
 
 **Migration from 0.4.0.** The event is script-generated (`isTrusted === false`). Ignored fields now keep their values. Use a native reset button if you need browser-wide form reset behavior. To persist current values after canceling a reset, explicitly call `saveForm()`.
 

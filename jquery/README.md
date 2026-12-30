@@ -281,7 +281,20 @@ $form.resetValues(); // Restore HTML defaults and save.
 
 Both methods return the jQuery collection and apply to each initialized root. They skip excluded controls, buttons and fields marked `.no-reset`. Passwords follow `includePasswords`. Clearing unchecks checkboxes and radios, clears text and multiple selections, and selects an empty option in single selects if available. Otherwise the select has no selection. The browser normalizes empty range and color values.
 
-Both methods synchronize Twitter Typeahead inputs, trigger `change` after updating the controls and save once immediately, replacing a pending save. They leave HTML defaults intact and ignore `data-def`. On a form, `resetValues()` first dispatches a bubbling, cancelable DOM `reset` event. Calling `event.preventDefault()` skips the changes, notifications and save for that form. Earlier pending edits keep their timers. `clearValues()` and `resetValues()` on a non-form container emit no form reset event. Use `urlHash: { writeEmpty: true }` when shared links should explicitly clear empty fields.
+Both methods synchronize Twitter Typeahead inputs, trigger `change` after updating the controls and save once immediately, replacing a pending save. They leave HTML defaults intact and ignore `data-def`. On a form, both methods first dispatch a bubbling, cancelable DOM `reset` event. Calling `event.preventDefault()` skips the changes, notifications and save for that form. Earlier pending edits keep their timers. `clearValues()` and `resetValues()` on a non-form container emit no form reset event. Use `urlHash: { writeEmpty: true }` when shared links should explicitly clear empty fields.
+
+Read `event.originalEvent.detail.action` in jQuery. FormSaver sets it to `clear` for `clearValues()` or `reset` for `resetValues()` and `.reset-fields`. Check for the original event and detail because browser resets and jQuery triggers may lack them.
+
+```js
+$form.on('reset', function (event) {
+    var source = event.originalEvent;
+    var action = source && source.detail && source.detail.action;
+    console.log('[FormSaver] reset:', action || 'native', event);
+    if (action === 'clear' && !confirm('Clear all fields?')) {
+        event.preventDefault();
+    }
+});
+```
 
 For single selects, both `resetValues()` and partial `.reset-fields` resets honor the last explicit `selected` option. Otherwise a dropdown selects the first enabled choice outside disabled groups. A list with `size > 1` stays unselected without an explicit default. Partial resets still clear multiple selections.
 

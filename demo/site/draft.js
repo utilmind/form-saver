@@ -20,6 +20,10 @@
             }
         });
 
+    form.addEventListener('reset', function (event) {
+        console.log('[FormSaver] reset:', (event.detail && event.detail.action) || 'native', event);
+    });
+
     note.oninput = function () {
         status.textContent = 'Saving…';
     };

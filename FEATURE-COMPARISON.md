@@ -22,7 +22,7 @@ Choose `useFormSaver` for controlled React state. For a direct comparison with `
 | Shared drafts | Full writes eligible fields from the current container to the URL | Other saved keys can remain in storage without appearing in the link |
 | Framework features | None | React controlled inputs and jQuery Typeahead stay in their adapters |
 
-On form roots, Vanilla, React DOM and jQuery `resetValues()` dispatch a bubbling, cancelable `reset` event. `preventDefault()` cancels both the reset and its save. `clearValues()` emits no reset event. Non-form scopes reset without a form event.
+On form roots, Vanilla, React DOM and jQuery dispatch one bubbling, cancelable `reset` event for each call. Read `detail.action` on the DOM event (`nativeEvent` in React or `originalEvent` in jQuery). Its value is `clear` for `clearValues()` and `reset` for `resetValues()`. Calling `preventDefault()` cancels the operation and its save. Non-form scopes emit no form event.
 
 In the upcoming release, Vanilla, React DOM and jQuery reset single selects to the last explicit `selected` option. Without one, a dropdown selects the first enabled option outside disabled groups, while a list with `size > 1` has no selection.
 

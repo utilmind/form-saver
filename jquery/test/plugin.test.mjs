@@ -607,10 +607,10 @@ for (const file of [pkg.main, pkg.unpkg]) {
                 form.initFormSaver({ storageKey: 'draft', urlHash: true, restoreOnInit: false })
                 form.find('input').val('edited').on('change', changes)
                 const hash = window.location.hash
-                let events = 0
+                const actions = []
                 form.parent().on('reset', (event) => {
-                    ++events
-                    if (events === 1) {
+                    actions.push(event.originalEvent.detail.action)
+                    if (actions.length === 1 || actions.length === 3) {
                         event.preventDefault()
                     }
                 })
@@ -623,7 +623,7 @@ for (const file of [pkg.main, pkg.unpkg]) {
                 }
                 reset()
                 clock.tick(31000)
-                assert.equal(events, 1)
+                assert.deepEqual(actions, ['reset'])
                 assert.equal(form[0].elements.city.value, 'edited')
                 assert.equal(changes.mock.callCount(), 0)
                 assert.equal(widget.mock.callCount(), 0)
@@ -631,15 +631,25 @@ for (const file of [pkg.main, pkg.unpkg]) {
                 assert.equal(window.location.hash, hash)
                 reset()
                 clock.tick(31000)
-                assert.equal(events, 2)
+                assert.deepEqual(actions, ['reset', 'reset'])
                 assert.equal(form[0].elements.city.value, 'Paris')
                 assert.equal(form[0].elements.skip.value, 'edited')
                 assert.equal(form[0].elements.keep.value, 'edited')
                 assert.equal(changes.mock.callCount(), 1)
                 assert.equal(widget.mock.callCount(), 1)
                 assert.equal(writes.mock.callCount(), 1)
+                const savedHash = window.location.hash
+                assert.equal(form.clearValues(), form)
+                clock.tick(31000)
+                assert.equal(form[0].elements.city.value, 'Paris')
+                assert.equal(changes.mock.callCount(), 1)
+                assert.equal(widget.mock.callCount(), 1)
+                assert.equal(writes.mock.callCount(), 1)
+                assert.equal(window.location.hash, savedHash)
                 form.clearValues()
-                assert.equal(events, 2)
+                assert.equal(form[0].elements.city.value, '')
+                assert.equal(writes.mock.callCount(), 2)
+                assert.deepEqual(actions, ['reset', 'reset', 'clear', 'clear'])
             })
         }
 

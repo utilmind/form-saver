@@ -379,10 +379,9 @@ for (const storage of ['local', false]) {
         const saver = init({ storage })
         const before = window.localStorage.getItem('draft')
         fields.font.value = 'Georgia'
-        fields.font.form.addEventListener('reset', (event) => event.preventDefault(), {
-            once: true
-        })
+        fields.font.form.addEventListener('reset', (event) => event.preventDefault())
         assert.equal(saver.resetValues(), null)
+        assert.equal(saver.clearValues(), null)
         assert.equal(fields.font.value, 'Georgia')
         assert.equal(window.localStorage.getItem('draft'), before)
         assert.equal(location.hash, '#map&font=Verdana')

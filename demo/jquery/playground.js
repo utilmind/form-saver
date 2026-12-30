@@ -90,22 +90,33 @@
         save();
     });
 
-    function showValues(message) {
+    var resetEvent;
+    form.on('reset', function (event) {
+        resetEvent = event.originalEvent;
+        var action = resetEvent && resetEvent.detail && resetEvent.detail.action;
+        console.log('[FormSaver] reset:', action || 'native', event);
+    });
+
+    function applyValues(method) {
+        resetEvent = null;
+        form[method]();
+        if (!resetEvent || resetEvent.defaultPrevented) {
+            return;
+        }
         cleared = false;
-        // Both actions save immediately after their change notifications.
         clearTimeout(timer);
         inspect();
-        status.text(message);
+        status.text(resetEvent.detail.action === 'clear'
+            ? 'clearValues() emptied the fields and saved the result.'
+            : 'resetValues() restored the defaults, including Paris.');
     }
 
     $('#clear-values').on('click', function () {
-        form.clearValues();
-        showValues('clearValues() emptied the fields and saved the result.');
+        applyValues('clearValues');
     });
 
     $('#reset-values').on('click', function () {
-        form.resetValues();
-        showValues('resetValues() restored the defaults, including Paris.');
+        applyValues('resetValues');
     });
 
     function clearSaved() {

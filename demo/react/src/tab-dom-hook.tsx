@@ -7,6 +7,7 @@ import {
     DebugPanel,
     emptyCustomAddon,
     initialCustomAddon,
+    logReset,
     type RegisterDemoTabSave,
     renderNativeSettingsControls,
     STORAGE_KEYS,
@@ -58,7 +59,9 @@ export const DomHookTab = ({ registerSave }: DomHookTabProps) => {
     }, [customForm, domForm, refreshSavedJson])
 
     const handleClearValues = useCallback((): void => {
-        domForm.clearValues()
+        if (!domForm.clearValues()) {
+            return
+        }
         customForm.resetValues(emptyCustomAddon)
         customForm.saveForm()
     }, [customForm, domForm])
@@ -91,7 +94,12 @@ export const DomHookTab = ({ registerSave }: DomHookTabProps) => {
                 </span>
             </div>
             <section className="layout-grid">
-                <form ref={domForm.ref} className="settings-card" onSubmit={handleSubmit}>
+                <form
+                    ref={domForm.ref}
+                    className="settings-card"
+                    onSubmit={handleSubmit}
+                    onReset={logReset}
+                >
                     <ValueActions onClear={handleClearValues} onReset={handleResetValues} />
                     {renderNativeSettingsControls('dom-hook')}
                     <CustomAddon form={customForm} />

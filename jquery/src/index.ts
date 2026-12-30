@@ -575,7 +575,7 @@ $.fn.initFormSaverUtils = function () {
                 return
             }
             block.each(function () {
-                if (!requestReset(this, true)) {
+                if (!requestReset(this, 'reset', true)) {
                     return
                 }
                 const inputs = $(this).find(fields).not('.no-reset')
@@ -674,7 +674,11 @@ function resetValues(forms: JQuery, clear: boolean, button = false) {
     return forms.each(function () {
         const form = $(this)
         const config = form.data(init) as FormSaverOptions | undefined
-        if ((!config && !button) || form.data(loading) || (!clear && !requestReset(this))) {
+        if (
+            (!config && !button) ||
+            form.data(loading) ||
+            !requestReset(this, clear ? 'clear' : 'reset')
+        ) {
             return
         }
 

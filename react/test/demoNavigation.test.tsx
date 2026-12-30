@@ -67,6 +67,11 @@ describe('demo URL synchronization', () => {
         (tab) => {
             window.history.replaceState(null, '', '/?demo=' + tab)
             const { container } = render(<App />)
+            container.addEventListener('reset', (event) => event.preventDefault(), { once: true })
+            const initial = window.localStorage.getItem(STORAGE_KEYS[tab])
+            fireEvent.click(screen.getByRole('button', { name: /Clear values/i }))
+            expect(screen.getByLabelText('Project name').value).toBe('City guide')
+            expect(window.localStorage.getItem(STORAGE_KEYS[tab])).toBe(initial)
             fireEvent.click(screen.getByRole('button', { name: /Clear values/i }))
             const before = window.localStorage.getItem(STORAGE_KEYS[tab])
             const hash = window.location.hash

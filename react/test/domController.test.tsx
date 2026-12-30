@@ -225,9 +225,15 @@ it('leaves drafts and links untouched when initial restoration is disabled in bo
     expect(dom.result.current.getValues().city).toBe('Kyiv')
 })
 
-it('clears managed DOM fields and persists once without a native reset', () => {
+it('lets React cancel a clear without suppressing the next clear or reset', () => {
     const onSave = vi.fn()
-    const onReset = vi.fn()
+    const actions: string[] = []
+    const onReset = (event: React.FormEvent<HTMLFormElement>) => {
+        actions.push((event.nativeEvent as CustomEvent<{ action: string }>).detail.action)
+        if (actions.length === 1) {
+            event.preventDefault()
+        }
+    }
     const { result } = renderHook(() =>
         useFormSaverDom<HTMLFormElement>({
             storageKey,
@@ -251,13 +257,19 @@ it('clears managed DOM fields and persists once without a native reset', () => {
             </div>
         </form>
     )
+    act(() => {
+        expect(result.current.clearValues()).toBeNull()
+    })
+    expect(result.current.getValues().reset).toBe('Paris')
+    expect(onSave).not.toHaveBeenCalled()
+    expect(readStoredForm(storageKey)).toBeNull()
     fireEvent.input(view.getByDisplayValue('Paris'), { target: { value: 'Berlin' } })
     const empty = { reset: '', flag: false, mode: null, color: '' }
     act(() => {
         expect(result.current.clearValues()?.values).toEqual(empty)
         vi.advanceTimersByTime(31000)
     })
-    expect(onReset).not.toHaveBeenCalled()
+    expect(actions).toEqual(['clear', 'clear'])
     expect(onSave).toHaveBeenCalledTimes(1)
     expect(readStoredForm(storageKey)?.values).toEqual(empty)
     expect(window.location.hash).toContain('reset=')
@@ -266,7 +278,7 @@ it('clears managed DOM fields and persists once without a native reset', () => {
     act(() => {
         result.current.resetValues()
     })
-    expect(onReset).toHaveBeenCalledTimes(1)
+    expect(actions).toEqual(['clear', 'clear', 'reset'])
     expect(result.current.getValues()).toEqual({
         reset: 'Paris',
         flag: true,
@@ -286,6 +298,8 @@ it('exposes scoped actions without taking over the child ref', () => {
         </FormSaverScope>
     )
     const city = view.getByRole('textbox') as HTMLInputElement
+    const onReset = vi.fn()
+    view.container.addEventListener('reset', onReset)
     expect(element.current?.contains(city)).toBe(true)
     act(() => {
         actions.current?.clearValues()
@@ -296,6 +310,7 @@ it('exposes scoped actions without taking over the child ref', () => {
         actions.current?.resetValues()
     })
     expect(city.value).toBe('Paris')
+    expect(onReset).not.toHaveBeenCalled()
     view.unmount()
     expect(actions.current).toBeNull()
 })

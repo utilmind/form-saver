@@ -30,6 +30,10 @@
         document.getElementById('hash').textContent = location.hash || 'No hash';
     }
 
+    form.addEventListener('reset', function (event) {
+        console.log('[FormSaver] reset:', (event.detail && event.detail.action) || 'native', event);
+    });
+
     form.oninput = function () {
         pending = true;
     };

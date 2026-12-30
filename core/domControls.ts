@@ -301,10 +301,10 @@ export const restoreDomFormValues = (
     }
 }
 
-// Match the browser's reentrancy guard if an onReset handler calls resetValues().
+// Match the browser's reentrancy guard if an onReset handler calls either method.
 const resetting = new WeakSet<HTMLElement>()
 
-export function requestReset(root: HTMLElement, partial = false) {
+export function requestReset(root: HTMLElement, action: 'reset' | 'clear', partial = false) {
     if (!partial && !(root instanceof window.HTMLFormElement)) {
         return true
     }
@@ -314,7 +314,11 @@ export function requestReset(root: HTMLElement, partial = false) {
     resetting.add(root)
     try {
         // Named fields can shadow form methods. Dispatch without resetting excluded fields.
-        const event = new window.Event('reset', { bubbles: true, cancelable: true })
+        const event = new window.CustomEvent('reset', {
+            bubbles: true,
+            cancelable: true,
+            detail: { action }
+        })
         return window.EventTarget.prototype.dispatchEvent.call(root, event)
     } finally {
         resetting.delete(root)
@@ -322,7 +326,7 @@ export function requestReset(root: HTMLElement, partial = false) {
 }
 
 export function resetManagedValues(root: HTMLElement, options: DomControlOptions, clear = false) {
-    if (!clear && !requestReset(root)) {
+    if (!requestReset(root, clear ? 'clear' : 'reset')) {
         return false
     }
     resetDomControls(root, options, clear)
