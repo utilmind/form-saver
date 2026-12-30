@@ -197,7 +197,7 @@ Run one of these commands from the repository root. Each command tests the selec
 
 ## Public demo
 
-[form-saver.utilmind.com](https://form-saver.utilmind.com/) uses Vanilla Lite for the note on the home page. Compare [Full](https://form-saver.utilmind.com/vanilla/) and [Lite](https://form-saver.utilmind.com/vanilla/lite/) on the same native HTML form. Each build saves its own local draft. Full also lets you share filters in the URL. The jQuery playground compares local storage, session storage and URL-only mode. The React playground demonstrates all three React APIs. Use sample data in the playgrounds because field values are visible in the URL.
+[form-saver.utilmind.com](https://form-saver.utilmind.com/) uses Vanilla Lite for the note on the home page. Compare [Full](https://form-saver.utilmind.com/vanilla/) and [Lite](https://form-saver.utilmind.com/vanilla/lite/) on the same native HTML form. Each build saves its own local draft. Full also lets you share filters in the URL. The jQuery playground compares local storage, session storage and URL-only mode. Try the Twitter Typeahead city field with both the keyboard and the mouse. The React playground demonstrates all three React APIs. Use sample data in the playgrounds because field values are visible in the URL.
 
 Try **Clear values** to empty the fields, then **Reset values** to restore the defaults. Both actions save the result. **Delete saved data** leaves the current fields unchanged. The React controlled example passes an explicit empty state to `resetValues(emptySettings)`. The DOM hook and Scope examples use `clearValues()` for native controls.
 

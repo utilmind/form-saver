@@ -336,6 +336,31 @@ input {
 .hash-head h3 {
     margin: 0;
 }
+.jq .twitter-typeahead {
+    width: 100%;
+}
+.jq .tt-menu {
+    width: 100%;
+    margin-top: 0.25rem;
+    padding: 0.3rem;
+    background: white;
+    border: 1px solid #d5dffd;
+    border-radius: 0.65rem;
+    box-shadow: 0 0.5rem 1.25rem #1929551a;
+}
+.jq .tt-suggestion {
+    cursor: pointer;
+    border-radius: 0.4rem;
+    padding: 0.55rem 0.75rem;
+}
+.jq .tt-suggestion:hover,
+.jq .tt-cursor {
+    color: #243eaa;
+    background: #edf2ff;
+}
+.jq #city-help {
+    color: #52617b;
+}
 .hash-head button {
     padding: 0.55rem 0.8rem;
     font-size: 0.9rem;

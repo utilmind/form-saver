@@ -45,6 +45,22 @@
         }, 150);
     }
 
+    // Initialize the widget before FormSaver restores the draft.
+    var cities = ['Amsterdam', 'Barcelona', 'Berlin', 'Brussels', 'Budapest', 'Kyiv',
+        'Lisbon', 'London', 'Los Angeles', 'Madrid', 'New York', 'Paris', 'Prague', 'Rome', 'Tokyo'];
+    $('#city').typeahead({hint: false, highlight: true}, {
+        name: 'cities',
+        source: function (query, suggest) {
+            var prefix = query.toLowerCase();
+            suggest(cities.filter(function (city) {
+                return city.toLowerCase().indexOf(prefix) === 0;
+            }));
+        }
+    }).on('typeahead:select typeahead:autocomplete', function () {
+        // A suggestion can change the value without blurring the input.
+        $(this).trigger('change');
+    });
+
     var startup = 'Ready. Change a field to try autosave.';
     form.on('restore', function () {
         startup = 'Restored saved settings.';
@@ -89,7 +105,7 @@
 
     $('#reset-values').on('click', function () {
         form.resetValues();
-        showValues('resetValues() restored City guide, email notifications, Basic and Comfortable.');
+        showValues('resetValues() restored the defaults, including Paris.');
     });
 
     function clearSaved() {

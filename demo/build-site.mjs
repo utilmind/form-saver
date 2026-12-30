@@ -8,6 +8,7 @@ const require = createRequire(new URL('../jquery/package.json', import.meta.url)
 const { version: vanillaVersion } = require('../vanilla/package.json')
 const { version } = require('../jquery/package.json')
 const jqueryDir = dirname(require.resolve('jquery'))
+const typeaheadDir = dirname(require.resolve('typeahead.js'))
 const revisions = new Map()
 const out = 'demo/dist'
 const header = await readFile('demo/site/header.html', 'utf8')
@@ -26,6 +27,8 @@ for (const [source, target] of [
     ['vanilla/dist/form-saver.lite.min.js', 'assets/form-saver.lite.min.js'],
     ['demo/jquery/playground.js', 'assets/playground.js'],
     [join(jqueryDir, 'jquery.min.js'), 'assets/jquery.min.js'],
+    [join(typeaheadDir, 'typeahead.jquery.min.js'), 'assets/typeahead.jquery.min.js'],
+    [join(typeaheadDir, '..', 'LICENSE'), 'assets/typeahead.LICENSE.txt'],
     ['jquery/dist/form-saver.js', 'assets/form-saver.js'],
     ['jquery/dist/form-saver.src.js', 'assets/form-saver.src.js'],
     ['LICENSE.txt', 'LICENSE.txt']

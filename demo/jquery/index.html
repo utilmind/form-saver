@@ -6,6 +6,7 @@
     <title>jQuery playground · FormSaver</title>
     <meta name="description" content="Try the FormSaver jQuery plugin with localStorage, sessionStorage and URL hashes. Inspect the saved result and reload a draft.">
     <script defer src="/assets/jquery.min.js"></script>
+    <script defer src="/assets/typeahead.jquery.min.js"></script>
     <script defer src="/assets/form-saver.js"></script>
     <script defer src="/assets/playground.js"></script>
 </head>
@@ -31,6 +32,11 @@
             <div class="form-row">
                 <label for="query">Search query</label>
                 <input type="text" id="query" name="searchQuery" value="City guide" placeholder="Try C++ &amp; JavaScript">
+            </div>
+            <div class="form-row">
+                <label for="city">Twitter Typeahead</label>
+                <input type="text" id="city" name="city" value="Paris" placeholder="Search cities" aria-describedby="city-help">
+                <small id="city-help">Type “Lo” and choose a city. Reload to restore it, or reset to Paris.</small>
             </div>
             <div class="form-row checkbox-row">
                 <label><input type="checkbox" name="emailNotifications" checked> Email notifications</label>

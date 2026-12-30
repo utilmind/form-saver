@@ -57,7 +57,7 @@ for (const path of ['/', '/vanilla/', '/vanilla/lite/', '/jquery/', '/react/', '
 for (const mode of ['local', 'session', 'url']) {
     test('saves and resets a jQuery form in ' + mode + ' mode', async (t) => {
         const { window } = new JSDOM(readAsset('/jquery/'), {
-            url: base + '/jquery/?mode=' + mode,
+            url: base + '/jquery/?mode=' + mode + '#city=Berlin',
             runScripts: 'outside-only'
         })
         t.after(() => window.close())
@@ -68,8 +68,18 @@ for (const mode of ['local', 'session', 'url']) {
         }
 
         const $ = window.jQuery
+        const city = $('#city')
+        assert.equal(city.typeahead('val'), 'Berlin')
+        city.trigger('focus').val('Lo').trigger('input')
+        $('.tt-suggestion').first().trigger('click')
+        assert.equal(city.typeahead('val'), 'London')
+        await delay(200)
+        assert.equal(
+            new window.URLSearchParams(window.location.hash.slice(1)).get('city'),
+            'London'
+        )
         $('#query').val('C++ & maps').trigger('change')
-        await new Promise((resolve) => window.setTimeout(resolve, 200))
+        await delay(200)
         assert.equal(
             new window.URLSearchParams(window.location.hash.slice(1)).get('searchQuery'),
             'C++ & maps'
@@ -77,6 +87,7 @@ for (const mode of ['local', 'session', 'url']) {
         assert.equal(window.localStorage.length, mode === 'local' ? 1 : 0)
         assert.equal(window.sessionStorage.length, mode === 'session' ? 1 : 0)
         $('#clear-values').trigger('click')
+        assert.equal(city.typeahead('val'), '')
         assert.equal($('#query').val(), '')
         assert.equal($('#settings :checked').length, 0)
         assert.equal($('#density')[0].selectedIndex, -1)
@@ -85,6 +96,7 @@ for (const mode of ['local', 'session', 'url']) {
             ''
         )
         $('#reset-values').trigger('click')
+        assert.equal(city.typeahead('val'), 'Paris')
         assert.equal($('#query').val(), 'City guide')
         assert.equal($('[name=mode]:checked').val(), 'basic')
         assert.ok($('[name=emailNotifications]').prop('checked'))
