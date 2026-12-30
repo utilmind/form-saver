@@ -2,6 +2,11 @@
 
 Vanilla, React and jQuery have independent version numbers. Each entry lists its own release status.
 
+## Unreleased
+
+- Vanilla Full, Vanilla Lite and React DOM add `clearValues()` to empty managed controls and persist the result. React scopes can expose clear and reset through `actionsRef`. Controlled React is unchanged.
+- jQuery adds chainable `clearValues()` and `resetValues()` with Typeahead synchronization, change notifications and one immediate save. The existing reset buttons keep their previous behavior.
+
 ## form-saver-vanilla 0.1.0 — 2026-12-29
 
 - First release for native HTML forms. [Full and Lite](./vanilla/README.md) ship in one package with ES modules, standalone browser scripts and TypeScript declarations. Neither build needs a runtime dependency.

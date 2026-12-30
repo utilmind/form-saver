@@ -142,6 +142,14 @@ export const useFormSaverDom = <TRoot extends HTMLElement = HTMLElement>(
         () => ({
             getValues: () => (root ? collectDomFormValues(root, controlOptions) : {}),
 
+            clearValues() {
+                if (!root) {
+                    return null
+                }
+                resetDomControls(root, controlOptions, true)
+                return methods.saveForm()
+            },
+
             resetValues() {
                 if (!root) {
                     return null

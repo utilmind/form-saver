@@ -28,6 +28,8 @@ interface JQuery {
     initFormSaver(options: FormSaverOptions): this
     initFormSaverUtils(): this
     saveForm(): this
+    resetValues(): this
+    clearValues(): this
 }
 
 declare function saveForm(form: FormSaverTarget, options: FormSaverOptions): string | undefined

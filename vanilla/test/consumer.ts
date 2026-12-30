@@ -22,6 +22,8 @@ export function connect(full: HTMLElement, lite: HTMLElement) {
     const local: FormSaverLiteOptions = { storageKey: 'settings', debounceMs: 250 }
     const shareable: FormSaver = initFormSaver(full, options)
     const settings: FormSaverLite = initLite(lite, local)
+    shareable.clearValues()
+    settings.clearValues()
     shareable.clearUrlHashValues()
     return settings.getValues()
 }

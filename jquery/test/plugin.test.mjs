@@ -84,6 +84,96 @@ for (const file of [pkg.main, pkg.unpkg]) {
             assert.equal(typeof window.saveForm, 'function')
         })
 
+        test('clears and resets managed fields with Typeahead and one save per operation', (t) => {
+            const window = loadPlugin(t, source)
+            const $ = window.jQuery
+            const clock = useClock(t, window)
+            const form = $('#filters').html(`
+                <input name="city" class="tt-input" value="Paris" data-def="Kyiv">
+                <textarea name="note">Hello</textarea>
+                <input name="flag" type="checkbox" checked>
+                <input name="mode" type="radio" value="null" checked>
+                <select name="sort"><option>A<option selected>B</select>
+                <select name="tags" multiple><option selected>X<option selected>Y</select>
+                <input class="no-reset" name="keep" value="initial">
+                <div class="no-save"><input name="secret" value="private"></div>
+                <input name="locked" readonly value="original">
+                <input name="pass" type="password" value="protected">
+                <input type="submit" name="submit" value="Go">`)
+            const calls = []
+            $.fn.typeahead = function (cmd, value) {
+                calls.push([cmd, value])
+                return this.val(value).trigger('change')
+            }
+            const writes = t.mock.method(window.Storage.prototype, 'setItem')
+            form.initFormSaver({
+                storageKey: 'draft',
+                urlHash: { keepPrefix: true, writeEmpty: true },
+                restoreOnInit: false
+            })
+            const fields = form[0].elements
+            fields.keep.value = 'edited'
+            form.find('.tt-input').val('Berlin').trigger('change')
+            const changes = []
+            form.find('textarea').on('change', () => changes.push(fields.sort.value))
+            const read = () => JSON.parse(window.localStorage.getItem('draft')).values
+            assert.equal(form.clearValues(), form)
+            assert.equal(fields.city.value, '')
+            assert.equal(fields.sort.selectedIndex, -1)
+            assert.equal(fields.tags.selectedIndex, -1)
+            assert.equal(fields.mode.checked, false)
+            assert.equal(fields.flag.checked, false)
+            assert.equal(read().city, '')
+            assert.equal(read().mode, null)
+            assert.equal(read().flag, 0)
+            assert.equal(read().sort, '')
+            assert.deepEqual(JSON.parse(read().tags), [])
+            assert.ok(window.location.hash.startsWith('#50.4501,30.5234,12z&city=&'))
+            assert.equal(writes.mock.callCount(), 1)
+            assert.equal(form.resetValues(), form)
+            clock.tick(31000)
+            assert.equal(writes.mock.callCount(), 2)
+            assert.deepEqual(changes, ['', 'B'])
+            assert.deepEqual(calls, [
+                ['val', ''],
+                ['val', 'Paris']
+            ])
+            assert.equal(fields.mode.checked, true)
+            assert.equal(fields.flag.checked, true)
+            assert.equal(read().mode, 'null')
+            assert.equal(read().note, 'Hello')
+            assert.deepEqual(JSON.parse(read().tags), ['X', 'Y'])
+            assert.equal(fields.keep.value, 'edited')
+            assert.equal(fields.secret.value, 'private')
+            assert.equal(fields.locked.value, 'original')
+            assert.equal(fields.pass.value, 'protected')
+            assert.equal(fields.submit.value, 'Go')
+        })
+
+        test('clears URL-only forms including empty options and opted-in passwords', (t) => {
+            const window = loadPlugin(t, source)
+            const form = window
+                .jQuery('#filters')
+                .html(
+                    '<input name="reset" value="Paris"><input name="pass" type="password" value="secret">' +
+                        '<select name="size"><option>M<option value="">Choose</select>'
+                )
+            form.initFormSaver({
+                storage: false,
+                urlHash: { writeEmpty: true },
+                includePasswords: true,
+                restoreOnInit: false
+            })
+            form.clearValues()
+            assert.equal(form[0].elements.size.selectedIndex, 1)
+            assert.equal(form[0].elements.pass.value, '')
+            assert.equal(window.location.hash, '#reset=&pass=&size=')
+            form.resetValues()
+            assert.equal(form[0].elements.size.selectedIndex, 0)
+            assert.equal(form[0].elements.reset.value, 'Paris')
+            assert.equal(window.localStorage.length, 0)
+        })
+
         test('keeps ignored subtrees and focused autosave without modern DOM helpers', (t) => {
             const window = loadPlugin(t, source, (page) => {
                 page.Element.prototype.closest = undefined

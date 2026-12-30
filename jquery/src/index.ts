@@ -3,6 +3,7 @@ import { createEditTimers } from '../../core/domController.js'
 import {
     DEF_DOM_CONTROL_SELECTOR,
     isPersistableInput,
+    resetControl,
     type SupportedControl as Control
 } from '../../core/domControls.js'
 import { getField } from '../../core/fields.js'
@@ -30,7 +31,7 @@ type Plugins = JQuery & {
     typeahead?: (command: string, value: unknown) => void
     resetForm?: () => void
 }
-type Trigger = 'input' | 'change' | 'autosave' | 'beforeunload'
+type Trigger = 'input' | 'change' | 'autosave' | 'reset' | 'beforeunload'
 
 function delay(value: unknown, fallback: number) {
     const n = parseInt(String(value))
@@ -267,7 +268,7 @@ function save(form: JQuery, config: FormSaverOptions, trigger?: Trigger) {
         return write()
     }
     const wait =
-        unloading || trigger === 'autosave' || (!storage && !trigger)
+        unloading || trigger === 'autosave' || trigger === 'reset' || (!storage && !trigger)
             ? 0
             : delay(
                   config.debounceMs,
@@ -543,6 +544,12 @@ window.removeStoredJsonKeys = (key, names, area) => {
     }
 }
 
+function syncTypeahead(el: Plugins, value: string) {
+    if (el.typeahead && el.hasClass('tt-input')) {
+        el.typeahead('val', value)
+    }
+}
+
 $.fn.initFormSaverUtils = function () {
     return this.each(function (_, root) {
         const isForm = root instanceof HTMLFormElement
@@ -569,9 +576,7 @@ $.fn.initFormSaverUtils = function () {
                     const el = $(this) as Plugins
                     const field = this as HTMLInputElement
                     field.value = (el.data('def') as string) || field.defaultValue
-                    if (el.typeahead && el.hasClass('tt-input')) {
-                        el.typeahead('val', field.value)
-                    }
+                    syncTypeahead(el, field.value)
                 })
                 inputs.filter(':checked').prop('checked', false)
                 inputs.filter('select').each(function () {
@@ -666,6 +671,40 @@ $.fn.initFormSaver = function (options: FormSaverOptions) {
         window.addEventListener('beforeunload', () => edit('beforeunload'))
         form.initFormSaverUtils()
     })
+}
+
+function resetValues(forms: JQuery, clear: boolean) {
+    return forms.each(function () {
+        const form = $(this)
+        const config = form.data(init) as FormSaverOptions | undefined
+        if (!config || form.data(loading)) {
+            return
+        }
+
+        const inputs = $(scan(form, config.includePasswords)).not(
+            '.no-reset,:button,:submit,:reset'
+        )
+        // Let widgets update dependent controls before saving the final state once.
+        form.data(loading, 1)
+        try {
+            inputs.each(function () {
+                resetControl(this, clear)
+                syncTypeahead($(this), this.value)
+            })
+            inputs.trigger('change')
+        } finally {
+            form.data(loading, 0)
+        }
+        save(form, config, 'reset')
+    })
+}
+
+$.fn.clearValues = function () {
+    return resetValues(this, true)
+}
+
+$.fn.resetValues = function () {
+    return resetValues(this, false)
 }
 
 $.fn.saveForm = function () {

@@ -63,6 +63,7 @@ export interface UseFormSaverDomResult<TRoot extends HTMLElement = HTMLElement> 
     saveForm: () => StoredFormSaverData<FormSaverValues> | null
     loadForm: () => StoredFormSaverData<FormSaverValues> | null
     resetValues: () => StoredFormSaverData<FormSaverValues> | null
+    clearValues: () => StoredFormSaverData<FormSaverValues> | null
     clearStoredValues: () => void
     clearUrlHashValues: () => void
     restoreUrlHashFromStorage: () => StoredFormSaverData<FormSaverValues> | null

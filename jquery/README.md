@@ -267,9 +267,21 @@ The adapter build includes `form-saver.d.ts`. For a TypeScript application using
 /// <reference types="form-saver-jquery" />
 ```
 
-This adds the three jQuery methods and the four global helpers to the type system. Continue loading the scripts in the browser as described above.
+This adds the jQuery methods and the four global helpers to the type system. Continue loading the scripts in the browser as described above.
 
 From the repository root, run `npm test --workspace form-saver-jquery` to build and test both scripts. Run `npm run size` to compare minified, gzip and Brotli sizes.
+
+## Clear and reset values (unreleased)
+
+```js
+var $form = $('#filters').initFormSaver({ storageKey: 'filters' });
+$form.clearValues(); // Empty the controls and save.
+$form.resetValues(); // Restore HTML defaults and save.
+```
+
+Both methods return the jQuery collection and apply to each initialized root. They skip excluded controls, buttons and fields marked `.no-reset`. Passwords follow `includePasswords`. Clearing unchecks checkboxes and radios, clears text and multiple selections, and selects an empty option in single selects if available. Otherwise the select has no selection. The browser normalizes empty range and color values.
+
+Both methods synchronize Twitter Typeahead inputs, trigger `change` after updating the controls and save once immediately, replacing a pending save. They leave HTML defaults intact, ignore `data-def` and do not call the external `resetForm()` plugin or fire a form-wide reset. Use `urlHash: { writeEmpty: true }` when shared links should explicitly clear empty fields.
 
 ## Reset buttons
 

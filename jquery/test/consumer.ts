@@ -14,6 +14,8 @@ const options: FormSaverOptions = {
 const filters: JQuery<HTMLFormElement> = jQuery<HTMLFormElement>('form')
     .initFormSaver(options)
     .initFormSaverUtils()
+    .clearValues()
+    .resetValues()
     .saveForm()
 
 const preview: string | undefined = window.saveForm(filters, { storage: false })

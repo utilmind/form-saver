@@ -183,3 +183,27 @@ Separate Chrome 159 runs on 500 text fields measured 0.315–0.325 ms before and
 | 3.7.1 | 0.300 / 0.300 | 2.560 / 2.650 | 0.320 / 0.310 | 3.180 / 3.220 |
 
 Paired differences ranged from −0.020 to +0.020 ms for storage alone and −0.050 to +0.090 ms with URL updates.
+
+## DOM clearing and jQuery reset (unreleased)
+
+Measured against `aab063b` on Node.js 24.18.0. Each cell shows bytes before / after. Gzip uses level 9. The DOM methods run only on explicit calls.
+
+| Build | Minified | Gzip | Brotli |
+| --- | ---: | ---: | ---: |
+| Vanilla Lite | 6481 / 6516 | 2722 / 2752 | 2439 / 2480 |
+| Vanilla Full | 13091 / 13132 | 5181 / 5203 | 4696 / 4726 |
+| React, all exports | 23684 / 23863 | 8669 / 8756 | 7915 / 7963 |
+| jQuery | 9956 / 10725 | 4086 / 4312 | 3710 / 3902 |
+
+The jQuery build includes Typeahead synchronization and change notifications. React includes the optional `FormSaverScope` actions ref. Package badges continue to describe the published versions.
+
+A paired Chrome 159 run alternated the previous demo plugin and the new plugin on 500 text inputs, reversing order each round. Median milliseconds per edit over nine samples per build, before / after:
+
+| jQuery | Storage | Storage + URL |
+| --- | ---: | ---: |
+| 1.7 | 0.445 / 0.475 | 5.185 / 4.615 |
+| 1.12.4 | 0.445 / 0.425 | 4.105 / 5.110 |
+| 2.2.4 | 0.455 / 0.445 | 4.455 / 4.465 |
+| 3.7.1 | 0.445 / 0.435 | 4.475 / 4.720 |
+
+The largest difference reversed on an isolated 15-pair repeat for jQuery 1.12.4 with URL updates (3.540 / 3.345 ms). These measurements cover ordinary edits, not the duration of a clear or reset.

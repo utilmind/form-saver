@@ -166,11 +166,14 @@ A normal save cancels both timers. There is no idle interval. Pending edits are 
 | `getValues()` | Read eligible fields without writing |
 | `saveForm()` | Save immediately. Return the draft or `null` when nothing was saved, including an unchanged URL-only hash |
 | `loadForm()` | Restore the current draft and return it, or `null` if unavailable |
+| `clearValues()` (unreleased) | Empty eligible controls and save immediately, returning the same result as `saveForm()` |
 | `resetValues()` | Reset eligible controls to markup defaults and save |
 | `clearStoredValues()` | Cancel pending saves and remove the draft without changing the form |
 | `clearUrlHashValues()` | Full only. Remove form parameters, keeping the reserved first segment |
 | `restoreUrlHashFromStorage()` | Full only. Rebuild the URL from eligible stored fields without changing the form |
 | `destroy()` | Cancel outstanding work and detach listeners. Call `saveForm()` first to keep pending edits |
+
+Both builds leave excluded fields and HTML defaults intact. `clearValues()` empties text, unchecks checkboxes and radios, deselects multiple options and sets single selects to an empty option or no selection. Native inputs such as range and color normalize empty values. No synthetic change or reset events are needed. To preserve explicit clears in a Full link, use `urlHash: { writeEmpty: true }`. Compact links can omit emptied fields.
 
 New controls participate in the next edit or save. Call `loadForm()` to restore fields inserted after initialization. Disabled controls can participate. Readonly text fields, hidden inputs (`type="hidden"`), file inputs and buttons are excluded. A single checkbox saves a boolean. Groups of checkboxes and multiple selects save arrays.
 

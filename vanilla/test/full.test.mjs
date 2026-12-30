@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { URL } from 'node:url'
+import { URL, URLSearchParams } from 'node:url'
 import { createFormUrl, initFormSaver } from 'form-saver-vanilla'
 import { JSDOM } from 'jsdom'
 
@@ -342,3 +342,20 @@ test('immediate URL-only edits are in the address before a reload starts', (t) =
     init({ storage: false })
     assert.equal(fields.city.value, 'Rome')
 })
+
+for (const writeEmpty of [false, true]) {
+    test('clearValues preserves map prefix and respects writeEmpty=' + writeEmpty, (t) => {
+        const { init, fields, location, urlHash, read } = setup(t, '#map&font=Verdana')
+        const saver = init({ urlHash: { ...urlHash, writeEmpty } })
+        fields.secret.value = 'private'
+        saver.clearValues()
+        assert.equal(fields.font.value, '')
+        assert.equal(fields.secret.value, 'private')
+        assert.equal(read().font, '')
+        assert.equal(read().show, false)
+        assert.ok(location.hash.startsWith('#map&'))
+        const params = new URLSearchParams(location.hash.slice(5))
+        assert.equal(params.get('font'), writeEmpty ? '' : null)
+        assert.equal(params.get('show'), '0')
+    })
+}

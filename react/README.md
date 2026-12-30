@@ -387,7 +387,24 @@ export function SettingsForm() {
 </FormSaverScope>
 ```
 
-Use `useFormSaverDom` directly when you need imperative helpers such as `saveForm`, `loadForm`, `resetValues`, or `clearStoredValues` in the component that renders the form.
+Use `useFormSaverDom` directly for the full set of imperative methods. **Unreleased:** `FormSaverScope` also accepts an optional `actionsRef` for clearing and resetting its controls. The child's DOM ref remains available with `asChild`.
+
+```tsx
+import { useRef } from 'react'
+import { FormSaverScope, type UseFormSaverDomResult } from 'form-saver-react'
+
+export function Filters() {
+    const actions = useRef<Pick<UseFormSaverDomResult, 'clearValues' | 'resetValues'>>(null)
+
+    return (
+        <FormSaverScope storageKey="filters" actionsRef={actions}>
+            <input name="city" defaultValue="Paris" />
+            <button type="button" onClick={() => actions.current?.clearValues()}>Clear</button>
+            <button type="button" onClick={() => actions.current?.resetValues()}>Reset</button>
+        </FormSaverScope>
+    )
+}
+```
 
 ```tsx
 import { useFormSaverDom } from 'form-saver-react'
@@ -682,6 +699,7 @@ const result = {
     getValues,
     saveForm,
     loadForm,
+    clearValues, // unreleased
     resetValues,
     clearStoredValues,
     clearUrlHashValues,
@@ -691,6 +709,8 @@ const result = {
     lastSavedAt
 }
 ```
+
+`clearValues()` empties managed controls and saves immediately without dispatching native reset or change events. It skips ignored controls and preserves HTML defaults. It unchecks checkboxes and radios, clears multiple selections and sets a single select to its empty option or no selection. Use `urlHash: { writeEmpty: true }` to preserve explicit clears in shared links. Controlled `useFormSaver` keeps its existing typed `resetValues(nextValues)` method.
 
 `resetValues()` on a form dispatches the native `reset` event even with a control named `reset`. If an `onReset` handler calls `preventDefault()`, the hook saves the current values. Otherwise it saves the restored HTML defaults.
 

@@ -11,8 +11,9 @@ Choose `useFormSaver` for controlled React state. For a direct comparison with `
 | Behavior | Vanilla | Comparison |
 | --- | --- | --- |
 | Initialization | `initFormSaver(root, options)` or `FormSaver.init()` | Native delegated events, including dynamically inserted controls like React DOM |
-| Storage | Local or session, explicit key, merge unknown keys by default | Reads and writes React drafts. The jQuery format is separate |
+| Storage | Local or session, explicit key, merge unknown keys by default | Reads and writes React drafts. jQuery uses the same envelope but encodes lists and checkboxes differently |
 | Timing | Change, 99 ms debounce, 30 s focused autosave, unload flush | Same default delays as React and jQuery |
+| Clearing (unreleased) | Full and Lite expose `clearValues()` and keep `resetValues()` for defaults | Both save immediately and leave excluded controls alone |
 | Selection and reset | Named controls, scoped reset, ignores `.no-save` controls and containers | Uses the React DOM value model. Reset leaves excluded fields alone |
 | URL | Full opts in with `urlHash`. Lite never touches the URL | Full uses the React options and the shared React/jQuery wire format |
 | Link-only mode | Full supports `storage: false` with `urlHash` enabled | Same as React and jQuery |
@@ -51,6 +52,7 @@ These names describe the current branch. React DOM includes `useFormSaverDom` an
 | Save while typing | Opt in with `saveEvent: 'input'`. Calling `setValue` from your own `onChange` also schedules saves. | Opt in with [`saveEvent: 'input'`](./jquery/README.md#saving-while-typing). Try `debounceMs: 300`. Checkboxes, radios and selects keep `change`. |
 | Long edits without blur | `autosaveMs: 30000`. The first dirty edit starts a timer, including for `range` and `color`. Further edits do not postpone it. Set `0` to disable. | [`autosaveMs`](./jquery/README.md#saving-long-edits) also defaults to 30000 ms. Set `0` to disable. Ordinary saves cancel the timer. |
 | Reload during editing | Flushes pending edits on `beforeunload`. If storage is blocked or full, tries the hash only when enabled. | Same, with immediate hash updates in URL-only mode. |
+| Clearing (unreleased) | `useFormSaverDom().clearValues()` and `FormSaverScope` via `actionsRef`. Controlled forms pass typed values to `resetValues(next)`. | Chainable `$form.clearValues()` and `$form.resetValues()` respect `.no-reset`, update Typeahead, notify via `change` and save once immediately. |
 | Manual operations | `saveForm()`, `resetValues()`, `clearStoredValues()` and DOM `loadForm()`. DOM forms support native reset even with a field named `reset`. | `$form.saveForm()`, `window.saveForm()` and `window.loadForm()`. Manual storage saves use the configured delay. |
 | Lifecycle controls | `enabled` gates automatic restore and save. Both modes offer `restoreOnInit`. Controlled mode also offers `saveOnMount`. | `restoreOnInit: false` skips initial restore. No equivalent runtime switch. |
 

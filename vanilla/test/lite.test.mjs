@@ -366,3 +366,61 @@ test('invalid settings and failed initialization leave no instance behind', (t) 
     )
     assert.equal(init().getValues().city, 'A')
 })
+
+test('clearValues empties only managed fields, saves once and preserves reset defaults', (t) => {
+    const { init, field, form, saves, window, fire, tick } = setup(
+        t,
+        `
+        <input name="city" value="Paris" data-def="Kyiv">
+        <textarea name="note">Hello</textarea>
+        <input name="flag" type="checkbox" checked>
+        <input name="tags" type="checkbox" value="a" checked>
+        <input name="tags" type="checkbox" value="b">
+        <input name="mode" type="radio" value="null" checked>
+        <select name="color"><option>Red<option selected>Blue</select>
+        <select name="size"><option selected>M<option value="">Choose</select>
+        <select name="multi" multiple><option selected>A<option selected>B</select>
+        <div class="no-save"><input name="secret" value="private"></div>
+        <input name="pass" type="password" value="protected">
+        <input name="locked" readonly value="readonly">`
+    )
+    const saver = init({ saveEvent: 'input' })
+    field.value = 'Berlin'
+    fire('input')
+    const empty = {
+        city: '',
+        note: '',
+        flag: false,
+        tags: [],
+        mode: null,
+        color: '',
+        size: '',
+        multi: []
+    }
+    assert.deepEqual(saver.clearValues().values, empty)
+    tick(31000)
+    assert.deepEqual(saves, [empty])
+    assert.equal(form.elements.color.selectedIndex, -1)
+    assert.equal(form.elements.size.selectedIndex, 1)
+    assert.equal(form.elements.multi.selectedIndex, -1)
+    assert.equal(form.elements.secret.value, 'private')
+    assert.equal(form.elements.pass.value, 'protected')
+    assert.equal(form.elements.locked.value, 'readonly')
+    assert.equal(window.location.href, url)
+    form.reset()
+    saver.loadForm()
+    assert.deepEqual(saver.getValues(), empty)
+    assert.deepEqual(saver.resetValues().values, {
+        city: 'Paris',
+        note: 'Hello',
+        flag: true,
+        tags: ['a'],
+        mode: 'null',
+        color: 'Blue',
+        size: 'M',
+        multi: ['A', 'B']
+    })
+    saver.destroy()
+    assert.equal(saver.clearValues(), null)
+    assert.equal(field.value, 'Paris')
+})

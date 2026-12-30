@@ -12,6 +12,7 @@ export type { ControllerOptions, Draft } from '../../core/domController.js'
 
 export interface FormSaverLite extends DomController {
     resetValues: () => Draft | null
+    clearValues: () => Draft | null
     clearStoredValues: () => void
 }
 
@@ -40,18 +41,21 @@ export function createInitializer<Options extends ControllerOptions, Extra exten
             const destination = connect(root, options, controls)
             let destroyed = false
 
+            const reset = (clear: boolean) => {
+                if (destroyed) {
+                    return null
+                }
+                resetDomControls(root, options, clear)
+                return controls.saveForm()
+            }
+
             return {
                 save: destination.save,
                 load: destination.load,
                 methods: {
                     ...destination.methods,
-                    resetValues() {
-                        if (destroyed) {
-                            return null
-                        }
-                        resetDomControls(root, options)
-                        return controls.saveForm()
-                    },
+                    resetValues: () => reset(false),
+                    clearValues: () => reset(true),
                     clearStoredValues() {
                         if (!destroyed && destination.clear) {
                             controls.cancel()

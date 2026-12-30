@@ -291,35 +291,39 @@ export const resetDomFormValues = (root: HTMLElement, options: DomControlOptions
     resetDomControls(root, options)
 }
 
-// A scoped reset must leave ignored fields alone, even inside a real form.
-export const resetDomControls = (root: HTMLElement, options: DomControlOptions): void => {
+// Only touch managed controls. Native form.reset() would also reset excluded fields.
+export function resetControl(control: SupportedControl, clear: boolean) {
+    if ('options' in control) {
+        if (clear) {
+            if (control.multiple) {
+                control.selectedIndex = -1
+            } else {
+                // Choose an empty placeholder if present, otherwise leave no selection.
+                control.value = ''
+            }
+            return
+        }
+        const options = control.options
+        let hasDefault = false
+        for (let i = 0; i < options.length; ++i) {
+            const option = options[i]
+            option.selected = option.defaultSelected
+            hasDefault ||= option.defaultSelected
+        }
+        if (!control.multiple && !hasDefault) {
+            control.selectedIndex = 0
+        }
+    } else if (control.type === 'checkbox' || control.type === 'radio') {
+        const input = control as HTMLInputElement
+        input.checked = !clear && input.defaultChecked
+    } else {
+        control.value = clear ? '' : control.defaultValue
+    }
+}
+
+export function resetDomControls(root: HTMLElement, options: DomControlOptions, clear = false) {
     const controls = getDomFormControls(root, options)
     for (let i = 0; i < controls.length; ++i) {
-        const ctrl = controls[i]
-        const tag = ctrl.tagName
-
-        if (tag === 'INPUT') {
-            const input = ctrl as HTMLInputElement
-            const type = input.type
-            if (type === 'checkbox' || type === 'radio') {
-                input.checked = input.defaultChecked
-            } else {
-                input.value = input.defaultValue
-            }
-        } else if (tag === 'TEXTAREA') {
-            ;(ctrl as HTMLTextAreaElement).value = (ctrl as HTMLTextAreaElement).defaultValue
-        } else if (tag === 'SELECT') {
-            const select = ctrl as HTMLSelectElement
-            const opts = select.options
-            let hasDefault = false
-            for (let j = 0; j < opts.length; ++j) {
-                const opt = opts[j]
-                opt.selected = opt.defaultSelected
-                if (opt.defaultSelected) hasDefault = true
-            }
-            if (!select.multiple && !hasDefault && opts.length > 0) {
-                opts[0].selected = true
-            }
-        }
+        resetControl(controls[i], clear)
     }
 }

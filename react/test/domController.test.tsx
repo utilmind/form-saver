@@ -1,14 +1,16 @@
 // @vitest-environment jsdom
 
 import { act, cleanup, fireEvent, render, renderHook } from '@testing-library/react'
-import { StrictMode } from 'react'
+import { createRef, StrictMode } from 'react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
 import {
+    FormSaverScope,
     type FormSaverValues,
     readStoredForm,
     useFormSaver,
     useFormSaverDom,
+    type UseFormSaverDomResult,
     writeStoredForm
 } from '../src/index'
 import { installTestBrowserStorage } from './testStorage'
@@ -220,4 +222,79 @@ it('leaves drafts and links untouched when initial restoration is disabled in bo
     })
     expect(controlled.result.current.values.city).toBe('Kyiv')
     expect(dom.result.current.getValues().city).toBe('Kyiv')
+})
+
+it('clears managed DOM fields and persists once without a native reset', () => {
+    const onSave = vi.fn()
+    const onReset = vi.fn()
+    const { result } = renderHook(() =>
+        useFormSaverDom<HTMLFormElement>({
+            storageKey,
+            onSave,
+            saveEvent: 'input',
+            urlHash: { writeEmpty: true }
+        })
+    )
+    expect(result.current.clearValues()).toBeNull()
+    const view = render(
+        <form ref={result.current.ref} onReset={onReset}>
+            <input name="reset" defaultValue="Paris" />
+            <input name="flag" type="checkbox" defaultChecked />
+            <input name="mode" type="radio" value="x" defaultChecked />
+            <select name="color" defaultValue="Blue">
+                <option>Red</option>
+                <option>Blue</option>
+            </select>
+            <div className="no-save">
+                <input name="private" defaultValue="keep" />
+            </div>
+        </form>
+    )
+    fireEvent.input(view.getByDisplayValue('Paris'), { target: { value: 'Berlin' } })
+    const empty = { reset: '', flag: false, mode: null, color: '' }
+    act(() => {
+        expect(result.current.clearValues()?.values).toEqual(empty)
+        vi.advanceTimersByTime(31000)
+    })
+    expect(onReset).not.toHaveBeenCalled()
+    expect(onSave).toHaveBeenCalledTimes(1)
+    expect(readStoredForm(storageKey)?.values).toEqual(empty)
+    expect(window.location.hash).toContain('reset=')
+    expect(window.location.hash).toContain('flag=0')
+    expect(view.getByDisplayValue('keep')).toBeTruthy()
+    act(() => {
+        result.current.resetValues()
+    })
+    expect(onReset).toHaveBeenCalledTimes(1)
+    expect(result.current.getValues()).toEqual({
+        reset: 'Paris',
+        flag: true,
+        mode: 'x',
+        color: 'Blue'
+    })
+})
+
+it('exposes scoped actions without taking over the child ref', () => {
+    const actions = createRef<Pick<UseFormSaverDomResult, 'resetValues' | 'clearValues'>>()
+    const element = createRef<HTMLDivElement>()
+    const view = render(
+        <FormSaverScope storageKey={storageKey} actionsRef={actions} asChild>
+            <div ref={element}>
+                <input name="city" defaultValue="Paris" />
+            </div>
+        </FormSaverScope>
+    )
+    const city = view.getByRole('textbox') as HTMLInputElement
+    expect(element.current?.contains(city)).toBe(true)
+    act(() => {
+        actions.current?.clearValues()
+    })
+    expect(city.value).toBe('')
+    expect(readStoredForm(storageKey)?.values.city).toBe('')
+    act(() => {
+        actions.current?.resetValues()
+    })
+    expect(city.value).toBe('Paris')
+    view.unmount()
+    expect(actions.current).toBeNull()
 })
