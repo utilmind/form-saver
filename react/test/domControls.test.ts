@@ -117,10 +117,11 @@ class FakeSelect extends FakeBaseControl {
     }
 }
 
-class FakeRoot {
+class FakeRoot extends EventTarget {
     private controls: FakeBaseControl[]
 
     public constructor(controls: FakeBaseControl[]) {
+        super()
         this.controls = controls
     }
 
@@ -129,15 +130,10 @@ class FakeRoot {
     }
 }
 
-class FakeForm extends FakeRoot {
-    public onReset = vi.fn()
-
-    public reset(): void {
-        this.onReset()
-    }
-}
+class FakeForm extends FakeRoot {}
 
 beforeEach(() => {
+    vi.stubGlobal('window', globalThis)
     vi.stubGlobal('HTMLInputElement', FakeInput)
     vi.stubGlobal('HTMLTextAreaElement', FakeTextArea)
     vi.stubGlobal('HTMLSelectElement', FakeSelect)
@@ -340,13 +336,15 @@ describe('DOM control helpers', () => {
         expect(language.value).toBe('en')
     })
 
-    it('calls the native reset method even when a named control shadows it', () => {
+    it('dispatches reset even when a control shadows the method', () => {
         const input = new FakeInput('reset')
         const form = new FakeForm([input])
         Object.defineProperty(form, 'reset', { value: input })
 
+        const onReset = vi.fn()
+        form.addEventListener('reset', onReset)
         resetDomFormValues(form as unknown as HTMLElement)
 
-        expect(form.onReset).toHaveBeenCalledOnce()
+        expect(onReset).toHaveBeenCalledOnce()
     })
 })

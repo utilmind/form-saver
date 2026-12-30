@@ -455,3 +455,48 @@ test('resetValues restores single select defaults by index after a clear', (t) =
         [1, 1, -1, -1, 1, 1, -1]
     )
 })
+
+test('reset bubbles before changes and cancellation preserves earlier pending edits', (t) => {
+    const { form, field, init, fire, saves, tick, window } = setup(
+        t,
+        '<input name="reset" value="Paris"><input class="no-save" name="skip" value="initial">'
+    )
+    const saver = init()
+    const seen = []
+    form.elements.skip.value = 'edited'
+    form.parentElement.addEventListener('reset', (event) => {
+        seen.push([event.target === form, event.cancelable, field.value])
+        if (seen.length === 1) {
+            event.preventDefault()
+        }
+    })
+    field.value = 'Berlin'
+    fire('change')
+    assert.equal(saver.resetValues(), null)
+    assert.equal(field.value, 'Berlin')
+    assert.equal(window.localStorage.length, 0)
+    tick(150)
+    assert.deepEqual(saves, [{ reset: 'Berlin' }])
+    saver.resetValues()
+    assert.deepEqual(saves, [{ reset: 'Berlin' }, { reset: 'Paris' }])
+    assert.equal(form.elements.skip.value, 'edited')
+    saver.clearValues()
+    assert.deepEqual(seen, [
+        [true, true, 'Berlin'],
+        [true, true, 'Berlin']
+    ])
+})
+
+test('a nested reset does not trigger a second event or write', (t) => {
+    const { form, init, saves } = setup(t)
+    const saver = init()
+    let calls = 0
+    form.addEventListener('reset', () => {
+        if (++calls === 1) {
+            assert.equal(saver.resetValues(), null)
+        }
+    })
+    saver.resetValues()
+    assert.equal(calls, 1)
+    assert.equal(saves.length, 1)
+})

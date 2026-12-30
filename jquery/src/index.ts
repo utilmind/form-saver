@@ -3,6 +3,7 @@ import { createEditTimers } from '../../core/domController.js'
 import {
     DEF_DOM_CONTROL_SELECTOR,
     isPersistableInput,
+    requestReset,
     resetControl,
     type SupportedControl as Control
 } from '../../core/domControls.js'
@@ -29,7 +30,6 @@ const fields =
 
 type Plugins = JQuery & {
     typeahead?: (command: string, value: unknown) => void
-    resetForm?: () => void
 }
 type Trigger = 'input' | 'change' | 'autosave' | 'reset' | 'beforeunload'
 
@@ -554,7 +554,7 @@ function syncTypeahead(el: Plugins, value: string) {
 $.fn.initFormSaverUtils = function () {
     return this.each(function (_, root) {
         const isForm = root instanceof HTMLFormElement
-        const form = $(root) as Plugins
+        const form = $(root)
         const utils = init + 'Utils'
         if (form.data(utils)) {
             return
@@ -570,9 +570,15 @@ $.fn.initFormSaverUtils = function () {
                 : isForm
                   ? undefined
                   : form
-            let inputs: JQuery
-            if (block && block.length) {
-                inputs = block.find(fields).not('.no-reset')
+            if (!block) {
+                resetValues(form, false, true)
+                return
+            }
+            block.each(function () {
+                if (!requestReset(this, true)) {
+                    return
+                }
+                const inputs = $(this).find(fields).not('.no-reset')
                 inputs.not(selection).each(function () {
                     const el = $(this) as Plugins
                     const field = this as HTMLInputElement
@@ -585,19 +591,8 @@ $.fn.initFormSaverUtils = function () {
                     // Partial reset historically clears multiple selections.
                     resetControl(select, select.multiple)
                 })
-                block.trigger('reset')
-            } else {
-                // Both jQuery and the optional resetForm plugin can call a shadowed reset.
-                if (isForm && typeof root.reset !== 'function') {
-                    HTMLFormElement.prototype.reset.call(root)
-                } else if (form.resetForm) {
-                    form.resetForm()
-                } else {
-                    form.trigger('reset')
-                }
-                inputs = form.find(fields)
-            }
-            inputs.trigger('change').first().trigger('focus')
+                inputs.trigger('change').first().trigger('focus')
+            })
         })
         form.find('.check-all').on('click', function (e) {
             e.preventDefault()
@@ -675,15 +670,15 @@ $.fn.initFormSaver = function (options: FormSaverOptions) {
     })
 }
 
-function resetValues(forms: JQuery, clear: boolean) {
+function resetValues(forms: JQuery, clear: boolean, button = false) {
     return forms.each(function () {
         const form = $(this)
         const config = form.data(init) as FormSaverOptions | undefined
-        if (!config || form.data(loading)) {
+        if ((!config && !button) || form.data(loading) || (!clear && !requestReset(this))) {
             return
         }
 
-        const inputs = $(scan(form, config.includePasswords)).not(
+        const inputs = $(scan(form, config?.includePasswords)).not(
             '.no-reset,:button,:submit,:reset'
         )
         // Let widgets update dependent controls before saving the final state once.
@@ -697,7 +692,12 @@ function resetValues(forms: JQuery, clear: boolean) {
         } finally {
             form.data(loading, 0)
         }
-        save(form, config, 'reset')
+        if (config) {
+            save(form, config, 'reset')
+        }
+        if (button) {
+            inputs.first().trigger('focus')
+        }
     })
 }
 

@@ -6,7 +6,7 @@ import {
     type DomControls,
     type Draft
 } from '../../core/domController.js'
-import { resetDomControls } from '../../core/domControls.js'
+import { resetManagedValues } from '../../core/domControls.js'
 
 export type { ControllerOptions, Draft } from '../../core/domController.js'
 
@@ -42,10 +42,9 @@ export function createInitializer<Options extends ControllerOptions, Extra exten
             let destroyed = false
 
             const reset = (clear: boolean) => {
-                if (destroyed) {
+                if (destroyed || !resetManagedValues(root, options, clear)) {
                     return null
                 }
-                resetDomControls(root, options, clear)
                 return controls.saveForm()
             }
 

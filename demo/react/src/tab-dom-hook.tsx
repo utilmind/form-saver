@@ -64,7 +64,9 @@ export const DomHookTab = ({ registerSave }: DomHookTabProps) => {
     }, [customForm, domForm])
 
     const handleResetValues = useCallback((): void => {
-        domForm.resetValues()
+        if (!domForm.resetValues()) {
+            return
+        }
         customForm.resetValues()
         customForm.saveForm()
     }, [customForm, domForm])

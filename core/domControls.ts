@@ -301,13 +301,36 @@ export const restoreDomFormValues = (
     }
 }
 
-export const resetDomFormValues = (root: HTMLElement, options: DomControlOptions = {}): void => {
-    if (root instanceof HTMLFormElement) {
-        // A control named "reset" can shadow the method on the form instance.
-        HTMLFormElement.prototype.reset.call(root)
-        return
+// Match the browser's reentrancy guard if an onReset handler calls resetValues().
+const resetting = new WeakSet<HTMLElement>()
+
+export function requestReset(root: HTMLElement, partial = false) {
+    if (!partial && !(root instanceof window.HTMLFormElement)) {
+        return true
     }
-    resetDomControls(root, options)
+    if (resetting.has(root)) {
+        return false
+    }
+    resetting.add(root)
+    try {
+        // Named fields can shadow form methods. Dispatch without resetting excluded fields.
+        const event = new window.Event('reset', { bubbles: true, cancelable: true })
+        return window.EventTarget.prototype.dispatchEvent.call(root, event)
+    } finally {
+        resetting.delete(root)
+    }
+}
+
+export function resetManagedValues(root: HTMLElement, options: DomControlOptions, clear = false) {
+    if (!clear && !requestReset(root)) {
+        return false
+    }
+    resetDomControls(root, options, clear)
+    return true
+}
+
+export const resetDomFormValues = (root: HTMLElement, options: DomControlOptions = {}): void => {
+    resetManagedValues(root, options)
 }
 
 // Only touch managed controls. Native form.reset() would also reset excluded fields.

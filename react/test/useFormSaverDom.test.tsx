@@ -407,11 +407,12 @@ describe('useFormSaverDom', () => {
     })
 
     it.each([false, true])(
-        'honors native reset with name="reset" and preventDefault=%s',
+        'honors a cancelable reset with name="reset" and preventDefault=%s',
         (cancel) => {
+            const onSave = vi.fn()
             window.history.replaceState(null, '', '#reset=Rome')
             const { result } = renderHook(() =>
-                useFormSaverDom<HTMLFormElement>({ storageKey: STORAGE_KEY, urlHash: true })
+                useFormSaverDom<HTMLFormElement>({ storageKey: STORAGE_KEY, urlHash: true, onSave })
             )
             const onReset = vi.fn((event: React.FormEvent<HTMLFormElement>) => {
                 if (cancel) {
@@ -421,6 +422,10 @@ describe('useFormSaverDom', () => {
             const { container } = render(
                 <form ref={result.current.ref} onReset={onReset}>
                     <input name="reset" defaultValue="Paris" />
+                    <div className="no-save">
+                        <input name="ignored" defaultValue="private" />
+                    </div>
+                    <input name="external" data-form-saver-ignore defaultValue="initial" />
                 </form>
             )
             const input = getInput(container, 'reset')
@@ -428,13 +433,27 @@ describe('useFormSaverDom', () => {
             // jsdom does not expose named controls as form properties like browsers do.
             Object.defineProperty(input.form, 'reset', { value: input })
 
+            const ignored = getInput(container, 'ignored')
+            const external = getInput(container, 'external')
+            ignored.value = external.value = 'edited'
+            input.value = 'Berlin'
+            onSave.mockClear()
+            const before = window.localStorage.getItem(STORAGE_KEY)
             act(() => {
-                result.current.resetValues()
+                const saved = result.current.resetValues()
+                if (cancel) {
+                    expect(saved).toBeNull()
+                }
             })
-
+            expect(ignored.value).toBe('edited')
+            expect(external.value).toBe('edited')
+            expect(onSave).toHaveBeenCalledTimes(cancel ? 0 : 1)
+            if (cancel) {
+                expect(window.localStorage.getItem(STORAGE_KEY)).toBe(before)
+            }
             const expected = cancel ? 'Rome' : 'Paris'
             expect(onReset).toHaveBeenCalledOnce()
-            expect(input.value).toBe(expected)
+            expect(input.value).toBe(cancel ? 'Berlin' : 'Paris')
             expect(readStoredForm(STORAGE_KEY)?.values.reset).toBe(expected)
             expect(window.location.hash).toBe('#reset=' + expected)
         }

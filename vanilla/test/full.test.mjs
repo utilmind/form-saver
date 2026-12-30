@@ -372,3 +372,19 @@ test('resetValues saves the first enabled choice and an unselected list in stora
     assert.deepEqual(read(), { city: 'Paris', list: '' })
     assert.equal(location.hash, '#map&city=Paris&list=')
 })
+
+for (const storage of ['local', false]) {
+    test('canceled reset leaves the URL and storage intact with storage=' + storage, (t) => {
+        const { init, fields, window, location } = setup(t, '#map&font=Verdana')
+        const saver = init({ storage })
+        const before = window.localStorage.getItem('draft')
+        fields.font.value = 'Georgia'
+        fields.font.form.addEventListener('reset', (event) => event.preventDefault(), {
+            once: true
+        })
+        assert.equal(saver.resetValues(), null)
+        assert.equal(fields.font.value, 'Georgia')
+        assert.equal(window.localStorage.getItem('draft'), before)
+        assert.equal(location.hash, '#map&font=Verdana')
+    })
+}

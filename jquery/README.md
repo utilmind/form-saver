@@ -281,13 +281,15 @@ $form.resetValues(); // Restore HTML defaults and save.
 
 Both methods return the jQuery collection and apply to each initialized root. They skip excluded controls, buttons and fields marked `.no-reset`. Passwords follow `includePasswords`. Clearing unchecks checkboxes and radios, clears text and multiple selections, and selects an empty option in single selects if available. Otherwise the select has no selection. The browser normalizes empty range and color values.
 
-Both methods synchronize Twitter Typeahead inputs, trigger `change` after updating the controls and save once immediately, replacing a pending save. They leave HTML defaults intact, ignore `data-def` and do not call the external `resetForm()` plugin or fire a form-wide reset. Use `urlHash: { writeEmpty: true }` when shared links should explicitly clear empty fields.
+Both methods synchronize Twitter Typeahead inputs, trigger `change` after updating the controls and save once immediately, replacing a pending save. They leave HTML defaults intact and ignore `data-def`. On a form, `resetValues()` first dispatches a bubbling, cancelable DOM `reset` event. Calling `event.preventDefault()` skips the changes, notifications and save for that form. Earlier pending edits keep their timers. `clearValues()` and `resetValues()` on a non-form container emit no form reset event. Use `urlHash: { writeEmpty: true }` when shared links should explicitly clear empty fields.
 
 For single selects, both `resetValues()` and partial `.reset-fields` resets honor the last explicit `selected` option. Otherwise a dropdown selects the first enabled choice outside disabled groups. A list with `size > 1` stays unselected without an explicit default. Partial resets still clear multiple selections.
 
 ## Reset buttons
 
-A `<button type="button" class="reset-fields">Reset</button>` inside an initialized form restores its HTML defaults. FormSaver uses the optional jQuery `resetForm()` plugin when available. If a control named or identified by `reset` hides the native method, FormSaver calls the browser's reset method directly, bypassing the plugin. A `reset` handler can still cancel the native reset with `event.preventDefault()`.
+A `<button type="button" class="reset-fields">Reset</button>` uses the same managed reset as `$form.resetValues()` and focuses the first eligible field after success. Standalone `initFormSaverUtils()` works without persistence. A partial reset with `data-reset-block` sends a cancelable `reset` on the target block before applying the existing partial reset rules, including `data-def`.
+
+**Migration from 3.0.0.** FormSaver no longer looks for an external `$.fn.resetForm` plugin. Use `$form.resetValues()` to restore HTML defaults and `$form.clearValues()` to empty fields. A native reset button still uses the browser’s own reset behavior.
 
 ## License
 

@@ -18,6 +18,8 @@ FormSaver saves form drafts in the browser and restores them on reload. Choose V
 
 Vanilla Full and Lite, React DOM and initialized jQuery forms support `clearValues()` and `resetValues()`. For an input with `value="Paris"`, clearing saves an empty string and resetting saves Paris. For single selects, reset respects explicit selections, disabled options and list size. Vanilla and React DOM also offer `clearStoredValues()` to remove the draft without editing the form. For URL-only links, enable `urlHash: { writeEmpty: true }` to include explicit clears when reopening a link. If a required `keyField` is empty, the link still fails the integrity check. Controlled React forms keep their existing typed `resetValues(nextValues)` API.
 
+On a `<form>`, `resetValues()` dispatches one bubbling, cancelable `reset` event before restoring managed controls. Call `event.preventDefault()` to skip both the reset and its save. Earlier pending edits keep their own timers. `clearValues()` and resets on non-form containers do not emit this event.
+
 ## Installation
 
 Choose one package per form. The examples target the versions below. If a version is not yet on npm, [build and install its local archive](#local-npm-archives).

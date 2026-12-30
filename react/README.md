@@ -712,7 +712,11 @@ const result = {
 
 `clearValues()` empties managed controls and saves immediately without dispatching native reset or change events. It skips ignored controls and preserves HTML defaults. It unchecks checkboxes and radios, clears multiple selections and sets a single select to its empty option or no selection. Use `urlHash: { writeEmpty: true }` to preserve explicit clears in shared links. Controlled `useFormSaver` keeps its existing typed `resetValues(nextValues)` method.
 
-`resetValues()` on a form dispatches the native `reset` event even with a control named `reset`. If an `onReset` handler calls `preventDefault()`, the hook saves the current values. Otherwise it saves the restored HTML defaults. On a non-form container, single selects follow the same defaults. Without an explicit `selected` option, a dropdown picks the first enabled choice and a list with `size > 1` stays unselected.
+On a form, `resetValues()` dispatches a bubbling, cancelable DOM `reset` event even with a control named `reset`. React `onReset` and DOM listeners can call `preventDefault()` to skip both the reset and its save. The method then returns `null` and leaves earlier edits scheduled. Otherwise it restores and saves only managed controls.
+
+**Migration from 0.4.0.** The event is script-generated (`isTrusted === false`). Ignored fields now keep their values. Use a native reset button if you need browser-wide form reset behavior. To persist current values after canceling a reset, explicitly call `saveForm()`.
+
+Non-form containers reset without dispatching a form event. Without an explicit `selected` option, a dropdown picks the first enabled choice and a list with `size > 1` stays unselected.
 
 `urlHash` has the same `true` and object forms as the controlled hook. With `urlHash: true`, DOM controls restore from a recognized hash first, otherwise from browser storage, and the compact hash is recreated automatically after mount. By default, native `defaultChecked` determines whether a standalone checkbox can be omitted; a non-default checked state is written as `1`, and a non-default unchecked state as `0`.
 

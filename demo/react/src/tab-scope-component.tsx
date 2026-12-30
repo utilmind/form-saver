@@ -73,7 +73,9 @@ export const ScopeComponentTab = ({ registerSave }: ScopeComponentTabProps) => {
     }, [customForm])
 
     const handleResetValues = useCallback((): void => {
-        actions.current?.resetValues()
+        if (!actions.current?.resetValues()) {
+            return
+        }
         customForm.resetValues()
         customForm.saveForm()
     }, [customForm])

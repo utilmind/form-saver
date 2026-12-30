@@ -62,6 +62,22 @@ describe('demo URL synchronization', () => {
         }
     )
 
+    it.each(['dom-hook', 'scope-component'] as const)(
+        'leaves the shared draft and add-on intact when %s reset is canceled',
+        (tab) => {
+            window.history.replaceState(null, '', '/?demo=' + tab)
+            const { container } = render(<App />)
+            fireEvent.click(screen.getByRole('button', { name: /Clear values/i }))
+            const before = window.localStorage.getItem(STORAGE_KEYS[tab])
+            const hash = window.location.hash
+            container.addEventListener('reset', (event) => event.preventDefault(), { once: true })
+            fireEvent.click(screen.getByRole('button', { name: /Reset values/i }))
+            expect(screen.getByLabelText('Project name').value).toBe('')
+            expect(window.localStorage.getItem(STORAGE_KEYS[tab])).toBe(before)
+            expect(window.location.hash).toBe(hash)
+        }
+    )
+
     it('cancels pending add-on writes when deleting a freshly restored DOM draft', () => {
         vi.useFakeTimers()
         try {

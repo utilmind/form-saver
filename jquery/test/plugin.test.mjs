@@ -400,7 +400,7 @@ for (const file of [pkg.main, pkg.unpkg]) {
             })
         })
 
-        test('preserves disabled-state keys, CSS classes and the optional reset plugin', (t) => {
+        test('preserves disabled-state keys and CSS classes without invoking external resetForm', (t) => {
             const window = loadPlugin(t, source)
             const $ = window.jQuery
             const form = $('#filters').html(
@@ -427,7 +427,8 @@ for (const file of [pkg.main, pkg.unpkg]) {
             window.loadForm(form, { storageKey: 'settings' })
             assert.equal(form.find('input').prop('disabled'), true)
             form.find('.reset-fields').trigger('click')
-            assert.equal(resets, 1)
+            assert.equal(resets, 0)
+            assert.equal(form.find('input').val(), '')
         })
 
         const disabledMarkup =
@@ -588,6 +589,83 @@ for (const file of [pkg.main, pkg.unpkg]) {
                 assert.equal(restored[0].elements.city.disabled, flag === '1')
             })
         }
+
+        for (const button of [false, true]) {
+            test('canceling reset prevents changes and persistence with button=' + button, (t) => {
+                const window = loadPlugin(t, source)
+                const clock = useClock(t, window)
+                const form = window.jQuery('#filters').html(`
+                    <input name="city" class="tt-input" value="Paris">
+                    <input name="skip" class="no-save" value="initial">
+                    <input name="keep" class="no-reset" value="initial">
+                    <button type="button" class="reset-fields">Reset</button>
+                `)
+                const widget = t.mock.fn()
+                window.jQuery.fn.typeahead = widget
+                const writes = t.mock.method(window.Storage.prototype, 'setItem')
+                const changes = t.mock.fn()
+                form.initFormSaver({ storageKey: 'draft', urlHash: true, restoreOnInit: false })
+                form.find('input').val('edited').on('change', changes)
+                const hash = window.location.hash
+                let events = 0
+                form.parent().on('reset', (event) => {
+                    ++events
+                    if (events === 1) {
+                        event.preventDefault()
+                    }
+                })
+                const reset = () => {
+                    if (button) {
+                        form.find('button').trigger('click')
+                    } else {
+                        assert.equal(form.resetValues(), form)
+                    }
+                }
+                reset()
+                clock.tick(31000)
+                assert.equal(events, 1)
+                assert.equal(form[0].elements.city.value, 'edited')
+                assert.equal(changes.mock.callCount(), 0)
+                assert.equal(widget.mock.callCount(), 0)
+                assert.equal(writes.mock.callCount(), 0)
+                assert.equal(window.location.hash, hash)
+                reset()
+                clock.tick(31000)
+                assert.equal(events, 2)
+                assert.equal(form[0].elements.city.value, 'Paris')
+                assert.equal(form[0].elements.skip.value, 'edited')
+                assert.equal(form[0].elements.keep.value, 'edited')
+                assert.equal(changes.mock.callCount(), 1)
+                assert.equal(widget.mock.callCount(), 1)
+                assert.equal(writes.mock.callCount(), 1)
+                form.clearValues()
+                assert.equal(events, 2)
+            })
+        }
+
+        test('standalone reset utilities honor cancellation on a form or a partial block', (t) => {
+            const window = loadPlugin(t, source)
+            const form = window
+                .jQuery('#filters')
+                .html(
+                    `
+                <div id="group"><input name="city" value="Paris" data-def="Rome"></div>
+                <button type="button" class="reset-fields">Reset</button>
+                <button type="button" class="reset-fields" data-reset-block="#group">Partial</button>
+            `
+                )
+                .initFormSaverUtils()
+            const city = form.find('input')
+            form.find('button').each(function (index) {
+                city.val('Berlin')
+                form.one('reset', (event) => event.preventDefault())
+                this.click()
+                assert.equal(city.val(), 'Berlin')
+                this.click()
+                assert.equal(city.val(), index ? 'Rome' : 'Paris')
+            })
+            assert.equal(window.localStorage.length, 0)
+        })
 
         for (const plugin of [false, true]) {
             test('resets a field named reset with resetForm plugin = ' + plugin, (t) => {
