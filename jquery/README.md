@@ -226,7 +226,7 @@ For a field named `city` with the class `.save-disabled-state`, FormSaver writes
 
 Both flags work on read regardless of `writeEmpty`. Following `#d-city=0` enables the field without changing its value, provided any required `keyField` is present. During navigation, omitting `d-city` leaves the current state alone unless `resetMissing` is enabled. With that option, a recognized link enables controls whose flags are missing. A saved draft lists only disabled fields, so restoring it enables other participating controls. With no draft or applicable flag, the HTML state is preserved.
 
-Automatic URL writes include only active flags (`d-city=1`). Avoid naming another field `d-city` if `city` uses this feature.
+The parameter `d-city` is reserved for the disabled state of `city` when it uses `.save-disabled-state`. Avoid giving another field that name.
 
 **Migrating from 1.2.1.** Regenerate links containing JSON arrays or literal unescaped plus signs. For example, replace `#tags=%5B%22a%22%2C%22b%22%5D` with `#tags=a,b`. JSON-looking text now represents one literal item. Encode field names as well as values. Existing multi-select drafts and field load callbacks still use JSON strings. Same-name checkbox groups now save their selected values together as a JSON string.
 

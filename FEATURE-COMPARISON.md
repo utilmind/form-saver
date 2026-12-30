@@ -1,6 +1,6 @@
 # FormSaver feature comparison
 
-This comparison covers [Vanilla 0.2.0](./vanilla/README.md), [React 0.5.0](./react/README.md) and [jQuery 3.1.0](./jquery/README.md). For proposed changes, see the [post-release plan](./TODO-sync-functionality.md).
+This comparison covers [Vanilla 0.2.0](./vanilla/README.md), [React 0.5.0](./react/README.md) and [jQuery 3.1.0](./jquery/README.md). For proposed changes, see the [roadmap](./ROADMAP.md).
 
 Choose `useFormSaver` for controlled React state. For a direct comparison with `jQuery(form).initFormSaver()`, use `useFormSaverDom` or its wrapper `FormSaverScope`. Both operate on named controls in a form or a smaller DOM subtree. All implementations support field names such as `constructor`, `toString` and `__proto__`, including checkbox groups. Vanilla, React DOM and jQuery also support controls named `querySelectorAll` and `dispatchEvent`. Vanilla and React DOM protect delegated listeners from fields named `addEventListener` and `removeEventListener`.
 
@@ -87,9 +87,9 @@ A save captures the form as a whole. For example, changing a checkbox may save t
 | Fields missing from a newer form | `mergeUnknownKeys: true` preserves other stored keys on save. Controlled restore uses known fields by default (`restoreUnknownKeys: false`). | A normal save replaces the stored object with the current form's values. |
 | Cleanup | Remove stored forms, individual values, or keys by prefix. Separate helpers clear or rebuild the hash. | Remove individual JSON keys or clear storage keys by prefix. Specify `'session'` for session storage. |
 
-**Example.** The saved draft has `country=Germany` and `city=Berlin`. Open `#country=France` with URL sync enabled and both fields defined as text. Both packages restore France and keep Berlin. With `resetMissing: true` they clear the city. An explicit `city=` clears the city with either setting. With `country` required as the key field, opening `#city=Paris` restores Germany and Berlin from the draft instead. A map prefix alone does not count as a form link.
+**Example.** The saved draft has `country=Germany` and `city=Berlin`. Open `#country=France` with URL sync enabled and both fields defined as text. Vanilla Full, React and jQuery restore France and keep Berlin. With `resetMissing: true` they clear the city. An explicit `city=` clears the city with either setting. With `country` required as the key field, opening `#city=Paris` restores Germany and Berlin from the draft instead. A map prefix alone does not count as a form link.
 
-Both packages can [share a hash with map-track-pos](./README.md#sharing-the-hash-with-map-track-pos). A form that writes first reserves the map slot with `#&category=cafes`. Keep separate storage keys across implementations. Test old links before switching implementations, especially arrays and plus signs.
+Vanilla Full, React and jQuery can [share a hash with map-track-pos](./README.md#sharing-the-hash-with-map-track-pos). With `urlHash.keepPrefix: true`, a form that writes first reserves the map slot with `#&category=cafes`. Keep separate storage keys across implementations. Test old links before switching implementations, especially arrays and plus signs.
 
 ## Controls and integration
 

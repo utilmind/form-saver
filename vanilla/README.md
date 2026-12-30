@@ -120,13 +120,13 @@ This mode never touches localStorage or sessionStorage. A browser can reload the
 
 ### Partial links and explicit values
 
-Disabling storage changes where edits are saved. By default, the automatic hash omits empty text, empty lists and checkboxes at their default state. In the default merge mode a missing parameter leaves that field alone. A fresh form starts with its markup defaults, while navigation within the page keeps live edits.
+Disabling storage changes where edits are saved. By default, the automatic hash omits empty text, empty lists and checkboxes at their default state. In the default merge mode a missing parameter leaves that field alone. On initial load, omitted fields keep their saved values if a draft is available, or their HTML defaults otherwise. Navigation within the page keeps live edits.
 
 A single checkbox writes `1` or `0` when included in the URL. Only the exact value `1` turns it on. Other explicit values, including `0`, `true`, `false` and an empty value, turn it off. Same-name checkbox groups keep literal option values. For radios, `#status=` clears the selection and `#status=null` selects the option with `value="null"` if present.
 
 Full and Lite store an empty string for a single select with no selected option. An empty URL value such as `#color=` selects the option with `value=""` if present, otherwise it clears the selection. Native reset restores the HTML default.
 
-Suppose the form starts with Paris selected and tag A checked. Clear the city, deselect all tags and set the country to France. The compact address can end in `#map&country=France`. Opening it in a new tab brings back Paris and tag A. To preserve those clear actions, set `urlHash: { keepPrefix: true, writeEmpty: true }`. The address will include `city=&tags=`. Empty items inside a list are still skipped.
+Suppose the form starts with Paris selected and tag A checked. Clear the city, deselect all tags and set the country to France. The compact address can end in `#map&country=France`. Opening it without a saved draft brings back Paris and tag A. To preserve those clear actions, set `urlHash: { keepPrefix: true, writeEmpty: true }`. The address will include `city=&tags=`. Empty items inside a list are still skipped.
 
 ```js
 const options = { keepPrefix: true }
