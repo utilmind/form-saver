@@ -25,6 +25,7 @@ import {
     writeDemoTabToLocation
 } from './demo-location'
 import { type DemoTab, type RegisterDemoTabSave } from './demo-shared'
+import pages from './pages.json'
 import { ControlledBindTab } from './tab-controlled-bind'
 import { DomHookTab } from './tab-dom-hook'
 import { ScopeComponentTab } from './tab-scope-component'
@@ -104,6 +105,11 @@ interface AboutContentProps {
 const AboutContent = ({ onViewDemo }: AboutContentProps) => (
     <main className="about-page">
         <div className="about-content">
+            <h1>About FormSaver React</h1>
+            <p>
+                Each example saves a separate draft in this browser. Return to the demo to restore
+                the active example and its URL filters.
+            </p>
             <p>
                 <strong>FormSaver</strong>, React hook package
                 <br />
@@ -131,6 +137,20 @@ export const App = () => {
     const [page, setPage] = useState<DemoPage>(() => readDemoPageFromLocation())
     const [activeTab, setActiveTab] = useState<DemoTab>(() => readDemoTabFromLocation())
     const saveActiveTabRef = useRef<(() => void) | null>(null)
+
+    useEffect(() => {
+        const { title, description, path } = pages[page]
+        document.title = title
+        document.querySelector('meta[property="og:title"]')?.setAttribute('content', title)
+        for (const tag of document.querySelectorAll(
+            'meta[name="description"], meta[property="og:description"]'
+        )) {
+            tag.setAttribute('content', description)
+        }
+        const url = 'https://form-saver.utilmind.com' + path
+        document.querySelector('link[rel="canonical"]')?.setAttribute('href', url)
+        document.querySelector('meta[property="og:url"]')?.setAttribute('content', url)
+    }, [page])
 
     useEffect(() => {
         const handlePopState = (): void => {
