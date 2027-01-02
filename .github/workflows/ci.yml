@@ -1,4 +1,3 @@
-# Inactive until moved to .github/workflows/ci.yml.
 name: FormSaver CI
 
 on:
@@ -16,7 +15,7 @@ concurrency:
 
 jobs:
     check:
-        name: React, jQuery and demo
+        name: Vanilla, React, jQuery and demo
         runs-on: ubuntu-latest
         timeout-minutes: 10
         steps:
@@ -33,7 +32,7 @@ jobs:
             - name: Install workspaces
               run: npm ci
 
-            - name: Check formatting, lint, types and both libraries
+            - name: Check formatting, lint, types and all three libraries
               run: npm run check
 
             - name: Build and test the public demo
